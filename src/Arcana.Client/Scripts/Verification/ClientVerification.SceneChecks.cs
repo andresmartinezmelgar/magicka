@@ -25,7 +25,11 @@ public partial class ClientVerification
         var choice = (OptionButton)_runtime.Launcher.FindChild("PracticeMapChoice", true, false);
         var objective = (ElementTextLabel)_runtime.Hud!.FindChild("MatchObjective", true, false);
         var map = ArenaMap.Get(snapshot);
-        bool valid = choice.ItemCount == Enum.GetValues<ArenaMapId>().Length && _runtime.Renderer.CurrentMap == snapshot.Map && _runtime.Renderer.Points.Count == map.ControlPoints.Count &&
+        var selectedMode = _runtime.Launcher.PracticeModeForVerification;
+        var policy = _runtime.Launcher.PolicyForVerification;
+        var expectedMaps = Enum.GetValues<ArenaMapId>().Where(id => selectedMode.HasValue && policy.Allows(selectedMode.Value, id));
+        var shownMaps = Enumerable.Range(0, choice.ItemCount).Select(i => (ArenaMapId)choice.GetItemId(i));
+        bool valid = shownMaps.SequenceEqual(expectedMaps) && _runtime.Renderer.CurrentMap == snapshot.Map && _runtime.Renderer.Points.Count == map.ControlPoints.Count &&
             _runtime.Renderer.SceneryDrawMeshes < _runtime.Renderer.ScenerySourceMeshes &&
             _runtime.Renderer.ScenerySourceVertices > 0 && _runtime.Renderer.ScenerySourceVertices == _runtime.Renderer.SceneryBatchedVertices &&
             _runtime.Renderer.SceneryTheme == map.Theme && (map.Theme == ArenaTheme.City ? _runtime.Renderer.SceneryBuildings >= 12 : _runtime.Renderer.SceneryTrees >= 20) &&

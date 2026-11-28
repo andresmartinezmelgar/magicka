@@ -8,6 +8,8 @@ public partial class Launcher
     private OptionButton _practiceDifficulty = null!;
     private Action? _refreshPracticeObjective;
     private bool _localChoicesAvailable = true;
+    internal GameMode? PracticeModeForVerification => _practiceMode.ItemCount > 0 ? (GameMode)_practiceMode.GetSelectedId() : null;
+    internal GameAvailability PolicyForVerification => _main.GameAvailability;
     internal void ApplyAvailability()
     {
         if (_practiceMap == null || _connect == null) return;
