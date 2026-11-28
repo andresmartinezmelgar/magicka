@@ -6,7 +6,7 @@ namespace Arcana.Core;
 public sealed record SurvivalSave(int Version, DateTimeOffset SavedAt, string RunId, string BestiaryUid,
     int LocalPlayerId, JsonElement State)
 {
-    public const int CurrentVersion = 3; // Los especiales y sus detonaciones no se deben cargar en clientes antiguos.
+    public const int CurrentVersion = 4; // Conserva la dificultad elegida; los clientes anteriores no deben continuarla como Normal.
     internal static readonly JsonSerializerOptions Json = new() { IncludeFields = true, MaxDepth = 32 };
 }
 

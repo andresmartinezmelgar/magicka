@@ -23,6 +23,7 @@ app.Use(async (context, next) =>
 app.UseArcanaProtection();
 app.MapAccounts();
 app.MapItemShop();
+app.MapGameManagement();
 app.MapAccountDeletion();
 app.MapPublicDashboard();
 

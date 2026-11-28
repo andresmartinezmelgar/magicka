@@ -64,8 +64,8 @@ public partial class Launcher : Control
         _homeMenu = new VBoxContainer();
         _homeMenu.AddThemeConstantOverride("separation", Ui.IsMobile ? 5 : 10);
         form.AddChild(_homeMenu);
-        _homeMenu.AddChild(Ui.Button("PvP", OpenPvp, true));
-        _homeMenu.AddChild(Ui.Button("Versus IA", () => OpenPage(2), true));
+        var pvpEntry = Ui.Button("PvP", OpenPvp, true); pvpEntry.Name = "HomePvp"; _homeMenu.AddChild(pvpEntry);
+        var localEntry = Ui.Button("Versus IA", () => OpenPage(2), true); localEntry.Name = "HomeLocal"; _homeMenu.AddChild(localEntry);
         var profile = Ui.Button("Mi perfil", _main.OpenAccountProfile); profile.Name = "HomeProfile";
         _homeMenu.AddChild(profile);
          _playBody = new VBoxContainer(); _playBody.AddThemeConstantOverride("separation", 6); form.AddChild(_playBody);
@@ -116,31 +116,28 @@ public partial class Launcher : Control
         var measureSurvival = Ui.Button("Medir rendimiento de Supervivencia", () => _main.StartRenderProfile(ArenaMapId.Bastion));
         measureSurvival.Name = "SurvivalPerformanceButton"; measureSurvival.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         var practiceObjective = Ui.Label("", 14, Ui.Gold); practiceObjective.AutowrapMode = TextServer.AutowrapMode.WordSmart; practice.AddChild(practiceObjective);
+        _practiceDifficulty = GameChoiceLists.DifficultyChoice("PracticeSurvivalDifficulty");
+        var difficultyGroup = new VBoxContainer { Name = "PracticeDifficultyField" };
+        difficultyGroup.AddChild(Ui.TextBlock("Dificultad de supervivencia", 14, Ui.Muted));
+        difficultyGroup.AddChild(_practiceDifficulty); practice.AddChild(difficultyGroup);
+        int savedDifficulty = _config.GetValue("practice", "difficulty", 0).AsInt32();
+        if (Enum.IsDefined((SurvivalDifficulty)savedDifficulty)) _practiceDifficulty.Select(_practiceDifficulty.GetItemIndex(savedDifficulty));
         void Objective()
         {
+            bool hasChoice = _practiceMode.ItemCount > 0 && _practiceMap.ItemCount > 0;
+            if (!hasChoice) { firstWave.Hide(); difficultyGroup.Hide(); practiceObjective.Text = "No hay partidas locales disponibles."; return; }
             var map = ArenaMap.Get((ArenaMapId)_practiceMap.GetSelectedId());
-            _practiceMode.Disabled = map.IsPractice;
-            if (map.Id == ArenaMapId.Bastion) _practiceMode.Select(_practiceMode.GetItemIndex((int)GameMode.Defense));
+            var mode = (GameMode)_practiceMode.GetSelectedId();
+            _practiceMode.Disabled = map.IsPractice || _busy;
             if (_bots != null)
-            { _bots.MinValue = map.Id == ArenaMapId.Bastion ? 0 : 1; _bots.MaxValue = map.Id == ArenaMapId.Bastion ? 3 : 7; }
-            if (map.IsPractice) _practiceMode.Select(_practiceMode.GetItemIndex((int)GameMode.Warfare));
-            for (int i = 0; i < _practiceMode.ItemCount; i++)
-            {
-                var choice = (GameMode)_practiceMode.GetItemId(i);
-                _practiceMode.SetItemDisabled(i, map.Id != ArenaMapId.Bastion && choice != GameMode.Defense && !map.SupportsMode(choice));
-            }
-            if (!map.SupportsMode((GameMode)_practiceMode.GetSelectedId())) _practiceMode.Select(_practiceMode.GetItemIndex((int)GameMode.Warfare));
-            firstWave.Visible = (GameMode)_practiceMode.GetSelectedId() == GameMode.Defense;
-            practiceObjective.Text = MatchRules.Objective((GameMode)_practiceMode.GetSelectedId(),
-                (GameMode)_practiceMode.GetSelectedId() == GameMode.Duel ? 5 : 15, 75, map.Id);
+            { _bots.MinValue = mode == GameMode.Defense ? 0 : 1; _bots.MaxValue = mode == GameMode.Defense ? 3 : 7; }
+            firstWave.Visible = mode == GameMode.Defense && _main.GameAvailability.LocalEnabled;
+            difficultyGroup.Visible = mode == GameMode.Defense;
+            practiceObjective.Text = MatchRules.Objective(mode, mode == GameMode.Duel ? 5 : 15, 75, map.Id);
         }
-        _practiceMode.ItemSelected += _ =>
-        {
-            if ((GameMode)_practiceMode.GetSelectedId() == GameMode.Defense) _practiceMap.Select(_practiceMap.GetItemIndex((int)ArenaMapId.Bastion));
-            else if ((ArenaMapId)_practiceMap.GetSelectedId() == ArenaMapId.Bastion) _practiceMap.Select(0);
-            Objective();
-        };
-        _practiceMap.ItemSelected += _ => Objective();
+        _refreshPracticeObjective = Objective;
+        _practiceMode.ItemSelected += _ => UpdatePracticeChoices();
+        _practiceMap.ItemSelected += _ => UpdatePracticeChoices(favorMap: true);
         var botRow = new HBoxContainer(); practice.AddChild(botRow);
         botRow.AddChild(Ui.Label("Bots", 16));
         var botControls = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -230,6 +227,7 @@ public partial class Launcher : Control
 
     private void OpenPvp()
     {
+        if (!_main.GameAvailability.OnlineEnabled) return;
         if (_busy || !_main.CanStartRegularMatch()) return;
         CloseRooms(); OpenPage(1); _password.Text = ""; Remember();
         OpenRooms(PvpServer.Automatic, "");
@@ -237,6 +235,7 @@ public partial class Launcher : Control
 
     private void OpenPage(int page)
     {
+        if (page == 1 && !_main.GameAvailability.OnlineEnabled || page == 2 && !_main.GameAvailability.LocalEnabled) page = 0;
         _page = page;
         _homeMenu.Visible = page == 0;
         if (page == 0) UpdateAccountStatus();
@@ -266,6 +265,7 @@ public partial class Launcher : Control
         if (_mobileScroll != null) _mobileScroll.ScrollVertical = 0;
         UpdateOptionAPage(page);
         UpdateConnectLabel();
+        ApplyAvailability();
     }
 
     internal int PageForVerification => _page;
@@ -290,6 +290,7 @@ public partial class Launcher : Control
         _password.Editable = !busy && _tabs.CurrentTab != 2 && !(_tabs.CurrentTab == 3 && _host.Running);
         _stopHost.Disabled = busy || !_host.Running; _firewall.Disabled = busy || !OperatingSystem.IsWindows();
         if (GodotObject.IsInstanceValid(_lobby)) _lobby!.SetBusy(busy);
+        ApplyAvailability();
         if (message.Length > 0) { _status.Text = PvpServer.DisplayText(message); _status.AddThemeColorOverride("font_color", Ui.Muted); }
     }
     public void ShowError(string message)
@@ -302,7 +303,7 @@ public partial class Launcher : Control
     public void UpdateSurvivalSave()
     {
         if (_continueSurvival == null) return;
-        _continueSurvival.Visible = _main.HasSurvivalSave; _continueSurvival.Disabled = _busy;
+        _continueSurvival.Visible = _main.HasSurvivalSave && _main.GameAvailability.LocalEnabled && _main.GameAvailability.Allows(GameMode.Defense, ArenaMapId.Bastion); _continueSurvival.Disabled = _busy;
     }
     public void ShowStatus(string message)
     { _status.Text = PvpServer.DisplayText(message); _status.AddThemeColorOverride("font_color", Ui.Gold); }

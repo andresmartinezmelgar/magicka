@@ -72,8 +72,9 @@ public sealed partial class GameWorld
     private DefenseMinion SpawnDefenseMinion(MinionKind kind, V2 at)
     {
         int party = Math.Clamp(ActiveDefensePartySize, 1, DefenseRules.MaxDefenders);
-        float strength = DefenseRules.EnemyStrength(_defenseDifficulty) * DefenseRules.PartyDamageMultiplier(party);
-        float health = DefenseRules.MinionHealth(kind, _defenseDifficulty, party);
+        float preset = SurvivalDifficulties.Multiplier(Options.SurvivalDifficulty);
+        float strength = DefenseRules.EnemyStrength(_defenseDifficulty) * DefenseRules.PartyDamageMultiplier(party) * preset;
+        float health = DefenseRules.MinionHealth(kind, _defenseDifficulty, party) * preset;
         var body = new Wizard { Id = _nextMinion++, Name = DefenseRules.MinionName(kind), Team = 1, Bot = true,
             Role = CombatantRole.Minion, WizardType = DefenseRules.EnemyWizardType(kind),
             Position = at, Health = health, MaxHealth = health, Invulnerable = 0,

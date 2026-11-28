@@ -59,7 +59,9 @@ public partial class RoomLobby
                 _serverStarting = false;
                 _address = secureTarget;
                 _heading.Text = "SALAS  /  " + PvpServer.DisplayText(result.Server.Name);
-                string? previous = Selected()?.Id; _rooms = result.Rooms;
+                _roomAvailability = result.Availability;
+                if (UsesPvpDirectory) _main.ApplyGameAvailability(result.Availability);
+                string? previous = Selected()?.Id; _rooms = result.Rooms.Where(r => RoomAvailability.OnlineEnabled && RoomAvailability.Allows(r.Mode, r.Map)).ToArray();
                 _serverPasswordRequired = result.Server.PasswordRequired;
                 _rewardsConfigured = result.Server.RewardsAvailable;
                 UpdateRewardsHint();
@@ -88,6 +90,7 @@ public partial class RoomLobby
         _emptyRooms.Visible = _rooms.Length == 0;
         foreach (var room in _rooms.Skip(_roomPageStart).Take(VisibleRoomsPerPage))
             _list.AddItem($"{room.Name}{(room.PasswordRequired ? " · CON CLAVE" : "")}  ·  {Ui.ModeName(room.Mode)}  ·  {ArenaMap.Get(room.Map).Name}  ·  {room.Players}/{room.MaxPlayers} plazas" +
+                (room.Mode == GameMode.Defense ? " · " + SurvivalDifficulties.Name(room.SurvivalDifficulty) : "") +
                 (room.InProgress && room.BestOf > 1 ? " · EN PARTIDA" : " · DISPONIBLE"));
         if (_list.ItemCount > 0) _list.Select(0);
         if (_roomPagePrevious != null) _roomPagePrevious.Disabled = _roomPageStart == 0;
@@ -133,13 +136,13 @@ public partial class RoomLobby
     private async void Create()
     {
         if (_serverStarting) { ShowStartup(); return; }
-        if (_busy) return;
+        if (_busy || _mode.ItemCount == 0 || _map.ItemCount == 0 || !RoomAvailability.OnlineEnabled) return;
         int team = Ui.SelectedTeam(_teamChoice);
         var request = new CreateRoomRequest { Name = _roomName.Text, Mode = (GameMode)_mode.GetSelectedId(), Map = (ArenaMapId)_map.GetSelectedId(),
             MaxPlayers = (int)_capacity.Value, Bots = (int)_bots.Value, FriendlyFire = _friendly.ButtonPressed,
             ScoreLimit = (int)_score.Value, Tickets = (int)_tickets.Value,
             BestOf = (GameMode)_mode.GetSelectedId() is GameMode.Arena or GameMode.Defense ? 1 : _bestOf.GetSelectedId(),
-            DefenseFlow = DefenseFlow.Continuous,
+            DefenseFlow = DefenseFlow.Continuous, SurvivalDifficulty = (SurvivalDifficulty)_survivalDifficulty.GetSelectedId(),
             Password = _roomPassword.Text, ServerPassword = _serverPasswordEntry.Text };
         Loading("Creando sala…");
         try

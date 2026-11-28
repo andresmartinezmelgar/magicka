@@ -2,6 +2,9 @@ namespace Arcana.Core;
 
 public sealed partial class AccountClient
 {
+    public Task<GameAvailability> UpdateGameAvailability(GameAvailability update, CancellationToken token = default) =>
+        Request<GameAvailability>(HttpMethod.Post, "account/management", update, token);
+
     public Task<AdvertisingSettings> Advertising(CancellationToken token = default) =>
         Request<AdvertisingSettings>(HttpMethod.Get, "account/advertising", null, token);
     public Task<AdvertisingSettings> UpdateAdvertising(AdvertisingUpdate update, CancellationToken token = default) =>

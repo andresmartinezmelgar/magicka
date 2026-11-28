@@ -33,7 +33,8 @@ public partial class ClientVerification
                     for (int frame = 0; frame < fps; frame++)
                     {
                         Render(direction);
-                        if (frame < fps / 4) continue;
+                        // El cambio de tramo llega tras el margen de interpolación y el giro de 180°.
+                        if (frame < fps * 2 / 5) continue;
                         Require(wizard.Sprite.Frame / 4 == row, $"caminar y apuntar en sentidos opuestos a {fps} FPS.");
                         poses.Add(wizard.Sprite.Frame % 4);
                     }

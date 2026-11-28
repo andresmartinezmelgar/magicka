@@ -175,6 +175,7 @@ public partial class Main
             var ability = !special ? DefenseSpecialAbility.None : i % 2 == 0
                 ? DefenseSpecialAbility.FrontalShield : DefenseSpecialAbility.DeathExplosion;
             samples[i] = samples[i] with { SpecialAbility = ability,
+                Frozen = special && i % 3 == 0 ? 2 : 0, Burning = special && i % 3 == 1 ? 2 : 0,
                 FrontalShieldSeconds = ability == DefenseSpecialAbility.FrontalShield && _bestiarySmokeFrames < 25 ? 1 : 0 };
         }
         var sample = live with { Defense = live.Defense! with { Minions = samples.ToArray(), Drops = [] },

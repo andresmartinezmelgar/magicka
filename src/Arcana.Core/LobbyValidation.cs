@@ -18,7 +18,7 @@ public static class LobbyValidation
             room.Bots < 0 || room.Bots >= room.MaxPlayers || room.Bots > room.Players ||
             room.ScoreLimit is < 1 or > 200 || room.Tickets is < 5 or > 1000 ||
             room.BestOf is not (1 or 5 or 7 or 9) ||
-            (room.Mode is GameMode.Arena or GameMode.Defense) && room.BestOf > 1 || !Enum.IsDefined(room.DefenseFlow) ||
+            (room.Mode is GameMode.Arena or GameMode.Defense) && room.BestOf > 1 || !Enum.IsDefined(room.DefenseFlow) || !Enum.IsDefined(room.SurvivalDifficulty) ||
             room.Mode == GameMode.Duel && room.MaxPlayers != 2)
             throw new InvalidDataException("El servidor devolvió una sala inválida.");
     }
@@ -31,7 +31,7 @@ public static class LobbyValidation
         if (directory.Server.GameVersion is { Length: > 0 } gameVersion &&
             !string.Equals(gameVersion, BuildInfo.Version, StringComparison.Ordinal))
             throw new InvalidOperationException($"La versión del servidor ({gameVersion}) no coincide con tu juego ({BuildInfo.Version}). Actualiza Arcana Arena.");
-        if (!IsValid(directory.Server) || directory.Rooms is not { Length: <= 16 })
+        if (directory.Availability?.Valid != true || !IsValid(directory.Server) || directory.Rooms is not { Length: <= 16 })
             throw new InvalidDataException("Directorio de salas inválido.");
         var ids = new HashSet<string>(StringComparer.Ordinal);
         foreach (var room in directory.Rooms)

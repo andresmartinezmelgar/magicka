@@ -57,7 +57,7 @@ builder.Services.AddHostedService(p => p.GetRequiredService<MatchStatisticsServi
 builder.Services.AddSingleton<GameService>();
 builder.Services.AddHostedService(p => p.GetRequiredService<GameService>());
 builder.Services.AddHostedService(p => p.GetRequiredService<RewardService>());
-var app = builder.Build(); app.UseArcanaProtection(); app.UseWebSockets(); app.MapAccounts(); app.MapItemShop(); app.Map("/play", (HttpContext context, GameService game) => game.HandleConnection(context));
+var app = builder.Build(); app.UseArcanaProtection(); app.UseWebSockets(); app.MapAccounts(); app.MapItemShop(); app.MapGameManagement(); app.Map("/play", (HttpContext context, GameService game) => game.HandleConnection(context));
 await app.StartAsync();
 using var http = new HttpClient { BaseAddress = new(options.PublicUrl) };
 var aliceLogin = await suite.Login(alice);
@@ -66,6 +66,7 @@ await suite.RunHttp(http, aliceLogin, bobLogin);
 await suite.RunNetwork(app, aliceLogin, bobLogin);
 await ShopEmulatorTests.Run(database, repository, new Uri(options.PublicUrl), suite.Test);
 await AdvertisingEmulatorTests.Run(database, repository, new Uri(options.PublicUrl), suite.Test);
+await ManagementEmulatorTests.Run(database, repository, app.Services.GetRequiredService<GameService>(), new Uri(options.PublicUrl), suite.Test);
 await StoreEmulatorTests.Run(database, repository, suite.Test);
 await app.StopAsync(); await app.DisposeAsync();
 

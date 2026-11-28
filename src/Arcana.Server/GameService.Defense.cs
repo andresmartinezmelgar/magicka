@@ -13,6 +13,7 @@ public sealed partial class GameService
     private void RestartDefenseRoom(GameRoom room)
     {
         if (!AcceptingNewGames) { room.RewardStatus = UpdatingMessage; return; }
+        if (!NewGameAllowed(room.Options.Mode, room.Options.Map)) { room.RewardStatus = "Esta opción ya no admite nuevas partidas."; return; }
         if (room.World.MatchEnded) CaptureStatistics(room);
         foreach (var session in room.Sessions.Values) SaveSessionBestiary(session, force: true);
         if (!room.World.RestartDefense()) return;

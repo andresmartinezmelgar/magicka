@@ -128,6 +128,7 @@ internal sealed class ControlPoint
 public sealed class WorldOptions
 {
     public DefenseFlow DefenseFlow { get; init; } = DefenseFlow.Continuous;
+    public SurvivalDifficulty SurvivalDifficulty { get; init; } = SurvivalDifficulty.Normal;
     public GameMode Mode { get; init; } = GameMode.Warfare;
     public ArenaMapId Map { get; init; } = ArenaMapId.Classic;
     public SurvivalMapSpec? SurvivalMap { get; init; }

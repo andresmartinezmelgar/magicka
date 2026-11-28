@@ -6,6 +6,9 @@ namespace Arcana.Server;
 
 public interface IAccountRepository
 {
+    Task<GameAvailability> Availability(CancellationToken token = default) => Task.FromResult(new GameAvailability());
+    Task<GameAvailability> UpdateAvailability(string uid, GameAvailability update, CancellationToken token = default) =>
+        Task.FromException<GameAvailability>(new NotSupportedException("Gestión no disponible."));
     Task<AdvertisingSettings> Advertising(CancellationToken token = default) => Task.FromResult(new AdvertisingSettings());
     Task<AdvertisingSettings> UpdateAdvertising(string uid, AdvertisingUpdate update, CancellationToken token = default) =>
         Task.FromException<AdvertisingSettings>(new NotSupportedException("El control de anuncios no está disponible."));

@@ -40,10 +40,10 @@ public partial class ArenaRenderer
             if (visual.Mage == null)
             {
                 float health = Math.Clamp(sample.Health / Math.Max(1, sample.MaxHealth), 0, 1);
-                Color expected = sample.VulnerableElement is { } weakness ? sample.SpecialAbility == DefenseSpecialAbility.None
-                    ? Ui.ElementColor(weakness) : SpecialMinionVisual.BodyColor(sample.SpecialAbility, weakness) : sample.Frozen > 0
-                    ? new("8bdeff") : sample.Burning > 0 ? Ui.ElementColor(Element.Fire)
-                    : sample.SpecialAbility != DefenseSpecialAbility.None ? SpecialMinionVisual.BodyColor(sample.SpecialAbility) : MinionColor(sample.Kind);
+                Color expected = sample.SpecialAbility != DefenseSpecialAbility.None
+                ? SpecialMinionVisual.BodyColor(sample.SpecialAbility, sample.VulnerableElement)
+                : sample.VulnerableElement is { } weakness ? Ui.ElementColor(weakness)
+                : sample.Frozen > 0 ? new("8bdeff") : sample.Burning > 0 ? Ui.ElementColor(Element.Fire) : MinionColor(sample.Kind);
                 if (visual.Health == null || Math.Abs(visual.Health.Scale.X - Math.Max(0.001f, health)) > 0.001f ||
                     Math.Abs(visual.Health.Position.X + (1 - health) * 0.625f) > 0.001f ||
                     visual.Body?.MaterialOverride is not StandardMaterial3D body || body.AlbedoColor != expected)
@@ -72,9 +72,9 @@ public partial class ArenaRenderer
                     throw new InvalidOperationException("La barra no refleja la integridad del escudo: " + sample.Kind);
             }
             if (visual.Mage != null && (visual.Mage.FindChild("ShieldAmount", true, false) is not Label3D { Visible: false } ||
-                visual.Mage.FindChild("ProtectionBubble", true, false) is not MeshInstance3D { Visible: false } ||
+                visual.Mage.FindChild("ProtectionBubble", true, false) is not MeshInstance3D bubble || bubble.Visible != (sample.Frozen > 0) ||
                 visual.Mage.FindChild("StyleBPersonalWardRing", true, false) is not MeshInstance3D { Visible: false }))
-                throw new InvalidOperationException("El mago enemigo acumula cifras, burbujas o anillos de escudo.");
+                throw new InvalidOperationException("El mago enemigo acumula indicadores de escudo o no muestra correctamente la congelación.");
         }
     }
 }

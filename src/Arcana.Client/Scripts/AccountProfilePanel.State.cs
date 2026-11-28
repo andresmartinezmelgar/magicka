@@ -19,6 +19,7 @@ public partial class AccountProfilePanel
     {
         if (!IsInsideTree()) return;
         RenderAdvertising();
+        RenderManagement();
         _statistics.Visible = _main.CanViewMatchStatistics;
         bool google = _main.GoogleIdentityKnown || _main.Accounts.SignedIn;
         bool firestoreError = _message.StartsWith("Error al leer Firestore:", StringComparison.Ordinal);

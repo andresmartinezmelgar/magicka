@@ -29,7 +29,7 @@ public sealed partial class GameService
                     if (message.Type == "lobby-ready")
                     { session.LobbyReady = !session.LobbyReady; room.StartRequested = false; continue; }
                     if (message.Type == "lobby-start" && session.Id == room.HostPlayerId)
-                    { room.StartRequested = AcceptingNewGames; continue; }
+                    { room.StartRequested = AcceptingNewGames && NewGameAllowed(room.Options.Mode, room.Options.Map); continue; }
                 }
                 if (message.Type == "defense_restart" && room.World.IsDefense && session.Ready && session.Id == room.HostPlayerId)
                 { RestartDefenseRoom(room); continue; }
