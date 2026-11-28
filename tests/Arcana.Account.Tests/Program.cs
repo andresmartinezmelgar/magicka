@@ -57,7 +57,7 @@ builder.Services.AddHostedService(p => p.GetRequiredService<MatchStatisticsServi
 builder.Services.AddSingleton<GameService>();
 builder.Services.AddHostedService(p => p.GetRequiredService<GameService>());
 builder.Services.AddHostedService(p => p.GetRequiredService<RewardService>());
-var app = builder.Build(); app.UseArcanaProtection(); app.UseWebSockets(); app.MapAccounts(); app.MapItemShop(); app.MapGameManagement(); app.Map("/play", (HttpContext context, GameService game) => game.HandleConnection(context));
+var app = builder.Build(); app.UseArcanaProtection(); app.UseWebSockets(); app.MapAccounts(); app.MapItemShop(); app.MapGameManagement(settings => app.Services.GetRequiredService<GameService>().ApplyAvailability(settings)); app.Map("/play", (HttpContext context, GameService game) => game.HandleConnection(context));
 await app.StartAsync();
 using var http = new HttpClient { BaseAddress = new(options.PublicUrl) };
 var aliceLogin = await suite.Login(alice);

@@ -4,7 +4,7 @@ namespace Arcana.Server;
 
 public static class ManagementEndpoints
 {
-    public static void MapGameManagement(this WebApplication app)
+    public static void MapGameManagement(this WebApplication app, Action<GameAvailability>? onChanged = null)
     {
         app.MapGet("/game/availability", async (AccountService accounts, HttpContext context) =>
         {
@@ -21,7 +21,7 @@ public static class ManagementEndpoints
             try
             {
                 var result = await accounts.Repository.UpdateAvailability(identity.Uid, update, context.RequestAborted);
-                context.RequestServices.GetService<GameService>()?.ApplyAvailability(result);
+                onChanged?.Invoke(result);
                 return Results.Json(result, Protocol.Json);
             }
             catch (System.Security.SecurityException e) { return Results.Json(new ApiError(e.Message), Protocol.Json, statusCode: 403); }

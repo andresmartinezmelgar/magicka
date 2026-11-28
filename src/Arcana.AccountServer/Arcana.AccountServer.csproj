@@ -11,6 +11,8 @@
     <Compile Include="../Arcana.Server/AccountRepository.RewardedAds.cs" Link="AccountRepository.RewardedAds.cs" />
     <Compile Include="../Arcana.Server/AccountRepository.Access.cs" Link="AccountRepository.Access.cs" />
     <Compile Include="../Arcana.Server/AccountRepository.Advertising.cs" Link="AccountRepository.Advertising.cs" />
+    <Compile Include="../Arcana.Server/AccountRepository.Management.cs" Link="AccountRepository.Management.cs" />
+    <Compile Include="../Arcana.Server/ManagementEndpoints.cs" Link="ManagementEndpoints.cs" />
     <Compile Include="../Arcana.Server/PlayBilling.cs" Link="PlayBilling.cs" />
     <Compile Include="../Arcana.Server/PlayBilling.Store.cs" Link="PlayBilling.Store.cs" />
     <Compile Include="../Arcana.Server/AccountRepository.Store.cs" Link="AccountRepository.Store.cs" />

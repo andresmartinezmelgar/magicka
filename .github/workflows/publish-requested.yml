@@ -3,7 +3,7 @@ name: Publicacion estable 0.29.76 solicitada
 # Petición expresa: publicar la versión estable de main y entregar la APK firmada.
 # Solo este mensaje exacto y esta versión activan la publicación solicitada.
 # Publica después de comprobar cliente, servidor y la exclusión del instalador en el AAB.
-# Validación final de la guía con las fichas visibles en 640x450.
+# Incluye la gestión en el servidor de juego y en el servicio de cuentas heredado.
 on:
   push:
     branches: [main]

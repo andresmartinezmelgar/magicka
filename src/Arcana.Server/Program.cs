@@ -143,7 +143,7 @@ try
                 gold > 0 ? $"Objeto vendido: +{gold} de oro." : "Esta venta ya estaba registrada.");
         }));
     app.MapItemShop();
-    app.MapGameManagement();
+    app.MapGameManagement(settings => app.Services.GetRequiredService<GameService>().ApplyAvailability(settings));
     app.MapAccountDeletion();
     app.MapMatchStatistics();
     app.MapDeployment();
