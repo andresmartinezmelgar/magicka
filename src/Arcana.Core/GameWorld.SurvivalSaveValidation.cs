@@ -15,13 +15,14 @@ public sealed partial class GameWorld
             save.BestiaryUid is { Length: <= 128 } && save.State.ValueKind == JsonValueKind.Object);
         var s = save!.State.Deserialize<SavedSurvival>(SurvivalSave.Json);
         Require(s != null && s.Options != null && s.Options.Mode == GameMode.Defense && s.Options.Map == ArenaMapId.Bastion &&
-            s.Options.MaxPlayers is >= 1 and <= DefenseRules.MaxDefenders && Enum.IsDefined(s.Options.DefenseFlow) &&
+            s.Options.MaxPlayers is >= 1 and <= DefenseRules.MaxDefenders && Enum.IsDefined(s.Options.DefenseFlow) && Enum.IsDefined(s.Options.SurvivalDifficulty) &&
             s.Defenders is { Length: >= 1 and <= DefenseRules.MaxDefenders } && s.Defenders.Length <= s.Options.MaxPlayers &&
             s.Minions is { Length: <= DefenseRules.MaxMinions } && s.EffectSources is { Length: <= 512 } && s.Drops is { Length: <= DefenseRules.MaxDrops } &&
             s.Projectiles is { Length: <= 2048 } && s.Walls is { Length: <= 2048 } && s.Fields is { Length: <= 2048 } &&
             s.Bestiary != null && s.Bestiary.Length <= DefenseRules.MinionTypeCount && s.BotPlans is { Length: <= 3 });
         Require((s!.SurvivalMap == null || s.SurvivalMap.Valid) &&
             (s.Options.SurvivalMap == null || s.Options.SurvivalMap.Valid));
+        Require(save.Version >= 4 || s.Options.SurvivalDifficulty == SurvivalDifficulty.Normal);
         Require(save.Version < 2 || s.SurvivalMap != null);
         Require(save.Version >= 2 || (s.SurvivalMap?.Version ?? 0) == 0 && (s.Options.SurvivalMap?.Version ?? 0) == 0);
         Require(s.Tick is >= 0 and <= 1892160000 && double.IsFinite(s.Elapsed) && s.Elapsed is >= 0 and <= 31536000 &&

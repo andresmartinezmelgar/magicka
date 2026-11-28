@@ -48,6 +48,7 @@ if (args.Contains("--defense-only"))
     DefenseBotEquipmentTests.Run(Test);
     SurvivalBeamTests.Run(Test);
     DefenseScalingTests.Run(Test);
+    SurvivalDifficultyTests.Run(Test);
     DefenseBotPortalTests.Run(Test);
     SurvivalAuraAndOracleTests.Run(Test);
     Console.WriteLine($"RESULTADO DEFENSA: {passed} correctas, {failed} fallidas.");
@@ -113,6 +114,7 @@ BestiaryStatsTests.Run(Test);
 DefenseThreatTests.Run(Test);
 DefenseEliteTests.Run(Test);
 DefenseScalingTests.Run(Test);
+    SurvivalDifficultyTests.Run(Test);
 DefenseBotPortalTests.Run(Test);
 SurvivalAuraAndOracleTests.Run(Test);
 MatchStatisticsTests.Run(Test);

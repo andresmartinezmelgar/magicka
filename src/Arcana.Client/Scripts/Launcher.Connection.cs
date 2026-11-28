@@ -10,6 +10,7 @@ public partial class Launcher
         _config.SetValue("player", "name", PlayerName);
         _config.SetValue("player", "wizard_type", (int)SelectedWizardType);
         _config.SetValue("player", "team", Ui.SelectedTeam(_team));
+        _config.SetValue("practice", "difficulty", _practiceDifficulty.GetSelectedId());
         _config.SetValue("practice", "map", _practiceMap.GetSelectedId());
         _config.SetValue("host", "name", _hostName.Text); _config.SetValue("host", "port", (int)_hostPort.Value);
         _config.SetValue("host", "discovery", (int)_hostDiscovery.Value);
@@ -25,8 +26,9 @@ public partial class Launcher
         int team = Ui.SelectedTeam(_team);
         if (_tabs.CurrentTab == 2)
         {
+            if (!_localChoicesAvailable) return;
             _main.StartPractice(PlayerName, team, (GameMode)_practiceMode.GetSelectedId(), (int)_bots.Value,
-                SelectedWizardType, (ArenaMapId)_practiceMap.GetSelectedId(), DefenseFlow.Continuous); return;
+                SelectedWizardType, (ArenaMapId)_practiceMap.GetSelectedId(), DefenseFlow.Continuous, (SurvivalDifficulty)_practiceDifficulty.GetSelectedId()); return;
         }
         if (_tabs.CurrentTab == 3) { _ = Host(); return; }
         string address = PvpServer.Automatic;

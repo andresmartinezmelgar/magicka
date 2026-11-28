@@ -36,5 +36,5 @@ internal sealed class GameRoom(string id, string name, string password, WorldOpt
     public Dictionary<string, Task<bool>> PendingRewardWrites { get; } = new(StringComparer.Ordinal);
     public Dictionary<string, MatchParticipant> Participants { get; } = new(StringComparer.Ordinal);
     public RoomInfo Info() => new(Id, Name, Options.Mode, World.Players.Count, Options.MaxPlayers,
-        Options.Bots, Options.FriendlyFire, Options.ScoreLimit, Options.Tickets, Password.Length > 0, Options.Map, BestOf, Started, Options.DefenseFlow);
+        Options.Bots, Options.FriendlyFire, Options.ScoreLimit, Options.Tickets, Password.Length > 0, Options.Map, BestOf, Started, Options.DefenseFlow, Options.SurvivalDifficulty);
 }

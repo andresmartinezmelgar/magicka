@@ -29,7 +29,8 @@ public sealed partial class GameService(ServerSettings settings, ILogger<GameSer
     }
     public long CurrentTick => Interlocked.Read(ref _tick);
     public RoomDirectory ListRooms()
-    { lock (_gate) return new(Info(), _rooms.Where(r => r.Key != "default").Select(r => r.Value.Info()).ToArray()); }
+    { lock (_gate) return new(Info(), _rooms.Where(r => r.Key != "default" && NewGameAllowed(r.Value.Options.Mode, r.Value.Options.Map))
+        .Select(r => r.Value.Info()).ToArray()) { Availability = Availability }; }
 
     public (RoomInfo? Room, string Error, int Status) CreateRoom(CreateRoomRequest? request)
     {
@@ -43,15 +44,17 @@ public sealed partial class GameService(ServerSettings settings, ILogger<GameSer
             request.MaxPlayers < (request.Mode == GameMode.Defense ? 1 : 2) || request.MaxPlayers > (request.Mode == GameMode.Defense ? DefenseRules.MaxDefenders : 16) || request.Bots < 0 || request.Bots >= request.MaxPlayers ||
             request.ScoreLimit is < 1 or > 200 || request.Tickets is < 5 or > 1000 ||
             request.BestOf is not (1 or 5 or 7 or 9) ||
-            (request.Mode is GameMode.Arena or GameMode.Defense) && request.BestOf > 1 || !Enum.IsDefined(request.DefenseFlow) ||
+            (request.Mode is GameMode.Arena or GameMode.Defense) && request.BestOf > 1 || !Enum.IsDefined(request.DefenseFlow) || !Enum.IsDefined(request.SurvivalDifficulty) ||
             (request.Mode == GameMode.Duel && request.MaxPlayers != 2))
             return (null, "Datos inválidos. Duelo requiere 2 plazas; deja al menos una plaza libre de bots.", 400);
         if (!ArenaMap.Get(request.Map).SupportsMode(request.Mode))
             return (null, "Frente de conquista requiere el modo Guerra; la victoria se consigue capturando sus cinco puntos.", 400);
         if (ArenaMap.Get(request.Map).IsPractice)
             return (null, "El laboratorio se inicia sin conexión desde la pestaña Práctica.", 400);
+        if (!NewGameAllowed(request.Mode, request.Map)) return (null, "Esta opción no está disponible para nuevas partidas.", 403);
         var options = new WorldOptions { Mode = request.Mode, Map = request.Map, MaxPlayers = request.MaxPlayers, Bots = request.Bots,
-            FriendlyFire = request.Mode != GameMode.Defense && request.FriendlyFire, ScoreLimit = request.ScoreLimit, Tickets = request.Tickets, DefenseFlow = request.DefenseFlow };
+            FriendlyFire = request.Mode != GameMode.Defense && request.FriendlyFire, ScoreLimit = request.ScoreLimit, Tickets = request.Tickets,
+            DefenseFlow = request.DefenseFlow, SurvivalDifficulty = request.SurvivalDifficulty };
         // La generación de mapas no mantiene bloqueadas las partidas existentes.
         if (!_roomGeneration.Wait(0)) return (null, "Hay otras salas preparándose. Espera unos segundos.", 429);
         GameRoom candidate;
@@ -61,6 +64,7 @@ public sealed partial class GameService(ServerSettings settings, ILogger<GameSer
         lock (_gate)
         {
             if (!AcceptingNewGames) return (null, UpdatingMessage, 503);
+            if (!NewGameAllowed(request.Mode, request.Map)) return (null, "Esta opción ya no está disponible para nuevas partidas.", 403);
             RemoveIdleRooms();
             if (_rooms.Count >= MaxRooms)
             {

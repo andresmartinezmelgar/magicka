@@ -127,6 +127,7 @@ public partial class ItemShopPanel
 
     private void ShowStoreArea(int area)
     {
+        if (area == 2 && !_adsEnabled) area = 0;
         _areaIndex = Math.Clamp(area, 0, 2);
         _equipmentArea.Visible = area == 0; _goldArea.Visible = area == 1; _passesArea.Visible = area == 2;
         _paymentFooter.Visible = area != 0;
@@ -169,12 +170,14 @@ public partial class ItemShopPanel
     private void RefreshCommercialButtons()
     {
         if (_restore == null) return;
+        if (_areaTabs.Count > 2) _areaTabs[2].Visible = _adsEnabled;
+        if (!_adsEnabled && _areaIndex == 2) ShowStoreArea(0);
         var access = _main.Accounts.Profile?.Access ?? new();
         bool exempt = access.WithoutAds(ShopNow);
         _passStatus.Text = access.IsAdmin ? "Sin anuncios incluido por tu cuenta de administrador." :
             access.AdsRemoved || access.PlayAdsValidUntil > ShopNow.ToUnixTimeSeconds() ? "Tu cuenta ya tiene acceso sin anuncios para siempre." :
             access.PlayPassValidUntil > ShopNow.ToUnixTimeSeconds() ? "Pase activo hasta el " + DateTimeOffset.FromUnixTimeSeconds(access.PlayPassExpiresAt).ToLocalTime().ToString("dd/MM/yyyy HH:mm") + "." :
-            !_adsEnabled ? "Publicidad pausada para todos." : "";
+            "";
         _passStatus.Visible = _passStatus.Text.Length > 0;
         _restore.Disabled = _busy || _pricesLoading || !_connected || _billing?.Available != true || _availableProducts.Length == 0;
         foreach (var pair in _commercialButtons)

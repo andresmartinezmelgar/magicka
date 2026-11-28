@@ -39,7 +39,7 @@ public partial class ItemShopPanel : Control
 
     public void Build(Main main)
     {
-        _main = main; _owner = main.Accounts.Profile?.Uid; Name = "ItemShopPanel"; Theme = Ui.Theme(); Ui.Full(this);
+        _main = main; _adsEnabled = main.GameAvailability.Advertising.Enabled; _owner = main.Accounts.Profile?.Uid; Name = "ItemShopPanel"; Theme = Ui.Theme(); Ui.Full(this);
         _account = main.Accounts; _session = _account.SessionRevision;
         var background = new ColorRect { Color = ArcanaMenuChrome.Backdrop }; AddChild(background); Ui.Full(background);
         var margin = new MarginContainer(); AddChild(margin); Ui.Full(margin);

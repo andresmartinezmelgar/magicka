@@ -117,7 +117,7 @@ public partial class Hud
             _buffs.Visible = false; // Las reliquias se consultan desde el menú.
             _match.Text = (defense.Paused ? "PAUSA · " : "") + $"SUPERVIVENCIA · VIDAS {lives}/2";
             _match.AddThemeColorOverride("font_color", lives <= 1 ? Ui.Red : Ui.Gold);
-            _objective.Text = $"{DefenseRules.Clock(defense.Elapsed)} · Dificultad {defense.Difficulty} · Enemigos {defense.Minions.Length}/{defense.MinionLimit}\n" +
+            _objective.Text = $"{DefenseRules.Clock(defense.Elapsed)} · {SurvivalDifficulties.Name(defense.SurvivalDifficulty)} · Niv. {defense.Difficulty} · Enemigos {defense.Minions.Length}/{defense.MinionLimit}\n" +
                 (defense.Minions.Any(m => m.Kind == MinionKind.Boss) ? "¡COLOSO EN EL MAPA!" : $"Coloso en {Math.Ceiling(defense.NextBossIn)} s");
             if (!MobileLayout)
             {
@@ -132,7 +132,7 @@ public partial class Hud
             if (GetViewportRect().Size.X < 900)
             {
                 _match.Text = (defense.Paused ? "PAUSA" : "SUPERVIVENCIA") + $"\nVIDAS {lives}/2";
-                _objective.Text = $"{DefenseRules.Clock(defense.Elapsed)} · Dificultad {defense.Difficulty}\nEnemigos {defense.Minions.Length}/{defense.MinionLimit}";
+                _objective.Text = $"{DefenseRules.Clock(defense.Elapsed)} · {SurvivalDifficulties.Name(defense.SurvivalDifficulty)} · Niv. {defense.Difficulty}\nEnemigos {defense.Minions.Length}/{defense.MinionLimit}";
                 _objective.CustomMinimumSize = Vector2.Zero;
             }
             _feed.Visible = false;

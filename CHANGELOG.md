@@ -1,5 +1,18 @@
 # Cambios
 
+## 0.29.76
+
+- Supervivencia con cuatro dificultades: Fácil (×0,75), Normal (×1), Difícil (×1,5) e Infernal (×2). Multiplican vida y daño enemigos, incluidos magos y colosos, y se conservan al guardar o continuar.
+- Los especiales conservan su color y su electricidad al congelarse, quemarse o sufrir otros estados; la burbuja de hielo permite distinguir el cuerpo oscuro.
+- Gestión del juego en el perfil administrador: partidas multijugador, partidas locales, laboratorio, modos, mapas y anuncios. Firebase conserva los cambios con revisión y comprobación de permisos en cada escritura.
+- Las opciones desactivadas se eliminan de los selectores y el servidor impide crear salas, iniciar nuevas partidas o reiniciar supervivencias con ellas. Las partidas en curso y sus reconexiones continúan. El modo local conserva la última configuración recibida al perder la conexión.
+- Protocolo 48: cliente y servidor deben actualizarse juntos.
+
+
+- Magos con 24 orientaciones visuales, separadas 15°, y giro suave por el arco corto. Las vistas se generan desde el arte original con sus anclajes de pies, rostro y báculo; la marcha y el apuntado conservan sus funciones.
+- El equipo se compone antes de generar las vistas intermedias. Se conservan las piezas por ranura, las auras de calidad, los ojos míticos y el origen de los hechizos. Inventario y sala de espera mantienen el arte fuente a su resolución original.
+- Especiales ajustados a la referencia: cuerpo gris o violeta oscuro, rayos grandes con núcleo luminoso, cinco placas frontales cian con bordes brillantes y círculo naranja de detonación. El círculo anticipa su alcance mientras viven; el daño sigue ocurriendo tras morir.
+
 ## 0.29.75
 
 - Textos de inventario, perfil, bestiario y menús con altura adaptada al contenido. Los avisos largos de botín buscan un hueco visible sin tapar los datos de conexión, el equipo ni los controles.

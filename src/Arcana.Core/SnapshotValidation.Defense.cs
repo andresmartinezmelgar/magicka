@@ -6,7 +6,7 @@ public static partial class SnapshotValidation
     {
         if (state.Mode != GameMode.Defense) { if (state.Defense != null) Invalid(); return; }
         var d = state.Defense;
-        if (d == null || state.Map != ArenaMapId.Bastion || !double.IsFinite(d.Elapsed) ||
+        if (d == null || !Enum.IsDefined(d.SurvivalDifficulty) || state.Map != ArenaMapId.Bastion || !double.IsFinite(d.Elapsed) ||
             d.Elapsed < 0 || d.Elapsed > state.Time + 0.1 || d.Difficulty < 1 ||
             !Size(d.NextBossIn, 180.01f) || d.BossesKilled < 0 || d.BossesKilled > d.TotalKills ||
             d.ColossusMomentumSeconds < 0 || d.ColossusMomentumSeconds > DefenseRules.ColossusMomentumDuration ||

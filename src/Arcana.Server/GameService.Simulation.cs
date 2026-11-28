@@ -22,6 +22,8 @@ public sealed partial class GameService
         long snapshotBytes = 0, snapshotFrames = 0, compressedFrames = 0;
         using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(4));
         rewards.Delivered += NotifyAccounts;
+        using var availabilityLifetime = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
+        var availabilityPolling = PollAvailability(availabilityLifetime.Token);
         try
         {
             while (await timer.WaitForNextTickAsync(stoppingToken))
@@ -49,13 +51,15 @@ public sealed partial class GameService
                                 foreach (var waiting in room.Sessions.Values) waiting.Socket.Abort();
                                 continue;
                             }
-                            if (!AcceptingNewGames && (!room.Started || Completed(room)))
+                            if ((!AcceptingNewGames || !NewGameAllowed(room.Options.Mode, room.Options.Map)) && (!room.Started || Completed(room)))
                             {
                                 // Conservar el resultado final sin que el reloj
                                 // del mundo empiece otra partida automáticamente.
                                 room.StartRequested = false;
-                                room.RewardStatus = "Partida terminada. Hay una nueva versión del servidor; vuelve al menú para jugar de nuevo.";
-                                if (!room.Started) room.RewardStatus = UpdatingMessage;
+                                room.RewardStatus = !NewGameAllowed(room.Options.Mode, room.Options.Map) ? "Esta opción ya no admite nuevas partidas."
+                                    : "Partida terminada. Hay una nueva versión del servidor; vuelve al menú para jugar de nuevo.";
+                                if (!room.Started && AcceptingNewGames) room.RewardStatus = "Esta opción no admite nuevas partidas.";
+                                else if (!room.Started) room.RewardStatus = UpdatingMessage;
                                 if (CurrentTick % 3 == 0 && room.Sessions.Count > 0) dirty.Add(room);
                                 continue;
                             }
@@ -142,6 +146,7 @@ public sealed partial class GameService
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { }
         finally
         {
+            availabilityLifetime.Cancel(); await availabilityPolling;
             rewards.Delivered -= NotifyAccounts;
             foreach (var session in _sessions.Values) { session.Outbox.Writer.TryComplete(); session.Socket.Abort(); }
         }

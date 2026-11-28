@@ -4,14 +4,16 @@ using System.Text;
 namespace Arcana.Core;
 
 public sealed record RoomInfo(string Id, string Name, GameMode Mode, int Players, int MaxPlayers,
-    int Bots, bool FriendlyFire, int ScoreLimit, int Tickets, bool PasswordRequired, ArenaMapId Map = ArenaMapId.Classic, int BestOf = 1, bool InProgress = false, DefenseFlow DefenseFlow = DefenseFlow.Continuous);
-public sealed record RoomDirectory(ServerInfo Server, RoomInfo[] Rooms);
+    int Bots, bool FriendlyFire, int ScoreLimit, int Tickets, bool PasswordRequired, ArenaMapId Map = ArenaMapId.Classic, int BestOf = 1, bool InProgress = false, DefenseFlow DefenseFlow = DefenseFlow.Continuous, SurvivalDifficulty SurvivalDifficulty = SurvivalDifficulty.Normal);
+public sealed record RoomDirectory(ServerInfo Server, RoomInfo[] Rooms)
+{ public GameAvailability Availability { get; init; } = new(); }
 public sealed record ApiError(string Error, string Code = "");
 public sealed class ServerStartingException(string message) : InvalidOperationException(message);
 public sealed class CreateRoomRequest
 {
     public string Name { get; set; } = "Nueva sala";
     public DefenseFlow DefenseFlow { get; set; } = DefenseFlow.Continuous;
+    public SurvivalDifficulty SurvivalDifficulty { get; set; } = SurvivalDifficulty.Normal;
     public string ServerPassword { get; set; } = "";
     public string Password { get; set; } = "";
     public GameMode Mode { get; set; } = GameMode.Warfare;

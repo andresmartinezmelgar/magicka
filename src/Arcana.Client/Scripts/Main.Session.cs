@@ -111,7 +111,16 @@ public partial class Main
     }
 
     public void StartPractice(string name, int team, GameMode mode, int bots, WizardType wizardType = WizardType.Balanced,
-        ArenaMapId map = ArenaMapId.Classic, DefenseFlow defenseFlow = DefenseFlow.Continuous)
+        ArenaMapId map = ArenaMapId.Classic, DefenseFlow defenseFlow = DefenseFlow.Continuous,
+        SurvivalDifficulty difficulty = SurvivalDifficulty.Normal)
+    {
+        if (!CanStartRegularMatch()) return;
+        if (AvailabilityVerification) StartPracticeCore(name, team, mode, bots, wizardType, map, defenseFlow, difficulty);
+        else _ = StartAvailablePractice(name, team, mode, bots, wizardType, map, defenseFlow, difficulty);
+    }
+
+    private void StartPracticeCore(string name, int team, GameMode mode, int bots, WizardType wizardType,
+        ArenaMapId map, DefenseFlow defenseFlow, SurvivalDifficulty difficulty)
     {
         if (!CanStartRegularMatch()) return;
         _resumingSurvival = null;
@@ -126,7 +135,7 @@ public partial class Main
             ApplyPracticeEquipment(); StartGame(_practice.Snapshot()); return;
         }
         _practice = new(new WorldOptions { Mode = mode, Map = map, MaxPlayers = mode == GameMode.Defense ? 4 : mode == GameMode.Duel ? 2 : 8,
-            FriendlyFire = mode != GameMode.Defense, ScoreLimit = mode == GameMode.Duel ? 5 : 15, Tickets = 75, DefenseFlow = defenseFlow });
+            FriendlyFire = mode != GameMode.Defense, ScoreLimit = mode == GameMode.Duel ? 5 : 15, Tickets = 75, DefenseFlow = defenseFlow, SurvivalDifficulty = difficulty });
         var player = _practice.AddPlayer(name, team, wizardType: wizardType)!; _localId = player.Id;
         ApplyPracticeEquipment();
         for (int i = 0; i < (mode == GameMode.Defense ? Math.Clamp(bots, 0, 3) : mode == GameMode.Duel ? 1 : Math.Clamp(bots, 1, 7)); i++)

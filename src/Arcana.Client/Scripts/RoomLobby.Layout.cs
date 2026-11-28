@@ -79,6 +79,7 @@ public partial class RoomLobby
         }
         _objective.Text = room == null ? "Selecciona una sala para ver su objetivo."
             : MatchRules.Objective(room.Mode, room.ScoreLimit, room.Tickets, room.Map) +
+                (room.Mode == GameMode.Defense ? "\n" + SurvivalDifficulties.Description(room.SurvivalDifficulty) : "") +
                 (room.PasswordRequired ? "\nEsta sala tiene una clave propia; no es la del servidor." : "\nSala sin contraseña propia.");
     }
 
@@ -96,17 +97,16 @@ public partial class RoomLobby
                     : "Al finalizar la serie: 50 oro por victoria, 25 por derrota y bonos equipados. Botín para el ganador. Google, equipos humanos equilibrados (1v1–4v4) y 15 s activos.";
     }
 
-    private void ShowCreationObjective()
+    private void ShowCreationObjective(bool favorMap = false)
     {
+        bool available = GameChoiceLists.Apply(_mode, _map, RoomAvailability, true, favorMap);
+        foreach (var button in _matchButtons) button.Visible = available;
+        if (!available)
+        { _creationObjective.Text = "No hay nuevas partidas disponibles."; ((Control)_survivalDifficulty.GetParent()).Hide(); return; }
         var mode = (GameMode)_mode.GetSelectedId(); var map = (ArenaMapId)_map.GetSelectedId();
         var definition = ArenaMap.Get(map);
-        if (map == ArenaMapId.Bastion) { _mode.Select(_mode.GetItemIndex((int)GameMode.Defense)); mode = GameMode.Defense; }
-        for (int i = 0; i < _mode.ItemCount; i++)
-        {
-            var choice = (GameMode)_mode.GetItemId(i);
-            _mode.SetItemDisabled(i, map != ArenaMapId.Bastion && choice != GameMode.Defense && !definition.SupportsMode(choice));
-        }
-        if (!definition.SupportsMode(mode)) { mode = GameMode.Warfare; _mode.Select(_mode.GetItemIndex((int)mode)); }
+        ((Control)_survivalDifficulty.GetParent()).Visible = mode == GameMode.Defense;
+        _survivalDifficulty.Disabled = _busy;
         _capacity.MinValue = mode == GameMode.Defense ? 1 : 2;
         _capacity.MaxValue = mode == GameMode.Defense ? 4 : 16;
         _bots.MaxValue = _capacity.Value - 1;

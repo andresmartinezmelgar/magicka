@@ -58,6 +58,7 @@ public sealed partial class GameService
             }
             if (hello.ResumeToken == null || hello.ResumeToken.Length is not (0 or 64) || hello.ResumeToken.Any(c => !Uri.IsHexDigit(c)))
             { await RejectLogged("Identificador de reconexión inválido.", handshake.Token); return; }
+            await RefreshAvailability(handshake.Token);
             string error = ""; ServerMessage? welcome = null;
             Diagnostics.Log.ProtectSecret(hello.ResumeToken);
             lock (_gate)
@@ -72,6 +73,7 @@ public sealed partial class GameService
                         s.ResumeToken == hello.ResumeToken && s.Account?.Uid == identity?.Uid) : null;
                     bool resume = room.Reservations.TryGetValue(hello.ResumeToken, out var reservation) && reservation.Account?.Uid == identity?.Uid;
                     if (!AcceptingNewGames && !(room.Started && !Completed(room) && (resume || active != null))) error = UpdatingMessage;
+                    else if (!resume && active == null && !NewGameAllowed(room.Options.Mode, room.Options.Map)) error = "Esta opción no admite nuevas partidas.";
                     else if (active != null) { active.Socket.Abort(); error = "Cerrando la conexión anterior. Reintentando…"; }
                     else if (hello.ResumeToken.Length > 0 && !resume) error = "Ha terminado el plazo para recuperar esta partida.";
                     else if (identity != null && _sessions.Values.Any(s => s.Account?.Uid == identity.Uid)) error = "Tu cuenta ya está jugando en este servidor.";

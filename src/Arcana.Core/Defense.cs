@@ -244,6 +244,7 @@ public sealed record DefensePlayerSnapshot(int PlayerId, int Level, int Experien
 public sealed record DefenseSnapshot(double Elapsed, int Difficulty,
     int TotalKills, MinionSnapshot[] Minions, DefenseDropSnapshot[] Drops, DefensePlayerSnapshot[] Defenders, bool Paused, int HumanCount)
 {
+    public SurvivalDifficulty SurvivalDifficulty { get; init; } = SurvivalDifficulty.Normal;
     public DefenseEnemySnapshot[] Bestiary { get; init; } = [];
     public float NextBossIn { get; init; }
     public int BossesKilled { get; init; }

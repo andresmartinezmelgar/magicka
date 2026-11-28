@@ -49,7 +49,7 @@ public sealed partial class GameWorld
         Map = ArenaMap.Get(Options.Map, Options.Mode == GameMode.Defense
             ? Options.SurvivalMap ?? SurvivalMapSpec.New() : null);
         if (!Map.SupportsMode(Options.Mode)) throw new ArgumentException("El modo no es compatible con el mapa.", nameof(options));
-        if (!Enum.IsDefined(Options.DefenseFlow) || IsDefense && Options.MaxPlayers is < 1 or > DefenseRules.MaxDefenders)
+        if (!Enum.IsDefined(Options.SurvivalDifficulty) || !Enum.IsDefined(Options.DefenseFlow) || IsDefense && Options.MaxPlayers is < 1 or > DefenseRules.MaxDefenders)
             throw new ArgumentException("Defensa admite entre uno y cuatro defensores.", nameof(options));
         if (!Map.IsPractice) Map.PrepareNavigation();
         _random = IsDefense ? new SurvivalRandom(Options.Seed) : new Random(Options.Seed);

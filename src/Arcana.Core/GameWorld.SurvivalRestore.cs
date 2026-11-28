@@ -14,6 +14,7 @@ public sealed partial class GameWorld
             Mode = GameMode.Defense, Map = ArenaMapId.Bastion, MaxPlayers = s.Options.MaxPlayers,
             SurvivalMap = s.SurvivalMap ?? s.Options.SurvivalMap ?? SurvivalMapSpec.Legacy,
             FriendlyFire = s.Options.FriendlyFire, DefenseFlow = s.Options.DefenseFlow, Seed = s.Options.Seed,
+            SurvivalDifficulty = s.Options.SurvivalDifficulty,
             ScoreLimit = s.Options.ScoreLimit, Tickets = s.Options.Tickets
         });
         world.Tick = s.Tick; world._nextEvent = s.NextEvent; world._nextMinion = s.NextMinion; world._nextEntity = s.NextEntity;

@@ -137,6 +137,7 @@ public partial class Main : Node
             _verification = new ClientVerification(); AddChild(_verification);
             _verification.Initialize(new VerificationAccess(this), arguments);
         }
+        InitializeAvailability();
         if (arguments.Contains("--regression-smoke")) _ = RunBugRegressionSmoke(arguments);
         if (arguments.Contains("--navigation-smoke")) _ = RunNavigationSmoke(arguments);
         if (arguments.Contains("--reconnect-smoke")) _ = VerifyReconnectInterface(arguments);
@@ -172,6 +173,7 @@ public partial class Main : Node
         WizardSprites.ClearCache();
         MythicEyeVisuals.ClearCache();
         EquipmentAuraVisuals.ClearCache();
+        SpecialMinionVisual.ClearCache();
         ElementChannelVisuals.ClearCache();
         EquipmentIcons.ClearCache();
         Interlocked.Exchange(ref _exiting, 1); _lifetime.Cancel();

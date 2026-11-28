@@ -21,7 +21,12 @@ public partial class RoomLobby : Control
     private ScrollChoiceList _list = null!;
     private ElementTextLabel _status = null!, _heading = null!, _emptyRooms = null!;
     private LineEdit _joinPassword = null!, _serverPasswordEntry = null!, _roomName = null!, _roomPassword = null!;
-    private OptionButton _mode = null!, _map = null!, _bestOf = null!;
+    private OptionButton _mode = null!, _map = null!, _bestOf = null!, _survivalDifficulty = null!;
+    private GameAvailability _roomAvailability = new();
+    private GameAvailability RoomAvailability => _main.GameAvailability with
+    { OnlineEnabled = _main.GameAvailability.OnlineEnabled && _roomAvailability.OnlineEnabled,
+      DisabledModes = _main.GameAvailability.DisabledModes.Union(_roomAvailability.DisabledModes).ToArray(),
+      DisabledMaps = _main.GameAvailability.DisabledMaps.Union(_roomAvailability.DisabledMaps).ToArray() };
     private ElementTextLabel _rewardHint = null!;
     private bool _rewardsConfigured;
     private SpinBox _capacity = null!, _bots = null!, _score = null!, _tickets = null!;
@@ -153,6 +158,8 @@ public partial class RoomLobby : Control
         _map = new ScrollOptionButton { Name = "RoomMapChoice", CustomMinimumSize = new(0, 42) };
         foreach (var map in Enum.GetValues<ArenaMapId>().Where(m => !ArenaMap.Get(m).IsPractice)) _map.AddItem(ArenaMap.Get(map).Name + (map == ArenaMapId.Citadel ? " · 4×" : ""), (int)map);
         Row(grid, "Mapa", _map);
+        _survivalDifficulty = GameChoiceLists.DifficultyChoice("RoomSurvivalDifficulty");
+        Row(grid, "Dificultad de supervivencia", _survivalDifficulty);
         _capacity = Number(2, 16, 8); Row(grid, "Plazas (incluidos los bots)", _capacity);
         _bots = Number(0, 7, 0); Row(grid, "IA (aliados en Defensa)", _bots);
         _bestOf = new ScrollOptionButton { CustomMinimumSize = new(0, 42), FitToLongestItem = false,
@@ -173,19 +180,9 @@ public partial class RoomLobby : Control
         _roomPassword = new LineEdit { Secret = true, MaxLength = 128, PlaceholderText = "Dejar vacío para sala abierta", CustomMinimumSize = new(0, 42) };
         Row(grid, "Clave de la SALA", _roomPassword);
         _creationObjective = Ui.Label("", 14, Ui.Gold); _creationObjective.AutowrapMode = TextServer.AutowrapMode.WordSmart; _createPane.AddChild(_creationObjective);
-        _mode.ItemSelected += _ =>
-        {
-            if ((GameMode)_mode.GetSelectedId() == GameMode.Defense) _map.Select(_map.GetItemIndex((int)ArenaMapId.Bastion));
-            else if ((ArenaMapId)_map.GetSelectedId() == ArenaMapId.Bastion) _map.Select(0);
-            bool duel = (GameMode)_mode.GetSelectedId() == GameMode.Duel;
-            _bestOf.Disabled = (GameMode)_mode.GetSelectedId() == GameMode.Arena;
-            UpdateRewardsHint();
-            _capacity.Editable = !duel; if (duel) _capacity.Value = 2;
-            _bots.MaxValue = _capacity.Value - 1;
-            ShowCreationObjective();
-        };
+        _mode.ItemSelected += _ => ShowCreationObjective();
+        _map.ItemSelected += _ => ShowCreationObjective(favorMap: true);
         _score.ValueChanged += _ => ShowCreationObjective(); _tickets.ValueChanged += _ => ShowCreationObjective();
-        _map.ItemSelected += _ => ShowCreationObjective();
         ShowCreationObjective();
         UpdateRewardsHint();
         _capacity.ValueChanged += value => _bots.MaxValue = value - 1;

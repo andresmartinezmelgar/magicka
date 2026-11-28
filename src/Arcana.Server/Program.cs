@@ -87,6 +87,7 @@ try
         try
         {
             var request = await context.Request.ReadFromJsonAsync<CreateRoomRequest>(Protocol.Json, context.RequestAborted);
+            await game.RefreshAvailability(context.RequestAborted);
             var result = game.CreateRoom(request);
             if (result.Room == null) Diagnostics.Warn("room.rejected", result.Error,
                 context: new Dictionary<string, object?> { ["request"] = context.TraceIdentifier, ["status"] = result.Status });
@@ -142,6 +143,7 @@ try
                 gold > 0 ? $"Objeto vendido: +{gold} de oro." : "Esta venta ya estaba registrada.");
         }));
     app.MapItemShop();
+    app.MapGameManagement();
     app.MapAccountDeletion();
     app.MapMatchStatistics();
     app.MapDeployment();

@@ -41,7 +41,7 @@ public partial class DefensePanel
         _equipmentSummary.Text = $"{p.Items.Count(i => i.Equipped)}/{Enum.GetValues<EquipmentSlot>().Length} ranuras equipadas · {p.Items.Length}/{DefenseRules.InventoryLimit} piezas temporales";
         bool bossAlive = defense.Minions.Any(m => m.Kind == MinionKind.Boss);
         _result.Text = (snapshot.MatchEnded ? "Partida terminada" : $"Vidas {p.LivesRemaining}/2") +
-            $" · {DefenseRules.Clock(defense.Elapsed)} · Dificultad {defense.Difficulty}\nColosos derrotados: {defense.BossesKilled} · " +
+            $" · {DefenseRules.Clock(defense.Elapsed)} · {SurvivalDifficulties.Name(defense.SurvivalDifficulty)} · Amenaza {defense.Difficulty}\nColosos derrotados: {defense.BossesKilled} · " +
             (bossAlive ? "¡Coloso en el mapa!" : $"Próximo coloso en {Math.Ceiling(defense.NextBossIn)} s");
         _rules.Text = "Nivel, oro, piezas, mejoras y reliquias se conservan al morir y desaparecen al iniciar otra partida. Si eres el único humano, la tienda pausa el combate y el tiempo de los premios.\n" +
             (!online ? "Partida local: sin premios permanentes."
