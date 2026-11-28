@@ -76,7 +76,20 @@ public partial class Main
                 Check(lobbyScroll.Size.Y >= 100, "Las acciones de PvP no dejan espacio al formulario.");
                 Capture($"{size.X}-pvp-crear");
                 var fields = (GridContainer)lobby.FindChild("RoomCreationFields", true, false);
-                Check(fields.GetChildren().OfType<VBoxContainer>().All(f => f.Size.X >= 160), "Los campos de creación se comprimen.");
+                Check(fields.GetChildren().OfType<VBoxContainer>().Where(f => f.IsVisibleInTree()).All(f => f.Size.X >= 160),
+                    "Los campos visibles de creación se comprimen.");
+                var modeField = fields.GetChildren().OfType<VBoxContainer>().Single(f =>
+                    f.GetChildren().OfType<ElementTextLabel>().Any(label => label.Text == "Modo"));
+                var modeChoice = modeField.GetChildren().OfType<OptionButton>().Single();
+                modeChoice.Select(modeChoice.GetItemIndex((int)GameMode.Defense));
+                modeChoice.EmitSignal(OptionButton.SignalName.ItemSelected, modeChoice.Selected);
+                await Frames(); CheckText(lobby);
+                var difficulty = (OptionButton)lobby.FindChild("RoomSurvivalDifficulty", true, false);
+                Check(difficulty.IsVisibleInTree() && difficulty.Size.X >= 160 && difficulty.ItemCount == 4 &&
+                    difficulty.GetSelectedId() == (int)SurvivalDifficulty.Normal,
+                    "La dificultad de Supervivencia no aparece con sus cuatro opciones o no cabe.");
+                Check(fields.GetChildren().OfType<VBoxContainer>().Where(f => f.IsVisibleInTree()).All(f => f.Size.X >= 160),
+                    "Los campos visibles de Supervivencia se comprimen.");
                 lobby.QueueFree(); await Frames();
                 var world = new GameWorld(new() { Mode = GameMode.Warfare });
                 var blue = world.AddPlayer("Nombre largo del equipo azul", 0)!; world.AddPlayer("Nombre largo del equipo rojo", 1);
