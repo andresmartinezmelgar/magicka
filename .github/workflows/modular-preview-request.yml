@@ -1,6 +1,7 @@
 name: Publicar APK de pruebas solicitada
 
 # Petición expresa: crear el tag y la APK para probar la estabilidad de los sprites de 24 direcciones.
+# Segunda ejecución: incluir el espacio de nombres del diagnóstico del cliente.
 on:
   push:
     branches: [pruebas/estabilidad-sprites-24-direcciones]
