@@ -80,9 +80,23 @@ arte/anclajes mientras se genera otro aspecto y cancelación cuando deja de usar
 Las pruebas existentes mantienen las 480 poses, colores, ojos míticos, estados
 de control y las comprobaciones de posición sin extrapolación.
 
-No se ha compilado, ejecutado Godot, exportado APK ni iniciado CI en esta
-revisión, conforme a `AGENTS.md`. Quedan pendientes la comprobación semántica del
-compilador, las regresiones de Godot y la validación con el dispositivo afectado.
+Al terminar la revisión inicial no se había compilado, ejecutado Godot,
+exportado APK ni iniciado CI, conforme a `AGENTS.md`.
+
+## Comprobaciones tras solicitar el tag de pruebas
+
+La petición posterior del usuario autoriza la compilación y la publicación
+preliminar. Se corrigió un `using Arcana.Core` omitido y se compiló el cliente
+con el SDK 10.0.404. `--sprites-smoke` pasó con Godot 4.5.2 .NET, incluidas las
+20 regresiones de cadencia, 480 poses, equipo compartido, lanzamiento y reaparición.
+También pasaron `--equipment-smoke` y `--equipment-restore-smoke`: la preparación
+asíncrona se espera antes de comprobar el cambio de textura y se conserva la
+comprobación del sprite y la persistencia del equipo. Navegación utiliza el
+plazo real de carga del protocolo en vez de un límite de fotogramas.
+
+La publicación preliminar queda condicionada a las demás comprobaciones y los
+empaquetados de CI. Su resultado está asociado al commit del tag en GitHub Actions.
+La validación con el dispositivo afectado sigue pendiente.
 
 La validación de dispositivo debe cubrir varias partidas consecutivas, equipo
 mítico inicial y adquirido en combate, vueltas de 360°, abrir/cerrar menús,

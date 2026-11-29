@@ -170,6 +170,7 @@ public partial class Main : Node
         RenderingServer.FramePostDraw -= FrameDrawn;
         GetViewport().SizeChanged -= UpdatePauseResponsive;
         CancelGameLoading();
+        _equipmentSpritePreparation?.Dispose(); _equipmentSpritePreparation = null;
         WizardSprites.ClearCache();
         MythicEyeVisuals.ClearCache();
         EquipmentAuraVisuals.ClearCache();

@@ -2,6 +2,8 @@
 
 ## 0.29.76
 
+- Revisión de pruebas de las 24 orientaciones: los giros se generan en segundo plano y las apariencias se comparten para evitar bloquear el dibujo al cambiar equipo.
+- La marcha conserva rumbo y fase entre muestras; comenzar una partida restablece los relojes visuales para evitar alternar entre marcha y apuntado después de la carga.
 - Supervivencia con cuatro dificultades: Fácil (×0,75), Normal (×1), Difícil (×1,5) e Infernal (×2). Multiplican vida y daño enemigos, incluidos magos y colosos, y se conservan al guardar o continuar.
 - Los especiales conservan su color y su electricidad al congelarse, quemarse o sufrir otros estados; la burbuja de hielo permite distinguir el cuerpo oscuro.
 - Gestión del juego en el perfil administrador: partidas multijugador, partidas locales, laboratorio, modos, mapas y anuncios. Firebase conserva los cambios con revisión y comprobación de permisos en cada escritura.

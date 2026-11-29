@@ -11,6 +11,35 @@ public partial class Main
     private bool _equipmentPublicMode, _equipmentPublicPreview;
     private int _equipmentPublicStage;
     private AccountProfile? _equipmentPublicProfile;
+    private WizardOutfitCache.Lease? _equipmentSpritePreparation;
+    private bool _equipmentSpritesPrepared;
+    private long _equipmentSpritePreparationStarted;
+
+    private bool PrepareEquipmentSmokeSprites()
+    {
+        if (_equipmentSpritesPrepared) return true;
+        if (_equipmentSpritePreparationStarted == 0)
+        {
+            _equipmentSpritePreparationStarted = System.Environment.TickCount64;
+            // La prueba termina con el gorro Diamante y las otras tres piezas míticas.
+            var profile = Accounts.Profile!;
+            var hat = profile.Items.Single(i => i.Slot == EquipmentSlot.Hat && i.Tier == ItemTier.Diamond);
+            var chosen = profile with { Loadout = profile.Loadout.With(EquipmentSlot.Hat, hat.Id) };
+            var outfit = WizardOutfitParts.Load().Normalize(EquipmentModifiers.Calculate(chosen).Appearance.MythicOutfit);
+            if (outfit != default) _equipmentSpritePreparation = WizardOutfitCache.Acquire(outfit);
+        }
+        bool ready = WizardSprites.PreparationReady();
+        _equipmentSpritePreparation?.Value.Job.ThrowIfFailed();
+        ready &= _equipmentSpritePreparation?.Value.Ready ?? true;
+        if (!ready)
+        {
+            if (System.Environment.TickCount64 - _equipmentSpritePreparationStarted > Protocol.LoadingTimeoutSeconds * 1000L)
+                throw new TimeoutException("No se terminó de preparar el equipo de la prueba.");
+            return false;
+        }
+        _equipmentSpritePreparation?.Dispose(); _equipmentSpritePreparation = null;
+        _equipmentSpritesPrepared = true; return true;
+    }
     private static void AssertPickerActions(EquipmentPanel panel, string id, bool checkLayout = false)
     {
         var card = (Control)panel.FindChild("EquipmentCard_" + id, true, false);
@@ -110,10 +139,11 @@ public partial class Main
     private bool CheckEquipmentSmoke()
     {
         if ((!_equipmentSmoke && !_equipmentRestoreSmoke && !_equipmentElementsSmoke) || _renderFrames < 12) return false;
-        _equipmentSmoke = false;
         void Check(bool value, string message) { if (!value) throw new InvalidOperationException(message); }
         try
         {
+            if (_equipmentSmoke && !PrepareEquipmentSmokeSprites()) return true;
+            _equipmentSmoke = false;
             if (_equipmentElementsSmoke)
             {
                 _equipmentElementsSmoke = false;
