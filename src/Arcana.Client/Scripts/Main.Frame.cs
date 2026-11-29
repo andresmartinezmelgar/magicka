@@ -23,6 +23,7 @@ public partial class Main
     private void ProcessFrame(double delta)
     {
         if (_verification?.CheckSmokeErrors() == true) return;
+        WizardAtlasJobs.Process();
         while (_verification?.HoldPosted != true && _posted.TryDequeue(out var action))
             try { action(); }
             catch (Exception e)
@@ -53,6 +54,7 @@ public partial class Main
         if (CheckSurvivalSaveSmoke()) return;
         if (_profiler?.Running == true || _reconnecting) return;
         if (Loading) { ProcessLoading(); _verification?.CheckLoadingFrame(); return; }
+        if (_verification?.PreparingWizardAssets() == true) return;
         _verification?.BeforeFrame(delta);
         _metricsTime += delta;
         if (_metricsTime >= 30)

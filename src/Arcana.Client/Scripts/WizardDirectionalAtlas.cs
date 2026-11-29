@@ -46,23 +46,41 @@ internal static class WizardDirectionalAtlas
         }
     }
 
-    internal static Image Bake(Image source, WizardSprites.AtlasSpec spec,
-        WizardSprites.FrameSpec[] castOrigins, WizardSprites.FrameSpec[]? staffAnchors,
-        out WizardSprites.AtlasSpec result)
+    internal sealed record Input(byte[] Pixels, WizardSprites.AtlasSpec Spec,
+        WizardSprites.FrameSpec[] CastOrigins, WizardSprites.FrameSpec[]? StaffAnchors);
+    internal sealed record Result(byte[] Pixels, WizardSprites.AtlasSpec Spec);
+
+    // Esta copia se toma en el hilo de Godot. El trabajador solo recibe datos propios.
+    internal static Input Capture(Image source, WizardSprites.AtlasSpec spec,
+        WizardSprites.FrameSpec[] castOrigins, WizardSprites.FrameSpec[]? staffAnchors)
     {
+        if (source.IsCompressed() && source.Decompress() != Error.Ok)
+            throw new InvalidDataException("No se pudo descomprimir el atlas del mago.");
+        source.Convert(Image.Format.Rgba8);
+        if (source.GetWidth() != spec.Width || source.GetHeight() != spec.Height)
+            throw new InvalidDataException("La imagen de origen no coincide con sus anclajes.");
+        return new(source.GetData(), spec, castOrigins, staffAnchors);
+    }
+
+    // Sin Image, Texture2D, escena ni llamadas al motor: se ejecuta fuera del renderizado.
+    internal static Result Bake(Input source, CancellationToken cancellation = default)
+    {
+        var spec = source.Spec;
+        var castOrigins = source.CastOrigins;
+        var staffAnchors = source.StaffAnchors;
         if (castOrigins.Length != WizardSprites.SourceRows ||
             staffAnchors != null && staffAnchors.Length != WizardSprites.SourceRows * Poses)
             throw new InvalidDataException("Anclajes de origen incorrectos al generar los giros del mago.");
-        source.Convert(Image.Format.Rgba8);
-        byte[] input = source.GetData();
-        int sourceWidth = source.GetWidth(), sourceHeight = source.GetHeight();
-        if (sourceWidth != spec.Width || sourceHeight != spec.Height || input.Length < sourceWidth * sourceHeight * 4)
+        cancellation.ThrowIfCancellationRequested();
+        byte[] input = source.Pixels;
+        int sourceWidth = spec.Width, sourceHeight = spec.Height;
+        if (sourceWidth <= 0 || sourceHeight <= 0 || input.Length < checked(sourceWidth * sourceHeight * 4))
             throw new InvalidDataException("La imagen de origen no coincide con sus anclajes.");
         float cellWidth = sourceWidth / (float)WizardSprites.SourceColumns;
         float cellHeight = sourceHeight / (float)WizardSprites.SourceRows;
         if (Math.Abs(cellWidth - cellHeight) > .01f)
             throw new InvalidDataException("Las celdas del mago deben ser cuadradas.");
-        var distance = SilhouetteDistance(input, sourceWidth, sourceHeight);
+        var distance = SilhouetteDistance(input, sourceWidth, sourceHeight, cancellation);
         var transparent = new Pixel(0, 0, 0, 0, -cellWidth);
         float pixels = (cellWidth + Padding * 2) / FrameSize;
         int width = Columns * FrameSize, height = Rows * FrameSize;
@@ -105,32 +123,32 @@ internal static class WizardDirectionalAtlas
                 int destX = frame % Columns * FrameSize, destY = frame / Columns * FrameSize;
 
                 for (int y = 0; y < FrameSize; y++)
-                for (int x = 0; x < FrameSize; x++)
                 {
-                    var point = new Vector2((x + .5f) * pixels - Padding, (y + .5f) * pixels - Padding) - targetFeet;
-                    var a = Sample(rigA.Feet + point + (blend == 0 ? Vector2.Zero : mappingA.Delta(point)), rowA, pose);
-                    var b = blend == 0 ? a : Sample(rigB.Feet + point + mappingB.Delta(point), rowB, pose);
-                    var color = blend == 0 ? a : Pixel.Mix(a, b, blend);
-                    int index = ((destY + y) * width + destX + x) * 4;
-                    if (color.A < 1 / 255f) continue;
-                    output[index] = Byte(color.R / color.A);
-                    output[index + 1] = Byte(color.G / color.A);
-                    output[index + 2] = Byte(color.B / color.A);
-                    // Se interpola el contorno, además del color: la nueva vista
-                    // tiene una silueta sólida y conserva el brillo suave del arte.
-                    float alpha = blend == 0 ? color.A : Math.Max(Math.Clamp(.5f + color.Distance / pixels, 0, 1) * Math.Max(a.A, b.A),
-                        (a.A < .45f ? a.A * (1 - blend) : 0) + (b.A < .45f ? b.A * blend : 0));
-                    output[index + 3] = Byte(alpha * 255);
+                    cancellation.ThrowIfCancellationRequested();
+                    for (int x = 0; x < FrameSize; x++)
+                    {
+                        var point = new Vector2((x + .5f) * pixels - Padding, (y + .5f) * pixels - Padding) - targetFeet;
+                        var a = Sample(rigA.Feet + point + (blend == 0 ? Vector2.Zero : mappingA.Delta(point)), rowA, pose);
+                        var b = blend == 0 ? a : Sample(rigB.Feet + point + mappingB.Delta(point), rowB, pose);
+                        var color = blend == 0 ? a : Pixel.Mix(a, b, blend);
+                        int index = ((destY + y) * width + destX + x) * 4;
+                        if (color.A < 1 / 255f) continue;
+                        output[index] = Byte(color.R / color.A);
+                        output[index + 1] = Byte(color.G / color.A);
+                        output[index + 2] = Byte(color.B / color.A);
+                        // Se interpola el contorno, además del color: la nueva vista
+                        // tiene una silueta sólida y conserva el brillo suave del arte.
+                        float alpha = blend == 0 ? color.A : Math.Max(Math.Clamp(.5f + color.Distance / pixels, 0, 1) * Math.Max(a.A, b.A),
+                            (a.A < .45f ? a.A * (1 - blend) : 0) + (b.A < .45f ? b.A * blend : 0));
+                        output[index + 3] = Byte(alpha * 255);
+                    }
                 }
             }
         }
 
-        result = spec with { Width = width, Height = height, PixelSize = spec.PixelSize * pixels,
+        var result = spec with { Width = width, Height = height, PixelSize = spec.PixelSize * pixels,
             Frames = feet, CastOrigins = origins, EyeAnchors = eyes };
-        var image = Image.CreateFromData(width, height, false, Image.Format.Rgba8, output);
-        image.FixAlphaEdges();
-        image.GenerateMipmaps();
-        return image;
+        return new(output, result);
 
         Pixel Sample(Vector2 local, int row, int pose)
         {
@@ -156,7 +174,7 @@ internal static class WizardDirectionalAtlas
 
     private static byte Byte(float value) => (byte)Math.Clamp((int)(value + .5f), 0, 255);
 
-    private static float[] SilhouetteDistance(byte[] rgba, int width, int height)
+    private static float[] SilhouetteDistance(byte[] rgba, int width, int height, CancellationToken cancellation)
     {
         var mask = new bool[width * height]; var result = new float[mask.Length];
         for (int i = 0; i < mask.Length; i++) mask[i] = rgba[i * 4 + 3] >= 128;
@@ -164,6 +182,7 @@ internal static class WizardDirectionalAtlas
         for (int row = 0; row < WizardSprites.SourceRows; row++)
         for (int column = 0; column < WizardSprites.SourceColumns; column++)
         {
+            cancellation.ThrowIfCancellationRequested();
             int left = (int)MathF.Ceiling(column * width / (float)WizardSprites.SourceColumns - .5f);
             int right = (int)MathF.Ceiling((column + 1) * width / (float)WizardSprites.SourceColumns - .5f);
             int top = (int)MathF.Ceiling(row * height / (float)WizardSprites.SourceRows - .5f);

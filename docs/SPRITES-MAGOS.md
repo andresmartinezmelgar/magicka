@@ -18,8 +18,9 @@ Primera pasada de arte para los personajes, integrada en la arena de v0.5.0. Los
 
 El cliente genera **24 vistas por mago**, separadas 15°, con cuatro poses por vista:
 96 celdas por personaje y 480 entre los cinco magos. El atlas de combate tiene
-1280 × 1920 píxeles, en una cuadrícula de 8 × 12. Las vistas se generan una vez
-al cargar al mago o al cambiar su aspecto; girar solo selecciona una celda.
+1280 × 1920 píxeles, en una cuadrícula de 8 × 12. Un trabajador CPU genera las
+vistas fuera del hilo de dibujo; girar solo selecciona una celda. La carga espera
+a los cinco magos y al equipo inicial antes de activar la partida.
 
 `WizardDirectionalAtlas.cs` parte de las cuatro vistas originales y alinea pies,
 rostro y punta del báculo. Interpola el contorno mediante distancias a la silueta,
@@ -35,13 +36,26 @@ congelación y el aturdimiento bloquean el giro visual; reaparecer o reutilizar
 un enemigo restablece su orientación. El apuntado y el daño del servidor no
 cambian.
 
-Inventario y sala de espera conservan el atlas fuente y la resolución original.
-Las texturas de combate se comparten entre personajes con el aspecto base;
-un aspecto personalizado reutiliza su propia textura al cambiar las piezas.
+Inventario, sala de espera y bestiario conservan el atlas fuente y la resolución
+original, sin generar las vistas de combate. Los personajes comparten texturas
+por apariencia, también con equipo personalizado. Durante un cambio de equipo
+se conserva el arte anterior hasta que la nueva textura y todos sus anclajes
+están disponibles. Se mantienen como máximo dos apariencias personalizadas sin
+usuarios; las generaciones pendientes que dejan de usarse se cancelan.
+
+La marcha conserva rumbo y fase entre muestras repetidas. Una falta breve de
+desplazamiento interpolado no vuelve a seleccionar el apuntado. Al activar una
+partida se restablecen los relojes visuales con el tiempo real del snapshot,
+evitando heredar los fotogramas dibujados por la pantalla de carga.
 
 `--sprites-smoke` comprueba las 24 vistas distintas, las 480 celdas, sus anclajes,
 el cruce de 345° a 15°, los estados de control y el giro a 30, 60 y 120 FPS.
+Las regresiones de cadencia añaden 90 y 144 FPS, muestras a 20/60 Hz con jitter,
+pérdida de muestras, carga, nueva vida, caché compartida y equipo en preparación.
 `--preview-wizards=turntable` permite capturar una vuelta de los cinco magos.
+
+La revisión y el estado de validación están en
+[REVISION-SPRITES-24-DIRECCIONES.md](REVISION-SPRITES-24-DIRECCIONES.md).
 
 ### Atlas fuente conservados
 

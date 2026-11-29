@@ -1,0 +1,91 @@
+# Revisión de las regresiones de sprites de 24 direcciones
+
+Revisión del 29 de noviembre de 2026. Base anterior: `285ad4e` (0.29.75).
+Cambios revisados: hasta `ac7d028` (0.29.76), incluido `d68fc76`, donde se
+introdujeron las 24 orientaciones. Los tres commits posteriores corresponden a
+compatibilidad del servidor y comprobaciones de formularios.
+
+## Hallazgos
+
+| Prioridad | Ruta revisada | Problema y consecuencia |
+|---|---|---|
+| Alta | `WizardVisual.Update → WizardOutfitTexture.Get → WizardDirectionalAtlas.Bake` | Un cambio de aspecto generaba síncronamente 96 celdas, 2.457.600 píxeles, con deformación, muestreo bilineal y campo de distancias. Se ejecutaba en el hilo que dibuja la partida. |
+| Alta | `WizardMotion` y selección de rumbo en `WizardVisual.Update` | Un fotograma sin desplazamiento interpolado seleccionaba `p.Facing`, aunque solo faltara una muestra de movimiento. La marcha y el apuntado podían alternar entre vistas vecinas. |
+| Alta | `Main.Loading → Render → ActivateGame(prepared: true)` | Se dibujaba varias veces un mundo detenido y se conservaba ese reloj adelantado al entrar en la partida. Abrir un menú podía cambiar la fase del reloj al reanudar. |
+| Media | `WizardSprites.Load` y retratos | Mostrar una vista de inventario, sala o bestiario podía provocar la generación completa del atlas de combate. |
+| Media | Apariencias por instancia | Dos personajes o vistas con el mismo equipo podían repetir el cálculo y las asignaciones grandes; reconstruir una vista volvía a pagar ese coste. |
+| Media | Fase de marcha | Cada fotograma sin desplazamiento reiniciaba los pasos, aunque el último movimiento confirmado siguiera activo. |
+
+Los bloqueos síncronos y las transiciones descritas están presentes en el código
+anterior. El modelo temporal reproduce la alternancia, pero no demuestra por sí
+solo la causa de cada congelación observada en un dispositivo.
+
+También se revisaron: reutilización de magos enemigos, muerte y reaparición,
+interpolación de cámara, eventos de lanzamiento, vistas originales, UV del
+sprite, auras de equipo, ojos míticos, shaders de enemigos especiales y
+cancelación al volver al menú. No se modifican combate, Firebase ni protocolo.
+
+## Correcciones
+
+- `WizardAtlasJobs`: cola con un único trabajador CPU. Captura de recursos y
+  publicación de texturas en el hilo del motor; cálculo sobre copias de datos
+  propios fuera de ese hilo. No se espera a una tarea sin terminar y se publica
+  como máximo una textura por fotograma.
+- `WizardSprites`: fuentes separadas del atlas de combate. Mientras se prepara
+  el fondo del menú se admite el atlas original con su cuadrícula correcta.
+  La partida espera a tener las 24 direcciones y el equipo inicial preparados.
+- `WizardOutfitCache`: una generación por aspecto compartido. Las vistas retienen
+  el aspecto visible mientras esperan al nuevo. Textura, cuadrícula, tamaño de
+  píxel, pies, ojos y punta del báculo cambian conjuntamente.
+- La caché conserva las apariencias con usuarios y hasta dos apariencias sin
+  usuarios. Una apariencia todavía en preparación se cancela al quedarse sin
+  usuarios. Cerrar el cliente cancela las tareas sin esperar al trabajador ni
+  permitir una publicación posterior contra recursos liberados.
+- `WizardMotion`: el rumbo confirmado sigue disponible entre muestras. La fase
+  del paso se conserva en los huecos breves y se detiene ante una parada
+  confirmada o una ausencia prolongada de muestras, sin extrapolar posiciones.
+- `ActivateGame`: restablece movimiento, orientación y tiempo de interpolación
+  de jugadores y magos enemigos después de la carga; inicia destino y apuntado
+  desde el personaje de la nueva partida.
+- `sprites.generated` registra tiempo de captura, tiempo total y tiempo de subida
+  para distinguir cálculo CPU de posibles costes nativos o de GPU.
+
+El algoritmo de las imágenes mantiene sus 24 direcciones, las cuatro poses,
+el agarre de cada arma y el cálculo de anclajes. El giro conserva velocidad
+angular, recorrido corto e histéresis. Un equipo adquirido durante la partida
+puede tardar en cambiar visualmente mientras se prepara; las estadísticas del
+equipo se aplican con el estado del juego.
+
+## Verificación realizada
+
+- Revisión del diff completo y de los consumidores de `WizardSprites.Load`,
+  de la carga, de la selección de fotogramas y de la liberación de recursos.
+- Análisis sintáctico de todos los archivos C# modificados con Tree-sitter.
+  Esto comprueba sintaxis; no sustituye al compilador ni verifica las API de Godot.
+- `git diff --check`.
+- Modelo temporal independiente con 20 combinaciones de 30/60/90/120/144 FPS,
+  muestras a 20/60 Hz, llegada regular o con jitter, calentamiento de carga y
+  pérdida breve de muestras. Reproduce alternancia en la lógica anterior y
+  conserva la dirección de marcha con las correcciones. Otras 18 combinaciones
+  comprueban la curva de posición, velocidad y fase de marcha. Es un modelo
+  matemático, no una ejecución del cliente C# ni una medición de FPS del juego.
+
+## Regresiones añadidas; ejecución pendiente
+
+`--sprites-smoke` incorpora `CheckWizardCadences`, que ejecuta el cliente real
+con las 20 combinaciones anteriores y comprueba marcha, parada, nueva vida y
+apuntado. `CheckOutfitSwap` comprueba reutilización de apariencias, dos vistas
+compartiendo textura, cambio de arma y origen de lanzamiento, conservación de
+arte/anclajes mientras se genera otro aspecto y cancelación cuando deja de usarse.
+Las pruebas existentes mantienen las 480 poses, colores, ojos míticos, estados
+de control y las comprobaciones de posición sin extrapolación.
+
+No se ha compilado, ejecutado Godot, exportado APK ni iniciado CI en esta
+revisión, conforme a `AGENTS.md`. Quedan pendientes la comprobación semántica del
+compilador, las regresiones de Godot y la validación con el dispositivo afectado.
+
+La validación de dispositivo debe cubrir varias partidas consecutivas, equipo
+mítico inicial y adquirido en combate, vueltas de 360°, abrir/cerrar menús,
+congelación y quemadura, teletransporte/reaparición y hordas de supervivencia.
+Los tiempos de captura y subida de los diagnósticos permitirán localizar un
+coste restante de importación o GPU si todavía se producen pausas.
