@@ -103,3 +103,46 @@ mítico inicial y adquirido en combate, vueltas de 360°, abrir/cerrar menús,
 congelación y quemadura, teletransporte/reaparición y hordas de supervivencia.
 Los tiempos de captura y subida de los diagnósticos permitirán localizar un
 coste restante de importación o GPU si todavía se producen pausas.
+
+## Corrección de proporciones tras la prueba r719
+
+La captura del usuario muestra una deformación de cara, barba y sombrero.
+El generador anterior combinaba dibujos cardinales con proporciones distintas
+mediante un warp de anclajes y mezcla de siluetas. Las comprobaciones de celdas
+no vacías y distintas no detectaban esa pérdida de coherencia visual.
+
+Se sustituye ese morph por una proyección de una única vista, con cabeza rígida,
+columna del báculo rígida y un relieve pequeño en el torso. No se mezclan
+orientaciones ni poses. El máximo desplazamiento es 5,542 píxeles fuente y el
+jacobiano mínimo es 0,834; la transformación no puede plegar la figura.
+Pies, ojos y lanzamiento se transforman con la misma función que los píxeles.
+
+Se registran de nuevo los 80 anclajes de pies usando las botas modulares base
+y la silueta principal de los otros magos. Se excluyen restos de la fila
+siguiente bajo los pies de los PNG de especialidad. El equipo sigue
+componiéndose antes de generar las orientaciones, incluidas las ocho familias
+y mezclas de piezas. Se conservan la cola asíncrona, la caché compartida y las
+correcciones de cadencia de r719.
+
+La limitación es explícita: las 24 proyecciones parten de cuatro vistas, no de
+24 dibujos nuevos. Ya no se intenta inventar una cara intermedia fundiendo dos
+caras diferentes; en el límite de sector cambia el dibujo fuente.
+
+### Validación de esta corrección
+
+- Godot 4.7.2 estándar ejecutó un script GDScript independiente de remuestreo
+  CPU con los PNG/WebP y metadatos reales: 480 celdas base, ocho conjuntos de
+  familia y dos conjuntos combinados. Revisión visual del resumen, equipo y
+  hojas de direcciones; las imágenes están en `SPRITES-MAGOS.md`.
+- Modelo matemático independiente: 1.440 proyecciones de 15 apariencias,
+  116.640 muestras de inversión, error máximo de 0,0000017 píxeles fuente.
+  Comprueba cabeza y báculo rígidos y pies invariantes.
+- Análisis sintáctico C# con Tree-sitter y `git diff --check`.
+- `CheckWizardProjection`, añadido a `--sprites-smoke`, comprueba esas
+  propiedades en el código real y utiliza una imagen sintética de colores
+  incompatibles entre celdas para detectar mezclas de poses u orientaciones.
+
+Esta revisión no compila el cliente ni genera APK, tags o releases, conforme
+a `AGENTS.md`. Quedan pendientes la compilación, las regresiones C# y la
+comprobación en el dispositivo. Las imágenes CPU no prueban FPS, shaders,
+estados ni el resultado completo de una partida Android.

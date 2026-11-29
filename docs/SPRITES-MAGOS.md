@@ -22,9 +22,19 @@ El cliente genera **24 vistas por mago**, separadas 15°, con cuatro poses por v
 vistas fuera del hilo de dibujo; girar solo selecciona una celda. La carga espera
 a los cinco magos y al equipo inicial antes de activar la partida.
 
-`WizardDirectionalAtlas.cs` parte de las cuatro vistas originales y alinea pies,
-rostro y punta del báculo. Interpola el contorno mediante distancias a la silueta,
-con color premultiplicado y bordes alfa, para construir las vistas intermedias.
+`WizardDirectionalAtlas.cs` conserva los 24 pasos de orientación y usa una sola
+de las cuatro vistas originales en cada paso. El relieve horizontal está
+limitado a 5,55 píxeles del original (2,46 en la celda de combate). Sombrero,
+rostro y barba se desplazan como una pieza rígida; el báculo conserva su rectitud
+y los pies permanecen anclados. No se mezclan dos caras ni se deforma su silueta
+para hacerla coincidir con otro dibujo. El filtrado bilineal premultiplicado
+solo lee vecinos de la misma pose y orientación.
+
+Son proyecciones conservadoras de cuatro dibujos, **no 24 vistas redibujadas**:
+al cruzar entre sectores cambia la vista fuente. El controlador mantiene sus
+pasos de 15°, la velocidad angular y la histéresis. Esta corrección prioriza
+conservar las proporciones del arte y elimina el morph que estiraba las caras.
+
 El equipo del Equilibrado se compone **antes** de generar sus orientaciones.
 Las piezas conservan familia, posición y agarre; la punta de lanzamiento y los
 ojos míticos utilizan los anclajes de la vista generada y del equipo actual.
@@ -63,7 +73,15 @@ Cada PNG tiene **1254 × 1254 píxeles**, canal alfa y una cuadrícula de **4 ×
 
 Filas: frente/sur, izquierda/oeste, espalda/norte y derecha/este. Columnas: reposo, paso A, paso B y lanzamiento. Esta primera versión reproduce el movimiento alternando reposo y paso A, con balanceo suave. El paso B queda fuera del ciclo mientras se corrige la continuidad del bastón en esas cuatro celdas. La carga y el lanzamiento continuo usan la cuarta columna; los eventos instantáneos también activan brevemente esa pose. La congelación detiene los pasos. Al morir se oculta el cuerpo y aparece el fantasma; al reaparecer se restaura el sprite.
 
-`atlases.json` guarda los anclajes originales de pies, ojos y lanzamiento. `WizardSprites.cs` conserva estas fuentes, genera los atlas de combate y comparte sus texturas. Los sprites se orientan hacia la cámara y respetan la profundidad del escenario.
+`atlases.json` guarda los anclajes de pies, ojos y lanzamiento. Los pies se han
+registrado de nuevo en las 80 poses fuente: centro inferior de las botas base
+del Equilibrado y franja inferior de la silueta principal en los otros cuatro
+magos, excluyendo partículas sueltas. Se conserva el mismo esqueleto al cambiar
+el equipo. En los PNG de especialidad se descartan los restos de la siguiente
+fila que invadían el espacio bajo los pies; la composición modular del
+Equilibrado conserva su celda completa.
+
+`WizardSprites.cs` conserva estas fuentes, genera los atlas de combate y comparte sus texturas. Los sprites se orientan hacia la cámara y respetan la profundidad del escenario.
 
 Desde v0.12.9, `WizardMotion.cs` interpola posiciones confirmadas y sincroniza la alternancia de pasos y el balanceo con la distancia recorrida. La cámara sigue al sprite visible. El reposo mantiene los pies estables; parada, congelación, reaparición, teletransporte y reanudación de una práctica no conservan el arrastre anterior. `--sprites-smoke` comprueba velocidades y fases a 30, 60 y 120 FPS, con muestras de red a 20 Hz y fluctuación de llegada.
 
@@ -82,3 +100,38 @@ Las texturas se importan sin pérdida, con alfa y mipmaps. El exportador incluye
 Arte original generado para este proyecto con la herramienta integrada **`image_gen.imagegen`**, sin utilizar recursos de Magicka. El diseño y los cinco prompts completos están en [wizard-prompts.json](art/wizard-prompts.json). Se conservan las hojas completas; el juego selecciona sus regiones sin modificar los PNG.
 
 `--sprites-smoke` conserva las 120 combinaciones cardinales anteriores y añade las comprobaciones de 24 orientaciones descritas arriba. Incluye color de equipo, cambios de arma, eventos instantáneos, congelación, muerte, reaparición y limpieza. La CI lo ejecuta cuando se solicita compilar, en Linux y en el paquete Windows exportado.
+
+### Consistencia de las proyecciones
+
+`CheckWizardProjection` comprueba cabeza rígida, báculo recto, pies fijos,
+ausencia de pliegues e inversión subpíxel en los cinco magos, ocho familias y
+equipo combinado. Una imagen sintética colorea cada celda de forma distinta
+para detectar cualquier mezcla entre poses o vistas. Su ejecución requiere
+compilar el cliente y queda pendiente hasta que se solicite.
+
+`scripts/preview-wizard-consistency.gd` permite revisar el remuestreo CPU desde
+un proyecto Godot vacío, sin compilar ni cargar el cliente C#. Es una
+implementación diagnóstica independiente y no sustituye una captura en partida:
+
+```sh
+godot --headless --path /ruta/proyecto-vacio \
+  --script /ruta/magicka/scripts/preview-wizard-consistency.gd \
+  -- /ruta/magicka /ruta/capturas
+```
+
+El proyecto vacío solo necesita un `project.godot` con `config_version=5`.
+Se generan las 480 combinaciones base, un resumen de las cinco clases, las ocho
+familias de equipo y dos conjuntos combinados. Se incluye un manifiesto con
+los hashes del generador C# y sus metadatos.
+
+![Proyección CPU: cinco clases y cuatro poses, con referencia de suelo](images/wizard-consistency-overview.png)
+
+Columnas: Equilibrado, Piromante, Criomante, Tempestario y Geomante.
+Filas: reposo sur, paso A este, paso B norte y lanzamiento oeste.
+
+![Proyección CPU: ocho familias, con el mismo rostro y agarre](images/wizard-equipment-consistency.png)
+
+Columnas: vida, escudo, fuego, agua, hielo, rayo, arcano y roca. Las filas
+recorren las cuatro poses en ángulos intermedios de 30°, 120°, 210° y 300°.
+
+![Proyección CPU: piezas de familias distintas](images/wizard-mixed-equipment-consistency.png)

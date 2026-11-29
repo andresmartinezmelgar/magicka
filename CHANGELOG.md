@@ -2,6 +2,8 @@
 
 ## 0.29.76
 
+- Corrección de proporciones de los magos: las vistas intermedias conservan cabeza y báculo rígidos, sin mezclar caras ni estirar sombreros. Se mantienen las piezas de equipo y sus anclajes de ojos y lanzamiento.
+- Anclajes de suelo revisados en las 80 poses fuente; se excluyen restos de efectos de la fila vecina bajo los pies. Nuevas regresiones de geometría y aislamiento de celdas.
 - Revisión de pruebas de las 24 orientaciones: los giros se generan en segundo plano y las apariencias se comparten para evitar bloquear el dibujo al cambiar equipo.
 - La marcha conserva rumbo y fase entre muestras; comenzar una partida restablece los relojes visuales para evitar alternar entre marcha y apuntado después de la carga.
 - Supervivencia con cuatro dificultades: Fácil (×0,75), Normal (×1), Difícil (×1,5) e Infernal (×2). Multiplican vida y daño enemigos, incluidos magos y colosos, y se conservan al guardar o continuar.

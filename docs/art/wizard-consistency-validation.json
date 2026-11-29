@@ -1,0 +1,161 @@
+{
+  "scope": "Previsualización CPU independiente; no ejecución ni compilación del cliente C#",
+  "godot_version": "4.7.2.standard",
+  "source_code_sha256": "7d8651dc9a62a767e21c8ccf46b07f97787f7d9e7dfc8d295e4cc0160c1e141f",
+  "metadata_sha256": "8b96e710e1035220e329dd8bf432f165001acdbeb3b233c3f90b47943be41938",
+  "preview_script_sha256": "3e6bf5baf12f78177f70d204307ecc53db736fdde13adaaa0f74d198187d894f",
+  "base_cells": 480,
+  "equipment_family_cells": 32,
+  "mixed_equipment_cells": 8,
+  "base_checks": [
+    {
+      "type": 0,
+      "pose": 0,
+      "nonempty_cells": 24,
+      "distinct_cells": 24
+    },
+    {
+      "type": 0,
+      "pose": 1,
+      "nonempty_cells": 24,
+      "distinct_cells": 24
+    },
+    {
+      "type": 0,
+      "pose": 2,
+      "nonempty_cells": 24,
+      "distinct_cells": 24
+    },
+    {
+      "type": 0,
+      "pose": 3,
+      "nonempty_cells": 24,
+      "distinct_cells": 24
+    },
+    {
+      "type": 1,
+      "pose": 0,
+      "nonempty_cells": 24,
+      "distinct_cells": 24
+    },
+    {
+      "type": 1,
+      "pose": 1,
+      "nonempty_cells": 24,
+      "distinct_cells": 24
+    },
+    {
+      "type": 1,
+      "pose": 2,
+      "nonempty_cells": 24,
+      "distinct_cells": 24
+    },
+    {
+      "type": 1,
+      "pose": 3,
+      "nonempty_cells": 24,
+      "distinct_cells": 24
+    },
+    {
+      "type": 2,
+      "pose": 0,
+      "nonempty_cells": 24,
+      "distinct_cells": 24
+    },
+    {
+      "type": 2,
+      "pose": 1,
+      "nonempty_cells": 24,
+      "distinct_cells": 24
+    },
+    {
+      "type": 2,
+      "pose": 2,
+      "nonempty_cells": 24,
+      "distinct_cells": 24
+    },
+    {
+      "type": 2,
+      "pose": 3,
+      "nonempty_cells": 24,
+      "distinct_cells": 24
+    },
+    {
+      "type": 3,
+      "pose": 0,
+      "nonempty_cells": 24,
+      "distinct_cells": 24
+    },
+    {
+      "type": 3,
+      "pose": 1,
+      "nonempty_cells": 24,
+      "distinct_cells": 24
+    },
+    {
+      "type": 3,
+      "pose": 2,
+      "nonempty_cells": 24,
+      "distinct_cells": 24
+    },
+    {
+      "type": 3,
+      "pose": 3,
+      "nonempty_cells": 24,
+      "distinct_cells": 24
+    },
+    {
+      "type": 4,
+      "pose": 0,
+      "nonempty_cells": 24,
+      "distinct_cells": 24
+    },
+    {
+      "type": 4,
+      "pose": 1,
+      "nonempty_cells": 24,
+      "distinct_cells": 24
+    },
+    {
+      "type": 4,
+      "pose": 2,
+      "nonempty_cells": 24,
+      "distinct_cells": 24
+    },
+    {
+      "type": 4,
+      "pose": 3,
+      "nonempty_cells": 24,
+      "distinct_cells": 24
+    }
+  ],
+  "geometry_model": {
+    "looks": 15,
+    "projections": 1440,
+    "inverse_samples": 116640,
+    "minimum_jacobian": 0.8342718481594029,
+    "worst_inverse_error_source_px": 1.690268561560515e-06,
+    "maximum_shift_source_px": 5.541949397549573,
+    "status": "PASS",
+    "scope": "Modelo matemático independiente; no ejecución del cliente C#"
+  },
+  "images": [
+    {
+      "path": "docs/images/wizard-consistency-overview.png",
+      "sha256": "528b9a317cbf8f9efed0a345aa86d7687fd75fc041958ebd1545867f16092a60"
+    },
+    {
+      "path": "docs/images/wizard-equipment-consistency.png",
+      "sha256": "db89bab2d2f7b3ffb0d2b018639e59fd9ef671b2c7a43d9c789509028965e765"
+    },
+    {
+      "path": "docs/images/wizard-mixed-equipment-consistency.png",
+      "sha256": "1d2535059241944dec6ee535962bebf10430c0b9cce6850019f74c34b0d238d1"
+    }
+  ],
+  "pending": [
+    "Compilación del cliente",
+    "Regresiones C# --sprites-smoke",
+    "Dispositivo Android"
+  ]
+}
