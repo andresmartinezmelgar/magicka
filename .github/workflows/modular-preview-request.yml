@@ -1,9 +1,10 @@
 name: Publicar APK de pruebas solicitada
 
-# Compilar la revisión que valida la capacidad LAN y conserva las reservas de reconexión.
+# Petición expresa: crear el tag y la APK para probar la estabilidad de los sprites de 24 direcciones.
+# Tercera ejecución: esperar a las apariencias asíncronas en la regresión de inventario.
 on:
   push:
-    branches: [pruebas/seguridad-rendimiento-integral]
+    branches: [pruebas/estabilidad-sprites-24-direcciones]
     paths: [.github/workflows/modular-preview-request.yml]
 
 permissions:
@@ -13,7 +14,7 @@ permissions:
 
 jobs:
   requested-preview:
-    if: github.event.head_commit.message == 'Generar APK de pruebas 0.29.70'
+    if: github.event.head_commit.message == 'Generar tag de pruebas para sprites de 24 direcciones'
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
@@ -32,9 +33,9 @@ jobs:
           }
           trap 'status failure "La compilación o publicación requiere revisión" || true' ERR
           status pending "Validando la revisión solicitada"
-          test "$GITHUB_REF_NAME" = 'pruebas/seguridad-rendimiento-integral'
+          test "$GITHUB_REF_NAME" = 'pruebas/estabilidad-sprites-24-direcciones'
           version=$(tr -d '\r\n' < VERSION)
-          test "$version" = '0.29.70'
+          test "$version" = '0.29.76'
           python3 scripts/version-support.py check .
           test "$(gh api "$api/git/ref/heads/$GITHUB_REF_NAME" --jq '.object.sha')" = "$GITHUB_SHA"
           find_run() {
@@ -46,7 +47,7 @@ jobs:
           if [ -z "$run_id" ]; then
             for attempt in 1 2 3; do
               if gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" \
-                -f publish_preview=true -f publish_stable=false -f build_play_bundle=true; then break; fi
+                -f publish_preview=true -f publish_stable=false -f build_play_bundle=false; then break; fi
               sleep $((attempt * 5))
               run_id=$(find_run)
               if [ -n "$run_id" ]; then break; fi
@@ -71,7 +72,6 @@ jobs:
           grep -Fx "ArcanaArena-v$version-Android-arm64.apk" <<< "$assets"
           grep -Fx "ArcanaArena-v$version-Windows-x64.zip" <<< "$assets"
           grep -Fx "ArcanaArena-v$version-Windows-x64.rar" <<< "$assets"
-          grep -Fx "ArcanaArena-v$version-GooglePlay-arm64.aab" <<< "$assets"
           grep -Fx 'PREVIEW.json' <<< "$assets"
           url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/$tag"
           status success "Paquetes verificados en $tag"

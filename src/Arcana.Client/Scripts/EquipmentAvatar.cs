@@ -22,7 +22,7 @@ public partial class EquipmentAvatar : Control
         Name = "EquipmentWizardAvatar"; MouseFilter = MouseFilterEnum.Stop;
         SizeFlagsHorizontal = SizeFlags.ExpandFill; SizeFlagsVertical = SizeFlags.ExpandFill;
         CustomMinimumSize = new(155, 164); TextureFilter = TextureFilterEnum.Linear;
-        _atlas = WizardSprites.Load(type);
+        _atlas = WizardSprites.LoadSource(type);
         VisibilityChanged += RefreshMoteProcessing;
         RefreshHaloAnimation();
         foreach (var slot in Order)

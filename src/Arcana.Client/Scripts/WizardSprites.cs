@@ -11,6 +11,8 @@ internal static class WizardSprites
     public const int Poses = WizardDirectionalAtlas.Poses, Directions = WizardDirectionalAtlas.Directions;
     internal const int SourceColumns = 4, SourceRows = 4;
     private static readonly Dictionary<WizardType, Atlas> Cache = [];
+    private static readonly Dictionary<WizardType, Atlas> Sources = [];
+    private static readonly Dictionary<WizardType, WizardAtlasJobs.Job> Pending = [];
     private static AtlasSpec[]? _specs;
     private static Shader? _shader;
 
@@ -19,48 +21,78 @@ internal static class WizardSprites
         FrameSpec[] Frames, FrameSpec[]? CastOrigins = null, FrameSpec[][]? EyeAnchors = null);
     internal sealed record Atlas(Texture2D Texture, AtlasSpec Spec, AtlasSpec SourceSpec, Texture2D SourceTexture)
     {
-        public Vector2 Offset(int frame) => new(Spec.Width / (Columns * 2f) - Spec.Frames[frame].AnchorX,
-            Spec.Frames[frame].AnchorY - Spec.Height / (Rows * 2f));
+        internal bool Directional => Spec.Frames.Length == Directions * Poses;
+        public Vector2 Offset(int frame) => WizardSprites.Offset(Spec, frame);
     }
 
     public static Atlas Load(WizardType type)
     {
         if (Cache.TryGetValue(type, out var cached)) return cached;
+        Request(type);
+        return LoadSource(type);
+    }
+
+    internal static void Request(WizardType type)
+    {
+        if (Cache.ContainsKey(type)) return;
+        if (!Pending.ContainsKey(type))
+            Pending.Add(type, WizardAtlasJobs.Enqueue(() =>
+            {
+                var source = LoadSource(type);
+                using var pixels = source.SourceTexture.GetImage()
+                    ?? throw new InvalidDataException($"No se pudo leer el atlas de {type}.");
+                return WizardDirectionalAtlas.Capture(pixels, source.SourceSpec, source.SourceSpec.CastOrigins!,
+                    type == WizardType.Balanced ? WizardOutfitParts.Load().StaffAnchors(default) : null);
+            }, (texture, spec) =>
+            {
+                var source = Sources[type];
+                Cache.Add(type, new(texture, spec, source.SourceSpec, source.SourceTexture));
+            }));
+    }
+
+    // Los retratos no necesitan generar 96 celdas de combate para mostrar una sola vista.
+    internal static Atlas LoadSource(WizardType type)
+    {
+        if (Sources.TryGetValue(type, out var cached)) return cached;
         _specs ??= JsonSerializer.Deserialize<AtlasSpec[]>(Godot.FileAccess.GetFileAsString("res://Assets/Wizards/atlases.json"))
             ?? throw new InvalidDataException("Falta el índice de sprites de magos.");
         var spec = _specs.Single(s => s.Type == type);
         ValidateSource(spec);
-        Image pixels;
         Texture2D original;
-        FrameSpec[]? staff = null;
         if (type == WizardType.Balanced)
         {
             var parts = WizardOutfitParts.Load();
             spec = spec with { CastOrigins = parts.CastOrigins(default) };
-            staff = parts.StaffAnchors(default);
-            pixels = parts.Assemble(spec, default);
+            using var pixels = parts.Assemble(spec, default);
             original = ImageTexture.CreateFromImage(pixels);
         }
         else
         {
             var source = ResourceLoader.Load<Texture2D>(spec.Texture)
                 ?? throw new InvalidDataException($"No se pudo cargar {spec.Texture}.");
-            pixels = source.GetImage() ?? throw new InvalidDataException($"No se pudo leer {spec.Texture}.");
             original = source;
         }
-        try
-        {
-            using var art = WizardDirectionalAtlas.Bake(pixels, spec, spec.CastOrigins!, staff, out var rendered);
-            cached = new(ImageTexture.CreateFromImage(art), rendered, spec, original); Cache.Add(type, cached);
-        }
-        catch { if (type == WizardType.Balanced) original.Dispose(); throw; }
-        finally { pixels.Dispose(); }
-        MythicEyeVisuals.Prepare(cached);
-        Diagnostics.Info("sprites.loaded", "Atlas direccional de mago cargado.", new Dictionary<string, object?>
-            { ["wizardType"] = type, ["width"] = cached.Spec.Width, ["height"] = cached.Spec.Height,
-                ["frames"] = cached.Spec.Frames.Length, ["directions"] = Directions });
+        cached = new(original, spec, spec, original); Sources.Add(type, cached);
         return cached;
     }
+
+    internal static bool PreparationReady()
+    {
+        bool ready = true;
+        foreach (var type in Enum.GetValues<WizardType>())
+        {
+            Request(type);
+            Pending.GetValueOrDefault(type)?.ThrowIfFailed();
+            ready &= Cache.ContainsKey(type);
+        }
+        return ready;
+    }
+
+    internal static int FrameColumns(AtlasSpec spec) => spec.Frames.Length == Directions * Poses ? Columns : SourceColumns;
+    internal static int FrameRows(AtlasSpec spec) => spec.Frames.Length == Directions * Poses ? Rows : SourceRows;
+    internal static Vector2 Offset(AtlasSpec spec, int frame) => new(
+        spec.Width / (FrameColumns(spec) * 2f) - spec.Frames[frame].AnchorX,
+        spec.Frames[frame].AnchorY - spec.Height / (FrameRows(spec) * 2f));
 
     private static void ValidateSource(AtlasSpec spec)
     {
@@ -97,8 +129,11 @@ internal static class WizardSprites
 
     public static void ClearCache()
     {
-        foreach (var atlas in Cache.Values) { atlas.Texture.Dispose(); atlas.SourceTexture.Dispose(); }
-        Cache.Clear();
+        WizardAtlasJobs.Clear();
+        WizardOutfitCache.Clear();
+        foreach (var atlas in Cache.Values) atlas.Texture.Dispose();
+        foreach (var atlas in Sources.Values) atlas.SourceTexture.Dispose();
+        Cache.Clear(); Sources.Clear(); Pending.Clear();
         WizardOutfitParts.ClearCache();
         _shader?.Dispose(); _shader = null;
     }

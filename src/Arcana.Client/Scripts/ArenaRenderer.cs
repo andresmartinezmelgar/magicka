@@ -127,6 +127,18 @@ public partial class ArenaRenderer : Node3D
         _lastEvent = 0; _lastSnapshot = null; _visibleSource = _visibleState = null;
     }
 
+    internal void ResetWizardMotion(WorldSnapshot snapshot, double interpolationDelay)
+    {
+        InterpolationDelay = interpolationDelay;
+        foreach (var player in snapshot.Players)
+            if (_wizards.TryGetValue(player.Id, out var visual))
+                visual.ResetForReuse(player, snapshot.Time, interpolationDelay);
+        foreach (var minion in snapshot.Defense?.Minions ?? [])
+            if (_minionVisuals.TryGetValue(minion.Id, out var minionVisual))
+                minionVisual.Mage?.ResetForReuse(MinionWizard(minion), snapshot.Time, interpolationDelay);
+        _lastSnapshot = null;
+    }
+
     public void Render(WorldSnapshot snapshot, int localId, double delta, bool playing, EquipmentOutfit? outfitPreview = null)
     {
         var definition = ArenaMap.Get(snapshot);

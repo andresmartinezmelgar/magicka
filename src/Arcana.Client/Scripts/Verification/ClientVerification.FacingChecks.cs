@@ -8,6 +8,7 @@ public partial class ClientVerification
 {
     private bool CheckWizardDirections()
     {
+        CheckWizardProjection();
         static void Check(bool value, string message)
         { if (!value) throw new InvalidDataException("GIROS_FAILED: " + message); }
         static V2 Direction(int index)

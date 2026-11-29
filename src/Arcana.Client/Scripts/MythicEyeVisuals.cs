@@ -6,7 +6,7 @@ namespace Arcana.Client;
 internal static class MythicEyeVisuals
 {
     internal static readonly Vector2 Size = new(22, 32);
-    private static readonly Dictionary<(WizardType, int), ArrayMesh> Meshes = [];
+    private static readonly Dictionary<(WizardSprites.AtlasSpec, int), ArrayMesh> Meshes = [];
     private static readonly string[] Uniforms = Enumerable.Range(0, MythicEyes.FamilyCount).Select(i => "family_" + i).ToArray();
     private static Shader? _spatial, _canvas;
     internal static ShaderMaterial Material(bool canvas, float seed = 0)
@@ -29,12 +29,12 @@ internal static class MythicEyeVisuals
     }
     internal static void Prepare(WizardSprites.Atlas atlas)
     {
-        for (int frame = 0; frame < WizardSprites.Columns * WizardSprites.Rows; frame++)
+        for (int frame = 0; frame < atlas.Spec.Frames.Length; frame++)
             if (atlas.Spec.EyeAnchors![frame].Length > 0) Mesh(atlas, frame);
     }
     internal static ArrayMesh Mesh(WizardSprites.Atlas atlas, int frame)
     {
-        var key = (atlas.Spec.Type, frame);
+        var key = (atlas.Spec, frame);
         if (Meshes.TryGetValue(key, out var cached)) return cached;
         cached = CreateMesh(atlas.Spec, atlas.SourceSpec.PixelSize, frame);
         Meshes.Add(key, cached); return cached;

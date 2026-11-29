@@ -161,6 +161,13 @@ public partial class Main
         if (!prepared) _renderer.Clear(); _snapshot = snapshot;
         var local = snapshot.Players.FirstOrDefault(p => p.Id == _localId);
         _localWasAlive = local?.Alive ?? false; _localDeaths = local?.Deaths ?? 0;
+        if (local != null)
+        {
+            _target = local.Position;
+            _aim = local.Position + local.Facing * 10;
+        }
+        _touch?.Reset();
+        _renderer.ResetWizardMotion(snapshot, _connection != null ? .075 : 1 / 60.0);
         ResetPersonalDamageSummary();
         if (!prepared) PrepareGameControls(snapshot);
         // Los datos de red quedan bajo el HUD, la clasificación y las ventanas.

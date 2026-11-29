@@ -257,6 +257,7 @@ public partial class ClientVerification
                     _spriteCoverage.Contains((type, team, direction, pose))))));
             valid &= CheckWizardMotion();
             valid &= CheckWizardFacing();
+            valid &= CheckWizardCadences();
             valid &= CheckWizardDirections();
             valid &= CheckOutfitSwap(snapshot.Players[0]);
             valid &= CheckTranslationInput();
@@ -277,15 +278,35 @@ public partial class ClientVerification
             var sprite = visual.Sprite;
             var original = sprite.Texture;
             var gear = new EquipmentAppearance(ItemTier.Mythic, ItemTier.Mythic, ItemTier.Mythic, ItemTier.Mythic)
-                { MythicOutfit = new(EquipmentFamily.Cold, EquipmentFamily.Shield, EquipmentFamily.Earth, EquipmentFamily.Fire) };
+                { MythicOutfit = SwapFire };
             void Draw(EquipmentAppearance? equipment) => visual.Update(player with { Equipment = equipment },
                 1 / 60f, 0, _runtime.Renderer.Camera, 0, 0);
             Draw(gear);
             var painted = sprite.Texture;
             var fireOrigin = visual.CastingOrigin;
-            Draw(gear with { MythicOutfit = gear.MythicOutfit.With(EquipmentSlot.Weapon, EquipmentFamily.Water) });
-            bool valid = !ReferenceEquals(painted, original) && ReferenceEquals(painted, sprite.Texture) &&
+            Draw(gear with { MythicOutfit = SwapWater });
+            bool valid = !ReferenceEquals(painted, original) && !ReferenceEquals(painted, sprite.Texture) &&
                 fireOrigin.HasValue && visual.CastingOrigin.HasValue && fireOrigin != visual.CastingOrigin;
+            int enqueued = WizardAtlasJobs.Enqueued;
+            Draw(gear);
+            valid &= ReferenceEquals(painted, sprite.Texture);
+            using var anotherView = new WizardOutfitTexture();
+            var shared = anotherView.Get(WizardSprites.Load(WizardType.Balanced), SwapFire);
+            valid &= ReferenceEquals(painted, shared) && enqueued == WizardAtlasJobs.Enqueued;
+            int uploaded = WizardAtlasJobs.Uploaded;
+            var lastOrigin = visual.CastingOrigin;
+            Draw(gear with { MythicOutfit = SwapFire.With(EquipmentSlot.Weapon, EquipmentFamily.Arcane) });
+            valid &= ReferenceEquals(painted, sprite.Texture) && lastOrigin == visual.CastingOrigin &&
+                uploaded == WizardAtlasJobs.Uploaded && enqueued + 1 == WizardAtlasJobs.Enqueued;
+            WizardOutfitCache.Entry pendingEntry;
+            using (var pending = WizardOutfitCache.Acquire(SwapFire.With(EquipmentSlot.Weapon, EquipmentFamily.Arcane)))
+            {
+                pendingEntry = pending.Value;
+                valid &= pending.Value.Users == 2 && !pending.Value.Ready && enqueued + 1 == WizardAtlasJobs.Enqueued;
+                Draw(null); // Cancelar el equipo en preparación libera un usuario, sin subirlo a la GPU.
+                valid &= pending.Value.Users == 1 && !pending.Value.Job.Finished && uploaded == WizardAtlasJobs.Uploaded;
+            }
+            valid &= pendingEntry.Users == 0 && pendingEntry.Job.Cancellation.IsCancellationRequested;
             Draw(null);
             return valid && ReferenceEquals(original, sprite.Texture) &&
                 sprite.GetParent().GetChildren().OfType<Sprite3D>().Count() == 1;
