@@ -1,9 +1,39 @@
 using Arcana.Core;
+using System.Reflection;
+using System.Threading.Channels;
 
 static class NetworkEndpointTests
 {
     public static void Run(Action<string, Action> test)
     {
+        test("Red: la cola conserva la configuración de Supervivencia y copia sus prioridades antes del envío", () =>
+        {
+            var client = new ArenaConnection();
+            try
+            {
+                // Aislar la cola real sin arrancar el escritor permite mutar el mensaje antes de serializar.
+                const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
+                typeof(ArenaConnection).GetField("_connected", flags)!.SetValue(client, 1);
+                var outgoing = (Channel<ClientMessage>)typeof(ArenaConnection).GetField("_outgoing", flags)!.GetValue(client)!;
+                var expected = new SurvivalEquipmentSetup { Enabled = true, Element = Element.Earth,
+                    Priorities = [ItemAffixKind.AutomaticRock, ItemAffixKind.RockFragmentation] };
+                var setup = expected.Copy();
+                var message = new ClientMessage { Type = "defense_equipment_setup", SurvivalEquipmentSetup = setup };
+                if (!client.Send(message)) throw new Exception("No se encoló la configuración.");
+                setup.Priorities[0] = ItemAffixKind.DoubleBurn;
+                message.SurvivalEquipmentSetup = new();
+                if (!outgoing.Reader.TryRead(out var queued) || queued.Sequence != message.Sequence ||
+                    queued.SurvivalEquipmentSetup?.SameAs(expected) != true)
+                    throw new Exception("La cola perdió o modificó la configuración que eligió el jugador.");
+                var received = Protocol.Deserialize<ClientMessage>(Protocol.SerializeBinaryAction(queued, compact: true))!;
+                if (received.SurvivalEquipmentSetup?.SameAs(expected) != true)
+                    throw new Exception("La configuración encolada no llegó completa al protocolo de red.");
+                if (!client.Send(new() { Type = "defense_bot_aura", DefenseBotId = 7, Slot = 0, DefenseUpgradeFromLevel = 3 }) ||
+                    !outgoing.Reader.TryRead(out var bot) || bot.DefenseBotId != 7 || bot.DefenseUpgradeFromLevel != 3)
+                    throw new Exception("La copia del mensaje perdió el nivel esperado de la mejora del bot.");
+            }
+            finally { client.DisposeAsync().AsTask().GetAwaiter().GetResult(); }
+        });
         test("Red: ping compacto correlacionado sin datos de cuenta ni cambios del protocolo binario", () =>
         {
             const long id = long.MaxValue - 1;
