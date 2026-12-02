@@ -23,7 +23,7 @@ ServidorProyectos monta ambos archivos en modo de lectura y concede acceso al co
 
 El Compose general también transmite `FIREBASE_PROJECT_ID`, `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN` y `ARCANA_PUBLIC_URL` cuando se definen en el entorno. Los archivos privados requieren sus montajes explícitos; el cliente y la web nunca reciben la cuenta de servicio.
 
-## Reparar el contenedor inicial sin compilar
+## Reparar la instancia activa sin compilar
 
 Desde el repositorio actualizado de ServidorProyectos, con los dos JSON ya restaurados:
 
@@ -35,7 +35,9 @@ sudo python3 instalar.py reparar-juego
 
 La reparación verifica la imagen local, bloquea el actualizador, comprueba que no hay conexiones, reservas ni escrituras pendientes y cierra temporalmente la admisión. Reinicia únicamente `server` mediante `--no-build --pull never --no-deps`. Conserva los volúmenes y comprueba las recompensas y las dos API del dashboard. Si falla, restaura la configuración anterior y vuelve a arrancar esa misma imagen. Rechaza cambios que eliminarían personalizaciones del Compose.
 
-Esta operación admite el contenedor inicial instalado por ServidorProyectos. Si `rolling.json` ya contiene generaciones, conserva su estado y se detiene: no recrea el contenedor antiguo que dejó de recibir las partidas. El supervisor por generaciones conserva también los grupos adicionales al crear nuevos procesos, necesarios para leer las credenciales protegidas.
+Si existe `rolling.json` del actualizador Nginx/Compose, identifica la generación activa, su imagen y su puerto real, aunque la instancia original ya no reciba partidas. Conserva los volúmenes, los ajustes y los límites de recursos. Durante la validación bloquea temporalmente únicamente el destino de esa generación en Nginx y mantiene las rutas de versiones anteriores. Actualiza el identificador del contenedor en el estado del actualizador, incluso después de una restauración, y guarda una copia privada de recuperación. Un override persistente transmite también Firebase a las próximas generaciones. El supervisor por generaciones conserva los grupos adicionales necesarios para leer las credenciales protegidas.
+
+La reparación se detiene si la generación activa tiene conexiones, reservas, escrituras o un cambio de versión pendiente. Si aparece actividad inesperada en un reemplazo, conserva ese proceso. No borra `rolling.json` ni detiene las generaciones anteriores para forzar la operación.
 
 ## Comprobación
 
