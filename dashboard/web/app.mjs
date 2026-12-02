@@ -9,7 +9,7 @@ import {hasSelectionData,selectionDetails} from './selection-view.mjs';
 const $=s=>document.querySelector(s);
 const views={overview:['Resumen','Todo lo que ocurre.','Partidas, elementos y jugadores en una sola vista.'],live:['En directo','La arena, en este instante.','Partidas activas, participantes y daño acumulado.'],matches:['Partidas','Cada partida cuenta.','Consulta la actividad y abre una partida para ver su desglose.'],players:['Jugadores','Quienes marcan la diferencia.','Daño, bajas y participación dentro de cada partida.'],elements:['Elementos y ataques','El poder de cada elemento.','Compara el daño efectivo, las formas de ataque y su origen.'],connection:['Conexión','El ritmo de la conexión.','Ping ponderado, muestras recibidas y rendimiento del juego.']};
 let remembered={};try{remembered=JSON.parse(sessionStorage.getItem('arcana-dashboard-view')||'{}');}catch{}
-const state={view:location.hash.slice(1) in views?location.hash.slice(1):remembered.view||'overview',days:remembered.days||7,range:dayRange(remembered.days===30?30:7),mode:remembered.mode||'',status:remembered.status||'completed',bots:remembered.bots!==false,source:'public',historyReady:false,liveReady:false,cache:false,updated:0,error:'',liveError:'',loading:true,search:'',extraRows:0};
+const state={view:location.hash.slice(1) in views?location.hash.slice(1):remembered.view||'overview',days:remembered.days||7,range:dayRange(remembered.days===30?30:7),mode:remembered.mode||'',status:remembered.status||'completed',bots:remembered.bots!==false,source:'public',historyReady:false,liveReady:false,cache:false,updated:0,error:'',liveError:'',historyResponded:false,liveResponded:false,loading:true,search:'',extraRows:0};
 if(!(state.view in views))state.view='overview';
 const PAGE_SIZE = 50;
 const rowLimit = () => (state.view === 'overview' ? 5 : PAGE_SIZE) + state.extraRows;
@@ -28,7 +28,7 @@ function render(){normalize();persist();const d=data();$('#navigation').innerHTM
  const status = $('#source-status');
  status.classList.toggle('connected', available && !imported && !cached);
  const label = imported ? 'Archivo importado' : available ? (cached ? 'Datos en caché' : 'Servidor conectado')
-   : state.loading ? 'Conectando…' : 'Sin conexión';
+   : state.loading ? 'Conectando…' : (inLiveView ? state.liveResponded : state.historyResponded) ? 'Servidor sin datos disponibles' : 'Sin conexión';
  status.innerHTML = '<i></i>' + label;
 
  let notice = 'Las estadísticas se consultan automáticamente sin iniciar sesión.';
@@ -61,6 +61,7 @@ function connect() {
   }
   state.loading = true;
   state.error = state.liveError = '';
+  state.historyResponded = state.liveResponded = false;
   render();
   cloud.subscribe(state.range, {
     history(records, cache) {
@@ -85,6 +86,7 @@ function connect() {
       render();
     },
     error(error, isLive) {
+      state[isLive ? 'liveResponded' : 'historyResponded'] = !!error?.serverResponded;
       if (isLive) {
         state.liveReady = false;
         state.liveError = cloud.friendlyError(error);
@@ -154,6 +156,7 @@ window.addEventListener('offline', () => {
   if (state.source !== 'public') return;
   state.loading = state.liveReady = false;
   state.error = state.liveError = 'Sin conexión de red.';
+  state.historyResponded = state.liveResponded = false;
   render();
 });
 setInterval(()=>{$('#clock').textContent=new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});},1000);

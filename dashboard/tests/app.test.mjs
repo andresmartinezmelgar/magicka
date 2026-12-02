@@ -22,6 +22,7 @@ test('la aplicación conecta, filtra, exporta, importa y vuelve al servidor con 
     ]});
   const page={schemaVersion:1,start:day,end:day,reports:[report('a')],telemetry:[]};
   const listeners=new Map();
+  let responseStatus = 200, networkFailure = false;
   const document={hidden:false,documentElement:{},querySelector(selector){
     return selector==='dialog[open]'?null:element(selector.slice(1));
   },querySelectorAll(){return [];},createElement(){return element('download');},
@@ -31,6 +32,8 @@ test('la aplicación conecta, filtra, exporta, importa y vuelve al servidor con 
     if(url==='./version.json')return {ok:true,json:async()=>({version:'fixture'})};
     if(!['https://arena.example.test/api/dashboard/history','https://arena.example.test/api/dashboard/live'].includes(url))
       throw Error('Petición no prevista: '+url);
+    if (networkFailure) throw new TypeError('Network unavailable');
+    if (responseStatus !== 200) return {ok:false,status:responseStatus};
     const value=url.endsWith('/history')?page:{...page,reports:[]};
     return {ok:true,status:200,headers:{get(){return 'fixture-etag';}},text:async()=>JSON.stringify(value)};
   };
@@ -68,6 +71,18 @@ test('la aplicación conecta, filtra, exporta, importa y vuelve al servidor con 
     assert.match(element('source-status').innerHTML,/Servidor conectado/);
     element('export').onclick();csv=await blobs.at(-1).text();
     assert.ok(csv.includes('a'.repeat(32))&&!csv.includes('b'.repeat(32)));
+
+    input.files=[{size:100,text:async()=>JSON.stringify([report('b')])}];
+    await input.onchange({target:input});
+    responseStatus = 503;
+    element('server-data').onclick(); await settle();
+    assert.match(element('source-status').innerHTML,/Servidor sin datos disponibles/);
+    assert.match(element('content').innerHTML,/El servidor responde/);
+
+    networkFailure = true;
+    const poll = [...timers].find(([, timer]) => timer.delay === 15000);
+    assert.ok(poll); timers.delete(poll[0]); poll[1].callback(); await settle();
+    assert.match(element('source-status').innerHTML,/Sin conexión/);
   } finally {
     const source=await import('../web/public-data.mjs');source.stop();
     URL.createObjectURL=createUrl;URL.revokeObjectURL=revokeUrl;

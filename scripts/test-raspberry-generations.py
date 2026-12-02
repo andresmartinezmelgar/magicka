@@ -309,6 +309,7 @@ class RollingTests(unittest.TestCase):
         with self.assertRaises(RuntimeError): updater.RollingUpdater.admission(self.subject, node, True)
 
     def test_cloned_configuration_preserves_mounts_limits_and_credentials_without_leaking_them_in_arguments(self):
+        self.subject.config["template"]["HostConfig"]["GroupAdd"] = ["987", "986"]
         node = self.subject.node("0.29.66", "server:new", "commit", [27017])
         observed = {}
         def command(args, capture=False, **kwargs):
@@ -325,6 +326,7 @@ class RollingTests(unittest.TestCase):
         self.assertIn("type=volume,src=original-data,dst=/app/data", args)
         self.assertIn("type=bind,src=/etc/arcana/firebase.json,dst=/app/firebase.json,readonly", args)
         self.assertIn("--memory", args); self.assertIn("--cpus", args)
+        self.assertEqual([args[index + 1] for index, value in enumerate(args) if value == "--group-add"], ["987", "986"])
         self.assertNotIn("private-value", str(args)); self.assertFalse(observed["file"].exists())
 
     def test_old_configuration_requires_migration_instead_of_recreating_a_running_server(self):
