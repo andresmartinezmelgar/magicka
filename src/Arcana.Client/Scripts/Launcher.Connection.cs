@@ -42,8 +42,8 @@ public partial class Launcher
     }
 
     /// <summary>
-    /// La dirección pública cambia al reiniciar Cloudflare, pero el anuncio
-    /// de Firestore se renueva. Se valida el anuncio y se comprueba que el
+    /// La dirección pública se obtiene del directorio de Firestore.
+    /// Se valida el anuncio y se comprueba que el
     /// servidor real responde antes de abrir las salas. No se guardan tokens
     /// Google ni se entregan credenciales a direcciones no verificadas.
     /// </summary>
@@ -84,7 +84,7 @@ public partial class Launcher
                 _onlineSearch = null;
                 ShowError(error is InvalidOperationException or IOException or InvalidDataException
                     ? error.Message
-                    : "No se pudo abrir el servidor online. Comprueba Internet y que el anfitrión tenga Firebase y Cloudflare activos.");
+                    : "No se pudo abrir el servidor online. Comprueba Internet y que el servidor tenga HTTPS y Firebase activos.");
             });
         }
         finally { pending.Dispose(); }
