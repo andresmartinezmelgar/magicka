@@ -2,7 +2,7 @@
 
 ## 0.29.76
 
-- La interfaz de partida del canal de pruebas incorpora barras animadas, palancas táctiles, gemas elementales y un reloj con el equipo de Supervivencia. Se renuevan la tienda, los poderes, las estadísticas y la clasificación. Mi perfil y Pausa permiten ajustar las partículas de los menús y del combate.
+- HUD de partida con barras animadas, palancas táctiles y gemas. Tienda, poderes, reliquias y clasificación renovados. Puedes ajustar las partículas en Mi perfil y Pausa.
 - En el canal de pruebas, Inicio estrena tarjetas ilustradas, cabecera y navegación inferior. Las opciones se ajustan al espacio disponible y a los modos de juego habilitados.
 - Corrección de proporciones de los magos: las vistas intermedias conservan cabeza y báculo rígidos, sin mezclar caras ni estirar sombreros. Se mantienen las piezas de equipo y sus anclajes de ojos y lanzamiento.
 - Anclajes de suelo revisados en las 80 poses fuente; se excluyen restos de efectos de la fila vecina bajo los pies. Nuevas regresiones de geometría y aislamiento de celdas.

@@ -172,16 +172,7 @@ func draw_effects() -> void:
 static func relics(window: AcceptDialog) -> void:
 	if not is_instance_valid(window) or not window.is_inside_tree():
 		return
-	var panel := StyleBoxFlat.new()
-	panel.bg_color = Color("110e25")
-	panel.border_color = Art.GOLD
-	panel.set_border_width_all(2)
-	panel.set_corner_radius_all(8)
-	panel.content_margin_left = 12
-	panel.content_margin_right = 12
-	panel.content_margin_top = 10
-	panel.content_margin_bottom = 10
-	window.add_theme_stylebox_override("panel", panel)
+	# Ui.ConfigureDialog conserva el marco y los márgenes comunes de AcceptDialog.
 	var close := window.get_ok_button()
 	Art.button(close, Art.GOLD)
 	for prop in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:

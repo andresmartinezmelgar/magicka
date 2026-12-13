@@ -1,6 +1,6 @@
 name: Publicar APK de pruebas solicitada
 
-# Publicar la prueba del HUD de partida, los controles y las partículas ajustables.
+# Publicar el HUD de partida con el marco común de reliquias y las partículas ajustables.
 on:
   push:
     branches: [pruebas/interfaz-flex-arcana]
