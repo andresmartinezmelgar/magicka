@@ -2,6 +2,7 @@
 
 ## 0.29.76
 
+- En el canal de pruebas, Inicio estrena tarjetas ilustradas, cabecera y navegación inferior. Las opciones se ajustan al espacio disponible y a los modos de juego habilitados.
 - Corrección de proporciones de los magos: las vistas intermedias conservan cabeza y báculo rígidos, sin mezclar caras ni estirar sombreros. Se mantienen las piezas de equipo y sus anclajes de ojos y lanzamiento.
 - Anclajes de suelo revisados en las 80 poses fuente; se excluyen restos de efectos de la fila vecina bajo los pies. Nuevas regresiones de geometría y aislamiento de celdas.
 - Revisión de pruebas de las 24 orientaciones: los giros se generan en segundo plano y las apariencias se comparten para evitar bloquear el dibujo al cambiar equipo.

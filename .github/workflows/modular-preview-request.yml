@@ -1,9 +1,9 @@
 name: Publicar APK de pruebas solicitada
 
-# Compilar la corrección solicitada del guardado de configuración de Supervivencia.
+# Publicar la prueba del menú adaptable de Arcana Arena.
 on:
   push:
-    branches: [pruebas/guardar-configuracion-supervivencia]
+    branches: [pruebas/interfaz-flex-arcana]
     paths: [.github/workflows/modular-preview-request.yml]
 
 permissions:
@@ -32,7 +32,7 @@ jobs:
           }
           trap 'status failure "La compilación o publicación requiere revisión" || true' ERR
           status pending "Validando la revisión solicitada"
-          test "$GITHUB_REF_NAME" = 'pruebas/guardar-configuracion-supervivencia'
+          test "$GITHUB_REF_NAME" = 'pruebas/interfaz-flex-arcana'
           version=$(tr -d '\r\n' < VERSION)
           test "$version" = '0.29.76'
           python3 scripts/version-support.py check .
