@@ -19,6 +19,12 @@ public partial class Launcher
         _optionAChrome?.Select(page switch { 1 => 1, 2 => 2, _ => 0 });
     }
 
+    internal void UpdateTutorialLink()
+    {
+        if (_homeMenu != null)
+            _homeMenu.GetNode<Button>("%TutorialMode").Visible = _page == 0 && !_main.TutorialCompleted;
+    }
+
     public void NavigateOptionA(int target)
     {
         if (_main == null) return;

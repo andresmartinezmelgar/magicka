@@ -199,7 +199,7 @@ public partial class Main
             if (frame == 20)
             {
                 AssertHeaderAndHome(_launcher, GetViewport().GetVisibleRect(), "MOBILE");
-                var fullPanel = _launcher.FindChild("OptionAFullWidthPanel", true, false) as Control;
+                var fullPanel = _launcher.FindChild("HomeScroll", true, false) as Control;
                 var choices = _launcher.FindChild("OptionAHomeCards", true, false) as Control;
                 if (fullPanel == null || choices == null ||
                     fullPanel.Size.X < GetViewport().GetVisibleRect().Size.X * 0.75f ||
@@ -214,7 +214,7 @@ public partial class Main
                     if (card.Size.X < 170 || card.GetGlobalRect().Position.X < 0 ||
                         card.GetGlobalRect().End.X > GetViewport().GetVisibleRect().End.X)
                         throw new InvalidOperationException("INICIO: tarjeta demasiado estrecha o desbordada: " + card.Text);
-                if (_launcher.FindChild("OptionAAccountSummary", true, false) is not ElementTextLabel accountHeader ||
+                if (_launcher.FindChild("OptionAAccountSummary", true, false) is not Label accountHeader ||
                     !accountHeader.IsVisibleInTree() || accountHeader.Text.Length < 3 ||
                     accountHeader.Text.Contains("V:") || accountHeader.Text.Contains("D:"))
                     throw new InvalidOperationException("INICIO: falta el estado de Google o se duplican los resultados del perfil.");

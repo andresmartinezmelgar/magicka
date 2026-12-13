@@ -26,7 +26,8 @@ public partial class Launcher : Control
     private const string FirebaseProjectId = "arcana-arena-f2997";
     private readonly ConfigFile _config = new();
     private bool _busy;
-    private VBoxContainer _homeMenu = null!;
+    private Control _homeMenu = null!;
+    private MarginContainer _playSettings = null!;
     private VBoxContainer _playBody = null!;
     private Button _menuBack = null!;
     private int _page;
@@ -61,14 +62,8 @@ public partial class Launcher : Control
         formStyle.ContentMarginTop = formStyle.ContentMarginBottom = Ui.IsMobile ? 5 : 12;
         if (Ui.IsMobile) formStyle.ContentMarginLeft = formStyle.ContentMarginRight = 7; panel.AddThemeStyleboxOverride("panel", formStyle);
         var form = new VBoxContainer(); form.AddThemeConstantOverride("separation", Ui.IsMobile ? 3 : 6); panel.AddChild(form);
-        _homeMenu = new VBoxContainer();
-        _homeMenu.AddThemeConstantOverride("separation", Ui.IsMobile ? 5 : 10);
-        form.AddChild(_homeMenu);
-        var pvpEntry = Ui.Button("PvP", OpenPvp, true); pvpEntry.Name = "HomePvp"; _homeMenu.AddChild(pvpEntry);
-        var localEntry = Ui.Button("Versus IA", () => OpenPage(2), true); localEntry.Name = "HomeLocal"; _homeMenu.AddChild(localEntry);
-        var profile = Ui.Button("Mi perfil", _main.OpenAccountProfile); profile.Name = "HomeProfile";
-        _homeMenu.AddChild(profile);
-         _playBody = new VBoxContainer(); _playBody.AddThemeConstantOverride("separation", 6); form.AddChild(_playBody);
+        _playSettings = margin;
+        _playBody = new VBoxContainer(); _playBody.AddThemeConstantOverride("separation", 6); form.AddChild(_playBody);
         _menuBack = Ui.Button("Volver", () => OpenPage(0)); form.AddChild(_menuBack);
         var identity = new HBoxContainer(); identity.AddThemeConstantOverride("separation", 12); _playBody.AddChild(identity);
         var teamColumn = new VBoxContainer { CustomMinimumSize = new(172, 0) }; identity.AddChild(teamColumn);
@@ -222,6 +217,7 @@ public partial class Launcher : Control
     {
         PlayerName = name;
         SelectedWizardType = type;
+        _homeMenu.GetNode<Button>("%HomeProfile").Call("set_wizard", (int)type);
         Remember();
     }
 
@@ -237,6 +233,7 @@ public partial class Launcher : Control
     {
         if (page == 1 && !_main.GameAvailability.OnlineEnabled || page == 2 && !_main.GameAvailability.LocalEnabled) page = 0;
         _page = page;
+        _playSettings.Visible = page != 0;
         _homeMenu.Visible = page == 0;
         if (page == 0) UpdateAccountStatus();
         _playBody.Visible = page != 0;

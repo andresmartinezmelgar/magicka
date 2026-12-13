@@ -1,0 +1,110 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Menus/MenuFrame.gd" id="1_frame"]
+[ext_resource type="Texture2D" path="res://Menus/Art/Seal.svg" id="2_seal"]
+
+[node name="ResponsiveMenuShell" type="VBoxContainer"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 0
+script = ExtResource("1_frame")
+
+[node name="OptionAHeader" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Row" type="HBoxContainer" parent="OptionAHeader"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Seal" type="TextureRect" parent="OptionAHeader/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+texture = ExtResource("2_seal")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Brand" type="Label" parent="OptionAHeader/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "ARCANA ARENA"
+
+[node name="Section" type="Label" parent="OptionAHeader/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+theme_override_colors/font_color = Color(0.82, 0.79, 0.9, 1)
+
+[node name="Spacer" type="Control" parent="OptionAHeader/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="AccountMark" type="TextureRect" parent="OptionAHeader/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+custom_minimum_size = Vector2(26, 26)
+size_flags_vertical = 4
+expand_mode = 1
+stretch_mode = 5
+
+[node name="OptionAAccountSummary" type="Label" parent="OptionAHeader/Row"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_colors/font_color = Color(0.94, 0.92, 0.97, 1)
+text = "Mago invitado · Sin Google"
+horizontal_alignment = 2
+clip_text = true
+text_overrun_behavior = 3
+vertical_alignment = 1
+
+[node name="ResponsiveContentHost" type="Control" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+clip_contents = true
+mouse_filter = 2
+
+[node name="OptionAFooter" type="MarginContainer" parent="."]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="Nav" type="HBoxContainer" parent="OptionAFooter"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 0
+
+[node name="OptionANav0" type="Button" parent="OptionAFooter/Nav"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Inicio"
+
+[node name="OptionANav4" type="Button" parent="OptionAFooter/Nav"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Inventario"
+
+[node name="OptionANav7" type="Button" parent="OptionAFooter/Nav"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Tienda"
+
+[node name="OptionANav5" type="Button" parent="OptionAFooter/Nav"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Ayuda"
+
+[node name="OptionANav6" type="Button" parent="OptionAFooter/Nav"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Salir"

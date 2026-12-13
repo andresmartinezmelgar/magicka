@@ -14,8 +14,7 @@ public partial class Launcher
     private VBoxContainer? _optionAMagic;
     private ElementTextLabel? _optionAHeading;
     private ElementTextLabel? _optionAPasswordLabel;
-    private HBoxContainer? _tutorialPrompt;
-    private GridContainer? _optionAHomeCards, _optionASettingsGrid, _optionAPracticeGrid, _optionAElements;
+    private GridContainer? _optionASettingsGrid, _optionAPracticeGrid, _optionAElements;
 
     private void ApplyOptionALayout(MarginContainer margin, HBoxContainer columns,
         VBoxContainer rightColumn, ScrollContainer scroll,
@@ -58,33 +57,6 @@ public partial class Launcher
         var subtitle = Ui.Label("Hechizos, estrategia y duelos elementales", Ui.IsMobile ? 14 : 16, Ui.Muted);
         subtitle.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         titles.AddChild(subtitle);
-        BuildTutorialPrompt(heroRow);
-
-        // Cuatro accesos principales organizados siempre en 2 filas por 2 columnas.
-        _homeMenu.AddThemeConstantOverride("separation", 12);
-        var choices = new GridContainer { Name = "OptionAHomeCards", Columns = 2, SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _optionAHomeCards = choices;
-        choices.AddThemeConstantOverride("separation", Ui.IsMobile ? 10 : 18);
-        _homeMenu.AddChild(choices);
-        _homeMenu.MoveChild(choices, 0);
-        var existing = _homeMenu.GetChildren().OfType<Button>().ToArray();
-        string[] titlesText =
-        [
-            "⚔\nPvP\nLucha con otros magos",
-            "✧\nIA / DEFENSA\nCombate y supervivencia",
-            "♙\nMI PERFIL\nPersonaje, cuenta y estadísticas"
-        ];
-        for (int i = 0; i < existing.Length && i < 3; i++)
-        {
-            var card = existing[i];
-            if (i < 2) card.Name = i == 0 ? "HomePvp" : "HomeAi";
-            card.Reparent(choices);
-            card.Text = titlesText[i];
-            CardStyle(card, i);
-        }
-        var helpTile = Ui.Button("▤\nCÓMO JUGAR\nControles y objetivos", () => _main.ToggleHelp());
-        choices.AddChild(helpTile);
-        CardStyle(helpTile, 3);
 
         // Los paneles se apilan cuando no cabe una segunda columna legible.
         _playBody.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -171,6 +143,15 @@ public partial class Launcher
 
         _optionAChrome = ArcanaMenuChrome.Attach(this, margin, _main,
             "Inicio", 0, NavigateOptionA);
+        _homeMenu = GD.Load<PackedScene>("res://Menus/Home.tscn").Instantiate<Control>();
+        _optionAChrome.ContentHost.AddChild(_homeMenu);
+        _homeMenu.GetNode<Button>("%HomePvp").Pressed += OpenPvp;
+        _homeMenu.GetNode<Button>("%HomeAi").Pressed += () => OpenPage(2);
+        var profile = _homeMenu.GetNode<Button>("%HomeProfile");
+        profile.Pressed += _main.OpenAccountProfile;
+        profile.Call("set_wizard", (int)SelectedWizardType);
+        _homeMenu.GetNode<Button>("%HomeHelp").Pressed += _main.ToggleHelp;
+        _homeMenu.GetNode<Button>("%TutorialMode").Pressed += _main.OpenTutorial;
         GetViewport().SizeChanged += UpdateResponsiveMenu;
         UpdateResponsiveMenu();
     }

@@ -15,8 +15,7 @@ public partial class Launcher
         if (_practiceMap == null || _connect == null) return;
         UpdatePracticeChoices();
         var policy = _main.GameAvailability;
-        var pvp = _homeMenu.GetNodeOrNull<Control>("HomePvp"); if (pvp != null) pvp.Visible = policy.OnlineEnabled;
-        var local = _homeMenu.GetNodeOrNull<Control>("HomeLocal"); if (local != null) local.Visible = policy.LocalEnabled && _localChoicesAvailable;
+        _homeMenu?.Call("set_modes", policy.OnlineEnabled, policy.LocalEnabled && _localChoicesAvailable);
         _tabs.SetTabHidden(0, _page != 1 || !policy.OnlineEnabled);
         _tabs.SetTabHidden(1, _page != 1 || !policy.OnlineEnabled);
         _tabs.SetTabHidden(2, _page != 2 || !policy.LocalEnabled);

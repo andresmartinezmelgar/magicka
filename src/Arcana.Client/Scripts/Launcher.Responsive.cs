@@ -8,30 +8,9 @@ public partial class Launcher
     private void UpdateResponsiveMenu()
     {
         float viewportWidth = GetViewport().GetVisibleRect().Size.X;
-        float viewportHeight = GetViewport().GetVisibleRect().Size.Y;
-        bool shortMobile = Ui.IsMobile && viewportHeight <= 560;
         float available = Math.Max(280, viewportWidth - (Ui.IsMobile ? 55 : 120));
         if (_optionAPrimaryActions is GridContainer primary)
             primary.Columns = ResponsiveLayout.Columns(available, 220, 2, 12);
-        if (_optionAHomeCards != null)
-        {
-            // Mantener estrictamente 2×2 en móvil y escritorio; altura ajustada
-            // al área útil para no esconder la segunda fila bajo la barra inferior.
-            _optionAHomeCards.Columns = 2;
-            float height = GetViewport().GetVisibleRect().Size.Y;
-            float free = height - ArcanaMenuChrome.HeaderHeight - ArcanaMenuChrome.FooterHeight -
-                (Ui.IsMobile ? 145 : 185);
-            float tileHeight = Math.Clamp((free - (Ui.IsMobile ? 10 : 18)) / 2f,
-                Ui.IsMobile ? shortMobile ? 96 : 125 : 150, Ui.IsMobile ? 210 : 245);
-            foreach (Button card in _optionAHomeCards.GetChildren().OfType<Button>())
-            {
-                card.CustomMinimumSize = new Vector2(0, tileHeight);
-                card.AddThemeFontSizeOverride("font_size", shortMobile ? 18 : Ui.IsMobile ? 21 : 24);
-                foreach (string state in new[] { "normal", "hover", "pressed" })
-                    if (card.GetThemeStylebox(state) is StyleBoxFlat style)
-                        style.ContentMarginTop = style.ContentMarginBottom = shortMobile ? 8 : 16;
-            }
-        }
         float scrollWidth = available - Ui.ScrollBarThickness;
         if (_optionASettingsGrid != null)
         {
@@ -94,21 +73,5 @@ public partial class Launcher
         box.ContentMarginLeft = box.ContentMarginRight = Ui.IsMobile ? 10 : 16;
         box.ContentMarginTop = box.ContentMarginBottom = 8;
         return box;
-    }
-
-    private static void CardStyle(Button button, int idx)
-    {
-        var border = idx == 0 ? new Color("3480c2") : idx == 1 ? Ui.Gold :
-            idx == 2 ? new Color("8662cb") : new Color("3d9caf");
-        var fill = idx == 0 ? new Color("113252") : idx == 1 ? new Color("40301a") :
-            idx == 2 ? new Color("291c42") : new Color("132f3c");
-        button.AddThemeStyleboxOverride("normal", Ui.Panel(fill, 9, border));
-        button.AddThemeStyleboxOverride("hover", Ui.Panel(fill.Lightened(0.18f), 9, Ui.Gold));
-        button.AddThemeStyleboxOverride("pressed", Ui.Panel(fill.Darkened(0.12f), 9, Ui.Gold));
-        button.AddThemeColorOverride("font_color", Ui.Text);
-        button.AddThemeFontSizeOverride("font_size", Ui.IsMobile ? 21 : 24);
-        button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        button.CustomMinimumSize = new(0, Ui.IsMobile ? 165 : 195);
     }
 }

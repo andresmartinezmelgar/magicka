@@ -65,12 +65,15 @@ public partial class Main
     {
         AssertVisibleTextFits(launcher);
         if (launcher.FindChild("OptionAHeader", true, false) is not Control header ||
-            launcher.FindChild("OptionAAccountSummary", true, false) is not ElementTextLabel summary ||
+            launcher.FindChild("OptionAAccountSummary", true, false) is not Label summary ||
             launcher.FindChild("OptionAHomeCards", true, false) is not GridContainer home)
             throw new InvalidOperationException($"{mode}: faltan cabecera, resumen o tarjetas.");
         Rect2 head = header.GetGlobalRect();
         Rect2 account = summary.GetGlobalRect();
         Rect2 cards = home.GetGlobalRect();
+        var viewport = ((Control)launcher.FindChild("HomeScroll", true, false)).GetGlobalRect().Grow(1);
+        if (!viewport.Encloses(cards) || !screen.Grow(1).Encloses(viewport))
+            throw new InvalidOperationException($"{mode}: el inicio exige desplazamiento o sale de pantalla.");
         var buttons = home.GetChildren().OfType<Button>().ToArray();
         if (head.Size.Y is < 55 or > 80 || head.Position.Y < -1 || !screen.Encloses(head))
             throw new InvalidOperationException($"{mode}: la cabecera invade la pantalla: {head}");

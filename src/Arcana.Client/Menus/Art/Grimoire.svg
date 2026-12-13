@@ -1,0 +1,30 @@
+<svg xmlns:xlink="http://www.w3.org/1999/xlink" xmlns="http://www.w3.org/2000/svg" width="640" height="448" viewBox="0 0 320 224">
+ <defs>
+  <linearGradient id="spine" x2="0.2" y2="1"><stop stop-color="#200e2a"/><stop offset="0.6" stop-color="#642428"/><stop offset="1" stop-color="#200c20"/></linearGradient>
+  <linearGradient id="edge" x2="0.1" y2="1"><stop stop-color="#fffad3"/><stop offset="0.45" stop-color="#ffbe47"/><stop offset="1" stop-color="#873114"/></linearGradient>
+  <linearGradient id="leaf" x2="1" y2="0.3"><stop stop-color="#fff2a1"/><stop offset="0.25" stop-color="#ffda76"/><stop offset="0.8" stop-color="#fff7d4"/><stop offset="1" stop-color="#f0a53f"/></linearGradient>
+  <radialGradient id="fire"><stop stop-color="#fff"/><stop offset=".2" stop-color="#fffcbd"/><stop offset=".6" stop-color="#ffde6e" stop-opacity=".7"/><stop offset="1" stop-color="#ffb400" stop-opacity="0"/></radialGradient>
+  <g id="half">
+   <path d="M160 177Q110 135 9 156L34 71Q102 57 160 108Z" fill="url(#spine)" stroke="#ffcb5c" stroke-width="2.4"/>
+   <path d="M160 172Q102 134 16 151L39 76Q94 59 160 109Z" fill="#421737" stroke="#fb9237" stroke-width="2"/>
+   <path d="M160 167Q90 126 27 143L45 68Q121 63 160 108Z" fill="url(#edge)" stroke="#ffe670" stroke-width="1.7"/>
+   <path d="M160 162Q92 122 31 137M160 158Q110 122 33 132M160 150Q100 119 35 128" stroke="#8f4427" stroke-width="1.4" fill="none"/>
+   <path d="M160 156Q107 115 34 128L51 59Q106 46 160 103Z" fill="url(#leaf)" stroke="#fffacc" stroke-width="2"/>
+   <path d="M160 156Q117 115 39 118L55 52Q110 47 160 103Z" fill="url(#leaf)" stroke="#fffae1" stroke-width="2"/>
+   <path d="M160 156Q132 114 54 107L72 37Q120 44 160 103Z" fill="url(#leaf)" stroke="#fffdca" stroke-width="2"/>
+   <path d="M68 97 80 50Q113 57 150 100v33Q120 107 68 97Z" fill="none" stroke="#bf6b22" stroke-width="1.4"/>
+   <g fill="none" stroke="#ae5028" stroke-linecap="round" stroke-width="2" opacity=".8">
+    <path d="M86 63q19 6 36 20m7 5 9 9M84 70l12 5m6 3q18 9 38 27M82 78q24 6 34 16m6 3 17 15M81 86l18 6m5 2q20 8 34 22"/>
+   </g>
+   <path d="M17 150l8-21 4 14 15 3Z" fill="#ffd976"/>
+  </g>
+ </defs>
+ <g transform="translate(0 25)">
+  <use xlink:href="#half"/><use xlink:href="#half" transform="translate(320 0) scale(-1 1)"/>
+  <path d="M135 161q25-4 50 0l-2 12q-23 13-46 0Z" fill="url(#spine)" stroke="#febf65" stroke-width="2"/>
+  <path d="M152 159l8 13 8-13-8-7Z" fill="#fcb633" stroke="#ffecb3" stroke-width="1.5"/>
+  <path d="M87 129l17 3-17 52-5-14-14 3Z" fill="#ab2128" stroke="#ffb534" stroke-width="1.5"/>
+  <ellipse cx="160" cy="81" rx="72" ry="80" fill="url(#fire)"/>
+  <path d="M160-11 169 44 194 58 169 65 160 106 151 65 126 58 151 44Z" fill="#fffdf3" stroke="#ffe87d" stroke-width="2"/>
+ </g>
+</svg>

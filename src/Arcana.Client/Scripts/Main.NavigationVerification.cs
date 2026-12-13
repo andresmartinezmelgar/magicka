@@ -65,9 +65,9 @@ public partial class Main
                     { Access = new(MatchStatistics: true) });
                 NavigateOptionAMenu(0); await Frames();
                 var tutorial = (Button)_launcher.FindChild("TutorialMode", true, false);
-                var recommendation = (ElementTextLabel)_launcher.FindChild("TutorialRecommendation", true, false);
+                var recommendation = (Label)_launcher.FindChild("TutorialRecommendation", true, false);
                 var glove = (TextureRect)_launcher.FindChild("TutorialPointer", true, false);
-                var launcherScroll = (ScrollContainer)_launcher.FindChild("LauncherSettingsScroll", true, false);
+                var launcherScroll = (ScrollContainer)_launcher.FindChild("HomeScroll", true, false);
                 var visibleMenu = launcherScroll.GetGlobalRect().Grow(1);
                 Check(!TutorialActive && tutorial.IsVisibleInTree() && !tutorial.Disabled &&
                     tutorial.Size.X >= 48 && tutorial.Size.Y >= 48 && visibleMenu.Encloses(tutorial.GetGlobalRect()) &&
@@ -113,13 +113,13 @@ public partial class Main
                             _launcher.FindChild("OptionANav2", true, false) == null,
                             "PvP o IA siguen duplicados en la barra inferior.");
                         var card = (Button)_launcher.FindChild(page == 1 ? "HomePvp" : "HomeAi", true, false);
-                        ((ScrollContainer)_launcher.FindChild("LauncherSettingsScroll", true, false)).EnsureControlVisible(card);
+                        ((ScrollContainer)_launcher.FindChild("HomeScroll", true, false)).EnsureControlVisible(card);
                         await Frames(); await Click(card);
                     }
                     else if (page == 3)
                     {
                         var profile = (Button)_launcher.FindChild("HomeProfile", true, false);
-                        var scroll = (ScrollContainer)_launcher.FindChild("LauncherSettingsScroll", true, false);
+                        var scroll = (ScrollContainer)_launcher.FindChild("HomeScroll", true, false);
                         scroll.EnsureControlVisible(profile); await Frames();
                         await Click(profile);
                         Check(_accountProfilePanel != null, "La tarjeta Mi perfil no abrió el perfil tras desplazarla a la vista.");
