@@ -22,7 +22,7 @@ Proyecto inspirado en el combate elemental de *Magicka: Wizard Wars*, con códig
 | **Recompensas PvP** | Implementadas en el servidor, **condicionadas a Firebase configurado y a una partida válida**. |
 | **Actualizaciones** | Comprobación de GitHub Releases, descarga con aceptación del jugador, instalación y parches diferenciales cuando son compatibles. |
 
-El inicio muestra cuatro accesos principales en **2 × 2**: **PvP, Versus IA, Mi perfil y Cómo jugar**. La navegación inferior permite acceder además a **Inventario** y a las demás secciones. La cabecera muestra el nombre y el estado de Google; los detalles de estadísticas y oro se consultan en el perfil o el inventario.
+El [menú de inicio](docs/MENU-FLEX.md) muestra **Arena PvP, Contra la IA, Mi perfil y Cómo jugar**. Las tarjetas se redistribuyen según los modos habilitados y el tamaño de pantalla. La cabecera indica el nombre del jugador y su estado de Google. La barra inferior permite volver a Inicio, abrir el inventario, la tienda y la ayuda o salir del juego.
 
 ### Combate
 
