@@ -161,7 +161,7 @@ func _panel(c: PanelContainer) -> void:
 	var edge := _accent
 	# Conservar colores de equipos, afinidad elemental, calidad y ofertas.
 	var marked := key.begins_with("ShopOffer_") or key.begins_with("ShopProduct_") or \
-			key.begins_with("Waiting") and not outer or old.border_width_bottom > 1
+			key.begins_with("EquipmentCard_") or (key.begins_with("Waiting") and not outer) or old.border_width_bottom > 1
 	if marked:
 		edge = old.border_color
 	var tint := Color("17132c").lerp(edge, 0.067)
@@ -219,6 +219,15 @@ func _button(b: Button) -> void:
 	if not Art.TOPICS.has(topic):
 		topic = ""
 	var key := String(b.name)
+	if key.begins_with("EquipmentEquip_"):
+		# La columna de iconos comparte el ancho de la leyenda «Desequipar».
+		var column := b.get_parent() as VBoxContainer
+		if column and column.get_child_count() > 1:
+			var caption := column.get_child(1) as Control
+			var font := caption.get_theme_font("font")
+			var size := caption.get_theme_font_size("font_size")
+			var width := font.get_string_size(str(caption.get(&"Text")), HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+			column.custom_minimum_size.x = ceilf(width) + 6
 	# Los objetos, las pestañas seleccionadas y las ofertas gestionan su estado
 	# desde C#. El estilo de su borde transmite información de juego.
 	if key.begins_with("EquipmentSlot") or key.begins_with("ShopProductBuy_") or \

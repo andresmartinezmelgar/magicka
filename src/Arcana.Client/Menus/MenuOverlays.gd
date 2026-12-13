@@ -2,6 +2,11 @@ extends Node
 ## Las pantallas modales no llevan la barra de navegación. Solo se observan
 ## los hijos directos de la capa de interfaz, nunca los nodos del mundo.
 const Interior = preload("res://Menus/MenuInterior.gd")
+const BattleHud = preload("res://Menus/Combat/BattleHud.gd")
+const Sticks = preload("res://Menus/Combat/SpellControls.gd")
+const Survival = preload("res://Menus/Combat/Survival.gd")
+const Art = preload("res://Menus/Combat/RuneArt.gd")
+const Quality = preload("res://Menus/Combat/ParticleQuality.gd")
 const SECTIONS = {
 	"PvPWaitingRoom": "Sala de espera", "GameLoadingScreen": "Carga",
 	"PauseMenu": "Pausa", "InGameHelp": "Ayuda", "ReleaseUpdateOverlay": "Actualización",
@@ -26,6 +31,8 @@ func _layer_child(node: Node) -> void:
 		node.child_entered_tree.connect(_screen_added)
 
 func _screen_added(node: Node) -> void:
+	if node is AcceptDialog and node.name == &"CollectedRelics":
+		Survival.relics.call_deferred(node)
 	if node is Control:
 		# Algunos constructores asignan el nombre del panel después de AddChild.
 		_decorate.call_deferred(node)
@@ -34,7 +41,20 @@ func _decorate(screen: Control) -> void:
 	if not is_instance_valid(screen) or not screen.is_inside_tree() or screen.is_queued_for_deletion():
 		return
 	var key := String(screen.name)
+	if key == "PersonalDamagePanel":
+		var table := screen.find_child("PersonalDamageTable", true, false)
+		if table:
+			for item in table.get_children():
+				Art.cell(item)
+	if key in ["PauseMenu", "AccountProfilePanel"]:
+		Quality.mount(screen)
+	if key == "MobileControls" or key == "DefensePanel" or screen.has_node("PlayerStatusPanel"):
+		_combat(screen)
+		return
 	if key == "MobileSettings":
+		for child in screen.get_children():
+			if child is Control:
+				_combat(child)
 		# Desde Pausa solo hay que decorar el formulario. La vista de edición
 		# de controles y el HUD de muestra son hermanos independientes.
 		var form := screen.find_child("TouchSettingsScroll", true, false)
@@ -59,3 +79,15 @@ func _decorate(screen: Control) -> void:
 				back.clip_contents = true
 				break
 	Interior.new().attach(screen, SECTIONS[key], back)
+
+func _combat(c: Control) -> void:
+	if c.has_node("BattleStyle") or not c.get_script():
+		return
+	var effect: Node2D
+	match c.get_script().resource_path:
+		"res://Scripts/Hud.cs": effect = BattleHud.new()
+		"res://Scripts/MobileControls.cs": effect = Sticks.new()
+		"res://Scripts/SurvivalEquipmentHud.cs", "res://Scripts/DefensePanel.cs": effect = Survival.new()
+		_: return
+	effect.name = "BattleStyle"
+	c.add_child(effect)

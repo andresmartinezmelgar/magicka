@@ -19,7 +19,8 @@ const HUES = {
 	"Mi perfil": Color("ce9aff"), "Inventario": Color("bc99ff"),
 	"Ayuda": Color("ffd080"), "Tienda": Color("ffbe6e"),
 	"Bestiario": Color("81e5bf"), "Estadísticas": Color("8ed8ff"),
-	"Controles táctiles": Color("99baff"), "Carga": Color("7ce3ff")
+	"Controles táctiles": Color("99baff"), "Carga": Color("7ce3ff"),
+	"Supervivencia": Color("edbf78")
 }
 const TOPICS = {
 	"HelpTopicStart": [9, Color("ffcd82")], "HelpTopicControls": [-2, Color("85cbff")],

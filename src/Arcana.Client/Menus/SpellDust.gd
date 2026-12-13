@@ -1,6 +1,7 @@
 extends Control
 ## Capa de dibujo exclusiva de la interfaz. No crea nodos por partícula.
 const Style = preload("res://Menus/Skin.gd")
+const Quality = preload("res://Menus/Combat/ParticleQuality.gd")
 const GROUP := &"arcana_menu_particles"
 const STEP := 1.0 / 30.0
 const MAX_MOTES := 62
@@ -18,6 +19,7 @@ var _active := false
 var _suspended := false
 
 func _ready() -> void:
+	Quality.load_once()
 	name = "SpellDust"
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	focus_mode = Control.FOCUS_NONE
@@ -71,7 +73,7 @@ func _select_front() -> void:
 		if field.get_parent().is_visible_in_tree() and not field.is_queued_for_deletion():
 			if not front or _layer(field) >= _layer(front):
 				front = field
-	_active = front == self
+	_active = front == self and Quality.level != Quality.Level.OFF
 	visible = _active
 	if not _active:
 		_bursts.clear()
@@ -106,7 +108,7 @@ func _on_press(b: BaseButton) -> void:
 
 func _process(delta: float) -> void:
 	_dirty_time += delta
-	if _dirty_time < STEP:
+	if _dirty_time < STEP * (1.5 if Quality.reduced() else 1.0):
 		return
 	_time += minf(_dirty_time, 0.1)
 	_dirty_time = 0.0
@@ -126,6 +128,8 @@ func _draw() -> void:
 	if not _active or not _glow or size.x < 1 or size.y < 1:
 		return
 	var count := clampi(roundi(size.x * size.y / 19500.0), 22, MAX_MOTES)
+	if Quality.reduced():
+		count = ceili(count * 0.5)
 	# Predominan los bordes. El centro queda despejado para los textos.
 	for i in count:
 		var seed_xy := _seed[i]
@@ -151,14 +155,15 @@ func _draw_flashes() -> void:
 			var head := Vector2(size.x * (0.5 + side * phase * 0.5), -1 if top else size.y)
 			var alpha := sin(phase * PI) * 0.92
 			_spark(_flashes, origin + head, 13.0, Color(Style.GOLD, alpha), true)
-			for j in 5:
+			for j in (2 if Quality.reduced() else 5):
 				var tail := Vector2(-side * (j + 1) * 7.0, (j + 1) * sin(_time * 3 + j * 2.4))
 				_spark(_flashes, origin + head + tail, 7.0 - j * 0.7,
 					Color(accent, alpha * (0.88 - j * 0.16)), false)
 	for burst in _bursts:
 		var life := (_time - burst.z) / LIFETIME
-		for i in 12:
-			var dir := Vector2.from_angle(i * TAU / 12.0 + life * 0.32)
+		var rays := 6 if Quality.reduced() else 12
+		for i in rays:
+			var dir := Vector2.from_angle(i * TAU / rays + life * 0.32)
 			var p := Vector2(burst.x, burst.y) + dir * (6 + (1 - pow(1 - life, 3)) * (19 + i % 4 * 9))
 			p.y -= 24 * life
 			_spark(_flashes, p, 10.0 - 4.0 * life, Color(Style.GOLD if i % 2 else accent, 1 - life), i % 3 == 0)
