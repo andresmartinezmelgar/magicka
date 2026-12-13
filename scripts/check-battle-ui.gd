@@ -2,6 +2,7 @@ extends SceneTree
 ## Recorrido del cliente real. Ejecutar con un perfil de prueba aislado,
 ## --preview-menu --mobile y, para guardar PNG, CAPTURE_DIR.
 const Quality = preload("res://Menus/Combat/ParticleQuality.gd")
+const Air = preload("res://Biomes/Motes.gd")
 const SMALL := Vector2i(640, 450)
 const HD := Vector2i(1280, 720)
 var main: Node
@@ -65,6 +66,13 @@ func _play(survival: bool) -> bool:
 	await _wait(8)
 	hud = main.get("_hud")
 	touch = main.get("_touch")
+	var map := main.find_child("MapGeometry",true,false)
+	if survival:
+		_check(map != null and map.has_meta("landscape_ready") and map.has_node("BiomeMotes"),
+			"Bioma preparado al entrar en Supervivencia")
+	else:
+		_check(map != null and not map.has_meta("landscape_ready") and not main.find_child("BiomeMotes",true,false),
+			"Sin decoración de Supervivencia en el duelo")
 	return _check(hud.has_node("BattleStyle") and touch.has_node("BattleStyle"), "Capas del HUD y los controles")
 
 func _table(defense: Control) -> void:
@@ -138,9 +146,13 @@ func _options() -> void:
 		var previous := select.selected
 		var existed := FileAccess.file_exists(Quality.SAVE)
 		var effects := hud.get_node("BattleStyle")
+		var air := main.find_child("BiomeMotes",true,false) as MultiMeshInstance3D
 		for index in [Quality.Level.HIGH, Quality.Level.LOW, Quality.Level.OFF]:
 			select.select(index)
 			select.item_selected.emit(index)
+			var expected := Air.FULL if index == Quality.Level.HIGH else Air.LOW
+			_check(air != null and air.visible == (index != Quality.Level.OFF) and
+				(not air.visible or air.multimesh.visible_instance_count == expected), "Partículas del bioma %d" % index)
 			var cfg := ConfigFile.new()
 			_check(cfg.load(Quality.SAVE) == OK and cfg.get_value("interface", "particles") == index, "Preferencia %d" % index)
 			for i in 10:
