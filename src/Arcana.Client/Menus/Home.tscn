@@ -1,8 +1,7 @@
-[gd_scene load_steps=6 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://Menus/Home.gd" id="1_home"]
 [ext_resource type="Script" path="res://Menus/Choice.gd" id="2_card"]
-[ext_resource type="Texture2D" path="res://Menus/Art/Twilight.webp" id="3_art"]
 [ext_resource type="Texture2D" path="res://Assets/UI/tutorial-glove.svg" id="4_hint"]
 [ext_resource type="Script" path="res://Menus/Tutorial.gd" id="5_tutorial"]
 
@@ -13,18 +12,6 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_home")
-
-[node name="Panorama" type="TextureRect" parent="."]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-texture = ExtResource("3_art")
-expand_mode = 1
-stretch_mode = 6
 
 [node name="HomeScroll" type="ScrollContainer" parent="."]
 unique_name_in_owner = true

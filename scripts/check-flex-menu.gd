@@ -31,6 +31,49 @@ func _settle() -> void:
 func _button(id: String) -> Button:
 	return (frame if id in NAV else home).get_node("%" + id)
 
+func _test_particles() -> void:
+	var dust := frame.get_node("%ResponsiveContentHost/SpellDust") as Control
+	var feedback := frame.get_node("PressFeedback") as Node2D
+	_check(dust.is_processing() and dust.mouse_filter == Control.MOUSE_FILTER_IGNORE,
+		"El polvo no se anima o bloquea los botones")
+	var start: float = dust.get("_time")
+	await create_timer(0.15).timeout
+	_check(dust.get("_time") > start, "Las partículas están inmóviles")
+	var bursts: Array = dust.get("_bursts")
+	var shop := _button("OptionANav7")
+	shop.button_down.emit()
+	_check(bursts.size() == 1, "La barra inferior debe generar un solo destello por pulsación")
+	if bursts.size() == 1:
+		var origin := feedback.to_global(Vector2(bursts[0].x, bursts[0].y))
+		_check(shop.get_global_rect().has_point(origin), "Destello fuera de Tienda")
+	for i in 6:
+		_button("HomeAi").button_down.emit()
+	_check(bursts.size() == 3, "Se perdió el límite de destellos simultáneos")
+	# La caducidad depende del tiempo, incluso con pantallas de alta frecuencia.
+	await create_timer(0.75).timeout
+	for i in 12:
+		if bursts.is_empty():
+			break
+		await process_frame
+	_check(bursts.is_empty(), "Los destellos no caducan")
+	_button("HomeProfile").button_down.emit()
+	var overlay: Control = FRAME.instantiate()
+	root.add_child(overlay)
+	await _settle()
+	var second := overlay.get_node("%ResponsiveContentHost/SpellDust") as Control
+	_check(second.is_processing() and not dust.is_processing() and bursts.is_empty(),
+		"La pantalla cubierta conserva efectos activos")
+	overlay.hide()
+	await _settle()
+	_check(dust.is_processing() and not second.is_processing(), "Inicio no recupera sus partículas")
+	overlay.queue_free()
+	frame.hide()
+	await _settle()
+	_check(not dust.is_processing(), "Las partículas siguen activas con el menú oculto")
+	frame.show()
+	await _settle()
+	_check(dust.is_processing(), "Las partículas no se reanudan al volver al menú")
+
 func _test_bounds() -> void:
 	var screen := Rect2(Vector2.ZERO, Vector2(root.size)).grow(1)
 	var host: Rect2 = frame.get_node("%ResponsiveContentHost").get_global_rect()
@@ -101,6 +144,8 @@ func _run() -> void:
 		_button("HomeProfile").call("set_wizard", 0)
 		_button("TutorialMode").visible = true
 		await _settle()
+		if size == SIZES[0]:
+			await _test_particles()
 		_check(_button("TutorialMode").is_visible_in_tree() and _button("TutorialMode").size.y >= 48,
 			"Tutorial oculto o demasiado pequeño")
 		_test_bounds()

@@ -1,11 +1,17 @@
 extends VBoxContainer
 
 const Style = preload("res://Menus/Skin.gd")
+const Interior = preload("res://Menus/MenuInterior.gd")
+const Art = preload("res://Menus/MenuArt.gd")
+var interior := Interior.new()
 var selected := 0
 var section := ""
 var show_account := true
 
 func _ready() -> void:
+	interior.attach(%ResponsiveContentHost, "Inicio", %ResponsiveContentHost, self)
+	%Section.add_theme_font_override("font", Style.DISPLAY)
+	%Section.add_theme_font_size_override("font_size", 24)
 	%Brand.add_theme_font_override("font", Style.DISPLAY)
 	%Brand.add_theme_color_override("font_color", Style.GOLD)
 	%AccountMark.texture = Style.icon(5)
@@ -14,6 +20,7 @@ func _ready() -> void:
 	%OptionAFooter.draw.connect(_bar.bind(%OptionAFooter, false))
 	for b: Button in %Nav.get_children():
 		Style.clear_button(b)
+		interior.dust.bind_button(b)
 		# Etiqueta e icono se centran juntos incluso al repartir el ancho de forma uniforme.
 		b.accessibility_name = b.text
 		b.text = ""
@@ -42,6 +49,10 @@ func _ready() -> void:
 func select_page(page: int, title: String, account: bool) -> void:
 	selected = 0 if page in [1, 2] else page
 	section = title
+	interior.select(section)
+	%Section.add_theme_color_override("font_color", Art.hue(section))
+	%OptionAHeader.queue_redraw()
+	%OptionAFooter.queue_redraw()
 	show_account = account
 	for b: Button in %Nav.get_children():
 		b.queue_redraw()
@@ -62,7 +73,7 @@ func _layout() -> void:
 	%Seal.custom_minimum_size = Vector2.ONE * (39 if compact else 54)
 	%Brand.text = "ARCANA" if size.x < 560 else "ARCANA ARENA"
 	%Brand.add_theme_font_size_override("font_size", 23 if compact else 32)
-	%Section.text = "  /  " + section
+	%Section.text = "  ·  " + section
 	%Section.visible = size.x >= 1120 and section != "Inicio"
 	%AccountMark.visible = show_account and size.x >= 580
 	%OptionAAccountSummary.visible = show_account
@@ -95,7 +106,8 @@ func _size_account() -> void:
 func _bar(bar: Control, top: bool) -> void:
 	var s := bar.size
 	var y := s.y - 1.0 if top else 0.0
-	Style.fade(bar, Rect2(Vector2.ZERO, s), Color("17182f"), Style.INK, true)
+	var tint := Color("17182f") if section == "Inicio" else Color("17132e").lerp(Art.hue(section), 0.095)
+	Style.fade(bar, Rect2(Vector2.ZERO, s), tint, Style.INK, true)
 	Style.fade(bar, Rect2(0, y, s.x / 2, 1), Color("684f42"), Style.GOLD)
 	Style.fade(bar, Rect2(s.x / 2, y, s.x / 2, 1), Style.GOLD, Color("684f42"))
 

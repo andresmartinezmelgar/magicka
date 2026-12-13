@@ -1,6 +1,10 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://Scripts/Main.cs" id="1_main"]
+[ext_resource type="Script" path="res://Menus/MenuOverlays.gd" id="2_menus"]
 
 [node name="Main" type="Node"]
 script = ExtResource("1_main")
+
+[node name="MenuOverlays" type="Node" parent="."]
+script = ExtResource("2_menus")
