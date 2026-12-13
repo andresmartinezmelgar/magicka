@@ -260,6 +260,8 @@ class RollingUpdater:
             arguments += ["--mount", f"type={kind},src={source},dst={mount['Destination']}" + ("" if mount["RW"] else ",readonly")]
         arguments += ["--mount", "type=bind,src=" + str(directory) + ",dst=/run/arcana-admission,readonly"]
         resources = template.get("HostConfig", {})
+        for group in resources.get("GroupAdd") or []:
+            arguments += ["--group-add", str(group)]
         if resources.get("ReadonlyRootfs"):
             arguments += ["--read-only"]
         for host in resources.get("ExtraHosts") or []:

@@ -49,7 +49,8 @@ public partial class Main
         }
         async Task Ready()
         {
-            for (int i = 0; Loading && i < 500; i++) await Frames(1);
+            long deadline = System.Environment.TickCount64 + Protocol.LoadingTimeoutSeconds * 1000L;
+            while (Loading && System.Environment.TickCount64 < deadline) await Frames(1);
             Check(_playing && !Loading, "No terminó la carga del modo de prueba."); await Frames();
         }
         try

@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
-    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="11.0.0" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="11.0.1" />
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="../../scripts/Apply-WindowsUpdate.ps1" LogicalName="Arcana.WindowsUpdate.ps1" />

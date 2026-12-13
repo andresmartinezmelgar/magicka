@@ -30,7 +30,11 @@ export function createPublicSource({fetchImpl = globalThis.fetch, documentImpl =
       const response = await fetchImpl(root + '/' + part, {signal, credentials:'omit', cache:'no-cache',
         headers: etags[part] ? {'If-None-Match':etags[part]} : {}});
       if (response.status === 304 && pages[part]) return pages[part];
-      if (!response.ok) throw Error(response.status === 503 ? 'El servidor aún no dispone de estadísticas públicas. Se reintentará automáticamente.' : 'No se han podido leer las estadísticas del servidor.');
+      if (!response.ok) {
+        const error = Error(response.status === 503 ? 'El servidor responde, pero sus estadísticas no están disponibles. Se reintentará automáticamente.' : 'No se han podido leer las estadísticas del servidor.');
+        error.serverResponded = true;
+        throw error;
+      }
       const body = await response.text();
       if (body.length > 5 * 1024 * 1024) throw Error('La respuesta de estadísticas supera el límite permitido.');
       let page;

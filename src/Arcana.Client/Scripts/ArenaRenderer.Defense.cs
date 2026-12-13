@@ -94,7 +94,7 @@ public partial class ArenaRenderer
                 var pool = _freeMinions[(int)m.Kind];
                 v = pool.Count > 0 ? pool.Pop() : CreateMinionVisual(m);
                 v.Root.Name = "Minion" + m.Id; v.Root.Position = World(m.Position); v.Root.Visible = true;
-                v.Mage?.ResetForReuse(MinionWizard(m));
+                v.Mage?.ResetForReuse(MinionWizard(m), snapshot.Time, InterpolationDelay);
                 _minionVisuals[m.Id] = v;
             }
             if (v.Mage != null)

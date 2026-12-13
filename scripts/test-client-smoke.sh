@@ -15,6 +15,8 @@ verify() {
     shift
     local log="$check_mode-test.log"
     local seconds=30
+    # La preparación asíncrona de cinco atlas precede a las comprobaciones del inventario.
+    if [ "$check_mode" = equipment-smoke ]; then seconds=60; fi
     if [ "$check_mode" = combinations-smoke ]; then seconds=50; fi
     if [ "$check_mode" = sale-smoke ]; then seconds=50; fi
     # Mobile smoke covers 160 rendered frames; --max-fps 2 needs at least 80 s

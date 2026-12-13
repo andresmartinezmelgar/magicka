@@ -11,6 +11,7 @@ public partial class Main
     private long _drawnFrames, _loadingDrawMarker, _loadingStartedAt;
     private int _loadingCreatedFrame;
     private bool _loadingAwaitDraw, _loadingReadySent, _loadingFinalFrame, _loadingAudio;
+    private readonly List<WizardOutfitCache.Lease> _loadingOutfits = [];
     internal bool Loading => _loadingSteps != null;
     private void FrameDrawn() => Interlocked.Increment(ref _drawnFrames);
 
@@ -24,6 +25,10 @@ public partial class Main
         _loadingScreen.Build(ArenaMap.Get(snapshot).Name, () => ReturnToLauncher());
         _loadingAudio = _renderer.AudioEnabled; _renderer.AudioEnabled = false;
         _loadingSteps = resume ? new() : _renderer.PrepareVisuals(snapshot, _localId).ToList();
+        foreach (var type in Enum.GetValues<WizardType>()) WizardSprites.Request(type);
+        foreach (var outfit in snapshot.Players.Where(p => p.WizardType == WizardType.Balanced)
+            .Select(p => WizardOutfitParts.Load().Normalize(p.Equipment?.MythicOutfit ?? default)).Distinct())
+            if (outfit != default) _loadingOutfits.Add(WizardOutfitCache.Acquire(outfit));
         _loadingSteps.Add(("Preparando los controles…", () => PrepareGameControls(snapshot)));
         _loadingSteps.Add(("Preparando la vista de la partida…", () =>
             _renderer.Render(_connection?.Latest ?? _practice?.Snapshot() ?? snapshot, _localId, 1 / 60.0, true)));
@@ -65,6 +70,11 @@ public partial class Main
             }
             else
             {
+                bool spritesReady = WizardSprites.PreparationReady();
+                foreach (var outfit in _loadingOutfits)
+                { outfit.Value.Job.ThrowIfFailed(); spritesReady &= outfit.Value.Ready; }
+                if (!spritesReady)
+                { _loadingScreen.UpdateProgress(97, "Preparando los giros y el equipo de los magos…"); return; }
                 _loadingScreen.UpdateProgress(98, "Confirmando la preparación…");
                 if (_connection != null)
                 {
@@ -90,6 +100,8 @@ public partial class Main
     {
         if (_loadingSteps != null) _renderer.AudioEnabled = _loadingAudio;
         _loadingSteps = null; _loadingIndex = 0;
+        foreach (var outfit in _loadingOutfits) outfit.Dispose();
+        _loadingOutfits.Clear();
         _loadingScreen?.QueueFree(); _loadingScreen = null;
     }
     private void PrepareGameControls(WorldSnapshot snapshot)

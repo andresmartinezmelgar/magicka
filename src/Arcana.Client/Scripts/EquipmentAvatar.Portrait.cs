@@ -26,7 +26,7 @@ public partial class EquipmentAvatar
     internal void UpdatePortrait(WizardType type, EquipmentAppearance? appearance)
     {
         if (_atlas != null && _atlas.Spec.Type == type && _portraitAppearance == appearance) return;
-        _atlas = WizardSprites.Load(type);
+        _atlas = WizardSprites.LoadSource(type);
         _outfit = appearance?.MythicOutfit ?? default;
         _portraitAppearance = appearance;
         _halos.Clear();

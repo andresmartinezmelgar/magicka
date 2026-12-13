@@ -26,10 +26,10 @@ public partial class WizardVisual : Node3D
         get
         {
             if (_renderedFrame < 0 || _renderedFrame % WizardSprites.Poses != 3 || !_body.Visible ||
-                (_outfitTexture.CastOrigins ?? _atlas.Spec.CastOrigins) is not { Length: WizardSprites.Directions } origins) return null;
+                _outfitTexture.Spec.CastOrigins is not { } origins) return null;
             var point = origins[_renderedFrame / WizardSprites.Poses];
-            var feet = _atlas.Spec.Frames[_renderedFrame];
-            float pixels = _atlas.Spec.PixelSize;
+            var feet = _outfitTexture.Spec.Frames[_renderedFrame];
+            float pixels = _outfitTexture.Spec.PixelSize;
             return _sprite.ToGlobal(new((point.AnchorX - feet.AnchorX) * pixels,
                 (feet.AnchorY - point.AnchorY) * pixels, .01f));
         }
@@ -104,11 +104,12 @@ public partial class WizardVisual : Node3D
         _atlas = WizardSprites.Load(p.WizardType);
         _spriteTexture = _outfitTexture.Get(_atlas, p.Equipment?.MythicOutfit ?? default);
         _spriteMaterial = WizardSprites.Material(_spriteTexture, p.Team);
-        _sprite = new Sprite3D { Name = "WizardSprite", Texture = _spriteTexture, Hframes = WizardSprites.Columns,
-            Vframes = WizardSprites.Rows, PixelSize = _atlas.Spec.PixelSize, Offset = _atlas.Offset(0),
+        var spec = _outfitTexture.Spec;
+        _sprite = new Sprite3D { Name = "WizardSprite", Texture = _spriteTexture, Hframes = WizardSprites.FrameColumns(spec),
+            Vframes = WizardSprites.FrameRows(spec), PixelSize = spec.PixelSize, Offset = WizardSprites.Offset(spec, 0),
             MaterialOverride = _spriteMaterial, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
         _body.AddChild(_sprite);
-        _renderedOffset = _atlas.Offset(0);
+        _renderedOffset = WizardSprites.Offset(spec, 0);
         _shadow = Mesh(this, new CylinderMesh { TopRadius = 0.48f, BottomRadius = 0.48f, Height = 0.01f, RadialSegments = 24 }, new(0, 0.015f, 0),
             new StandardMaterial3D { AlbedoColor = new Color(0, 0, 0, 0.28f), Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
                 ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded });
@@ -163,9 +164,9 @@ public partial class WizardVisual : Node3D
         var node = new MeshInstance3D { Mesh = mesh, Position = position, MaterialOverride = material,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off }; parent.AddChild(node); return node;
     }
-    internal void ResetForReuse(WizardSnapshot p)
+    internal void ResetForReuse(WizardSnapshot p, double sampleTime = 0, double interpolationDelay = 0)
     {
-        _motion.Advance(p.Position, 0, 0, 0, true);
+        _motion.Advance(p.Position, sampleTime, 0, interpolationDelay, true);
         _wasAlive = p.Alive; _deaths = p.Deaths; _previousHealth = p.Health;
         _hitFlash = _castPose = 0; _lastCastElements = [];
         _facing.Reset(p.Facing);
@@ -186,8 +187,6 @@ public partial class WizardVisual : Node3D
         if (appearanceChanged)
         {
             _wizardType = p.WizardType; _team = p.Team; _enemyTint = null;
-            _atlas = WizardSprites.Load(_wizardType);
-            _sprite.PixelSize = _atlas.Spec.PixelSize;
             _spriteMaterial.SetShaderParameter("team_color", _team == 0 ? Ui.Blue : Ui.Red);
             _spriteMaterial.SetShaderParameter("special_strength", 0f);
             _color = _team == 0 ? Ui.Blue : Ui.Red;
@@ -197,23 +196,28 @@ public partial class WizardVisual : Node3D
             ((StandardMaterial3D)_ghost.MaterialOverride).AlbedoColor = new(_color.R, _color.G, _color.B, 0.14f);
             _name.Modulate = _local ? Ui.Text : _color;
         }
+        _atlas = WizardSprites.Load(_wizardType);
         var texture = _outfitTexture.Get(_atlas, outfitPreview ?? p.Equipment?.MythicOutfit ?? default);
         if (!ReferenceEquals(_spriteTexture, texture))
         {
+            _sprite.Frame = 0;
+            _sprite.Hframes = WizardSprites.FrameColumns(_outfitTexture.Spec);
+            _sprite.Vframes = WizardSprites.FrameRows(_outfitTexture.Spec);
+            _sprite.PixelSize = _outfitTexture.Spec.PixelSize;
             _sprite.Texture = _spriteTexture = texture;
             WizardSprites.SetTexture(_spriteMaterial, texture);
             _renderedFrame = -1;
         }
-        bool moving = p.Alive && p.Frozen <= 0 && !p.Stunned && _motion.Moving;
+        bool moving = p.Alive && p.Frozen <= 0 && !p.Stunned && _motion.Walking;
         _castPose = Math.Max(0, _castPose - dt);
         bool casting = !p.Stunned && (p.Casting || _castPose > 0);
         // El apuntado de combate no determina hacia dónde camina el sprite.
-        var facing = moving && !casting ? _motion.Direction : p.Facing;
+        var facing = !casting && _motion.FacingDirection != V2.Zero ? _motion.FacingDirection : p.Facing;
         _facingDirection = _facing.Advance(facing, dt, casting, !p.Alive || p.Frozen > 0 || p.Stunned);
         int pose = !p.Alive || p.Frozen > 0 || p.Stunned ? 0 : casting ? 3 : moving ? (int)(_motion.WalkCycle * 2) : 0;
-        int frame = _facingDirection * WizardSprites.Poses + pose;
+        int frame = _outfitTexture.Frame(_facingDirection, pose);
         if (_renderedFrame != frame) { _sprite.Frame = frame; _renderedFrame = frame; }
-        Vector2 offset = _atlas.Offset(frame);
+        Vector2 offset = WizardSprites.Offset(_outfitTexture.Spec, frame);
         if (_renderedOffset != offset) { _sprite.Offset = offset; _renderedOffset = offset; }
         var basis = camera.GlobalBasis;
         if (_billboardBasis != basis || appearanceChanged)

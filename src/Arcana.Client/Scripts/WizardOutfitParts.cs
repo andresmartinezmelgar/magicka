@@ -176,7 +176,7 @@ internal sealed class WizardOutfitParts
     }
 }
 
-/// <summary>Una textura reutilizable por vista. Se recompone únicamente al cambiar el equipo.</summary>
+/// <summary>Conmuta textura y anclajes juntos cuando la apariencia compartida está lista.</summary>
 internal sealed class WizardOutfitTexture : IDisposable
 {
     private readonly bool _directional;
@@ -185,18 +185,21 @@ internal sealed class WizardOutfitTexture : IDisposable
     private EquipmentOutfit _requested, _painted;
     private bool _custom;
     private WizardSprites.AtlasSpec? _paintedSpec;
+    private WizardOutfitCache.Lease? _displayed, _pending;
+    internal WizardSprites.AtlasSpec Spec { get; private set; } = null!;
     private readonly Dictionary<int, ArrayMesh> _eyeMeshes = [];
-    internal WizardSprites.FrameSpec[]? CastOrigins => _custom ? _paintedSpec?.CastOrigins : null;
     internal int Revision { get; private set; }
+    internal int Frame(int direction, int pose) =>
+        (Spec.Frames.Length == WizardSprites.Directions * WizardSprites.Poses ? direction : WizardDirectionalAtlas.SourceRow(direction))
+            * WizardSprites.Poses + pose;
 
-    internal int EyeCount(WizardSprites.Atlas atlas, int frame) =>
-        (_custom ? _paintedSpec! : _directional ? atlas.Spec : atlas.SourceSpec).EyeAnchors![frame].Length;
+    internal int EyeCount(int frame) => Spec.EyeAnchors![frame].Length;
 
     internal ArrayMesh EyeMesh(WizardSprites.Atlas atlas, int frame)
     {
-        if (!_custom) return MythicEyeVisuals.Mesh(atlas, frame);
+        if (ReferenceEquals(Spec, atlas.Spec)) return MythicEyeVisuals.Mesh(atlas, frame);
         if (_eyeMeshes.TryGetValue(frame, out var cached)) return cached;
-        return _eyeMeshes[frame] = MythicEyeVisuals.CreateMesh(_paintedSpec!, atlas.SourceSpec.PixelSize, frame);
+        return _eyeMeshes[frame] = MythicEyeVisuals.CreateMesh(Spec, atlas.SourceSpec.PixelSize, frame);
     }
 
     private void ClearEyeMeshes()
@@ -204,43 +207,63 @@ internal sealed class WizardOutfitTexture : IDisposable
 
     internal Texture2D Get(WizardSprites.Atlas atlas, EquipmentOutfit outfit)
     {
+        if (_directional) return GetDirectional(atlas, outfit);
         if (atlas.Spec.Type != WizardType.Balanced)
         {
-            if (_custom) { ClearEyeMeshes(); Revision++; }
             _requested = default;
             _custom = false;
-            return _directional ? atlas.Texture : atlas.SourceTexture;
+            return Display(atlas.SourceTexture, atlas.SourceSpec);
         }
-        if (_requested == outfit) return _custom ? _texture! : _directional ? atlas.Texture : atlas.SourceTexture;
+        if (_requested == outfit) return Display(_custom ? _texture! : atlas.SourceTexture,
+            _custom ? _paintedSpec! : atlas.SourceSpec);
 
         var parts = WizardOutfitParts.Load();
         var look = parts.Normalize(outfit);
-        bool changed = _custom != (look != default) || look != default && look != _painted;
         if (look != default && look != _painted)
         {
             using var source = parts.Assemble(atlas.SourceSpec, look);
-            var rendered = atlas.SourceSpec with { CastOrigins = parts.CastOrigins(look) };
-            Image? generated = null;
-            try
-            {
-                var art = source;
-                if (_directional) art = generated = WizardDirectionalAtlas.Bake(source, atlas.SourceSpec,
-                    parts.CastOrigins(look), parts.StaffAnchors(look), out rendered);
-                if (_texture == null) _texture = ImageTexture.CreateFromImage(art);
-                else _texture.Update(art);
-                _painted = look; _paintedSpec = rendered;
-            }
-            finally { generated?.Dispose(); }
+            if (_texture == null) _texture = ImageTexture.CreateFromImage(source);
+            else _texture.Update(source);
+            _painted = look; _paintedSpec = atlas.SourceSpec with { CastOrigins = parts.CastOrigins(look) };
         }
-        if (changed) { ClearEyeMeshes(); Revision++; }
         _custom = look != default;
         _requested = outfit;
-        return _custom ? _texture! : _directional ? atlas.Texture : atlas.SourceTexture;
+        return Display(_custom ? _texture! : atlas.SourceTexture, _custom ? _paintedSpec! : atlas.SourceSpec);
+    }
+
+    private Texture2D GetDirectional(WizardSprites.Atlas atlas, EquipmentOutfit outfit)
+    {
+        var look = atlas.Spec.Type == WizardType.Balanced ? WizardOutfitParts.Load().Normalize(outfit) : default;
+        if (look == default)
+        {
+            _pending?.Dispose(); _pending = null;
+            _displayed?.Dispose(); _displayed = null;
+            return Display(atlas.Texture, atlas.Spec);
+        }
+        if (_displayed?.Value.Outfit == look)
+        { _pending?.Dispose(); _pending = null; }
+        else if (_pending?.Value.Outfit != look)
+        { _pending?.Dispose(); _pending = WizardOutfitCache.Acquire(look); }
+        if (_pending?.Value.Ready == true)
+        {
+            _displayed?.Dispose(); _displayed = _pending; _pending = null;
+        }
+        // Mientras se genera, conservar un conjunto coherente de arte, pies, ojos y báculo.
+        return _displayed != null ? Display(_displayed.Value.Texture!, _displayed.Value.Spec!)
+            : Display(atlas.Texture, atlas.Spec);
+    }
+
+    private Texture2D Display(Texture2D texture, WizardSprites.AtlasSpec spec)
+    {
+        if (!ReferenceEquals(Spec, spec)) { ClearEyeMeshes(); Spec = spec; Revision++; }
+        return texture;
     }
 
     public void Dispose()
     {
         _texture?.Dispose(); _texture = null;
+        _pending?.Dispose(); _pending = null;
+        _displayed?.Dispose(); _displayed = null;
         ClearEyeMeshes(); _paintedSpec = null;
         _requested = _painted = default;
         _custom = false; Revision++;

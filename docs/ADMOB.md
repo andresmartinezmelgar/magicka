@@ -33,7 +33,7 @@ La configuración privada `users/{uid}/configuration/account` se lee en el servi
 
 El interruptor global `gameConfig/advertising.enabled` se cambia desde **Mi perfil** por un administrador. Desactivarlo permite a los demás jugadores la misma renovación diaria sin publicidad; reactivarlo siempre respeta las exenciones. Se conserva la configuración real de AdMob para volver a usarla al reactivar. Los clientes no escriben directamente este documento. Ver [CONFIGURACION-CUENTAS.md](CONFIGURACION-CUENTAS.md#interruptor-global-de-anuncios).
 
-Android integra Google Play Billing 8.3.0. El servidor comprueba el producto y la cuenta, confirma el pago y revalida los recibos. El editor configura el producto y su precio, los permisos del servidor y los probadores en Play Console. Ver [CONFIGURACION-CUENTAS.md](CONFIGURACION-CUENTAS.md).
+Android integra Google Play Billing 9.1.0. El servidor comprueba el producto y la cuenta, confirma el pago y revalida los recibos. El editor configura el producto y su precio, los permisos del servidor y los probadores en Play Console. Ver [CONFIGURACION-CUENTAS.md](CONFIGURACION-CUENTAS.md).
 
 ## Verificación
 

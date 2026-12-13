@@ -21,6 +21,30 @@ internal static partial class DefenseTests
             Check(solo.Latest!.Defense!.Paused, "El servidor no pausó la sala con un humano.");
             var paused = solo.Latest; await Task.Delay(400);
             Check(solo.Latest!.Tick == paused.Tick && !ReferenceEquals(solo.Latest, paused), "El servidor detuvo la conexión o avanzó la simulación pausada.");
+            async Task ApplySetup(SurvivalEquipmentSetup expected)
+            {
+                Check(solo.Send(new() { Type = "defense_equipment_setup", SurvivalEquipmentSetup = expected }),
+                    "No se pudo enviar la configuración de equipo.");
+                for (int i = 0; i < 60; i++)
+                {
+                    var progress = solo.Latest!.Defense!.Defenders.Single(p => p.PlayerId == solo.PlayerId);
+                    if (progress.EquipmentSetupInitialized && progress.EquipmentSetup.SameAs(expected))
+                    {
+                        Check(solo.Latest.Defense.Paused && solo.Latest.Tick == paused.Tick,
+                            "Aplicar la configuración reanudó el combate o el tiempo de la partida.");
+                        SnapshotValidation.Check(solo.Latest);
+                        return;
+                    }
+                    await Task.Delay(50);
+                }
+                throw new Exception("El servidor no confirmó la configuración enviada por ArenaConnection.");
+            }
+            await ApplySetup(new() { Enabled = true, Element = Element.Earth,
+                Priorities = [ItemAffixKind.AutomaticRock, ItemAffixKind.RockFragmentation] });
+            var changedSetup = new SurvivalEquipmentSetup { Enabled = true, Element = Element.Water,
+                Priorities = [ItemAffixKind.WaterShieldPool] };
+            await ApplySetup(changedSetup);
+            await ApplySetup(changedSetup with { Enabled = false });
             solo.Send(new() { Type = "defense_shop", Slot = 0 });
             for (int i = 0; i < 40 && solo.Latest!.Tick == paused.Tick; i++) await Task.Delay(50);
             Check(solo.Latest!.Tick > paused.Tick && !solo.Latest.Defense!.Paused, "El servidor no reanudó la sala.");

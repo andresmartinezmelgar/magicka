@@ -14,7 +14,7 @@ public partial class WizardVisual
     internal int MythicEyeCount { get; private set; }
     private void UpdateMythicEyes(WizardSnapshot player, int frame)
     {
-        MythicEyeCount = player.Alive && MythicEyes.Active(player.Equipment) ? _outfitTexture.EyeCount(_atlas, frame) : 0;
+        MythicEyeCount = player.Alive && MythicEyes.Active(player.Equipment) ? _outfitTexture.EyeCount(frame) : 0;
         if (MythicEyeCount == 0) { if (_mythicEyes != null) _mythicEyes.Visible = false; return; }
         if (_mythicEyes == null)
         {
