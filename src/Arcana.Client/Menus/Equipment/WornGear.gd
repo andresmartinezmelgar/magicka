@@ -3,6 +3,7 @@ extends RefCounted
 ## equipo y la prueba de sprites con Godot sin .NET. No se llama por fotograma.
 const Art = preload("res://Menus/Equipment/Relics.gd")
 const Clothes = preload("res://Menus/Equipment/WornClothing.gd")
+const Hands = preload("res://Menus/Equipment/WornHands.gd")
 const Weapons = preload("res://Menus/Equipment/RelicWeapons.gd")
 const INDEX := "res://Assets/Wizards/balanced-parts.json"
 const CLASS_FAMILY := [0,3,5,6,8]
@@ -20,6 +21,14 @@ const HAND := [
 # Los dibujos de perfil derecho y de espalda están reflejados en la textura.
 const BASE_GRIP := [Vector2i(24,121),Vector2i(27,133),Vector2i(43,120),
 	Vector2i(37,122),Vector2i(47,119)]
+const CAST_PALMS := [Vector2i(235,159),Vector2i(235,160),Vector2i(56,95),Vector2i(84,161)]
+# Extremos de los dedos que están impresos en las túnicas del atlas.
+const CAST_MASKS := [
+	[Rect2i(232,130,43,24),Rect2i(240,154,35,28)],
+	[Rect2i(232,130,43,24),Rect2i(240,154,35,28)],
+	[Rect2i(27,56,50,45),Rect2i(36,101,22,26)],
+	[Rect2i(60,139,30,30),Rect2i(60,169,25,13)]
+]
 const BACK_OF_HAND := [6,8,9,10,11,13,14,15]
 # Montajes en la ropa del atlas. Una sola puntera cuando el otro pie
 # queda tapado por la túnica. El segundo par de ceros se omite.
@@ -42,6 +51,8 @@ var _pieces := {}
 var _sources := {}
 var _models := {}
 var _gloves := {}
+var _cast_hands := {}
+var _cast_sleeves := {}
 var _heads := []
 var _faces := {}
 
@@ -176,8 +187,39 @@ func _paint(target: Image, part: Dictionary) -> void:
 	var source := _pixels(part.get("Texture",_spec.Texture))
 	for i in 16:
 		var r = part.Frames[i]
-		if r:
-			target.blend_rect(source,Rect2i(r.X,r.Y,r.Width,r.Height),Vector2i(r.AtX,r.AtY))
+		if not r:
+			continue
+		var crop := Rect2i(r.X,r.Y,r.Width,r.Height)
+		var pos := Vector2i(r.AtX,r.AtY)
+		# La capucha original contiene parte del índice y del pulgar.
+		# Sus recortes terminan ahora en el borde del ala.
+		if part.Slot == Art.Slot.HAT:
+			if i == 7:
+				crop.size.y = clampi(_cell(i).y+135-pos.y,0,crop.size.y)
+			elif i == 11:
+				var skip := clampi(_cell(i).x+78-pos.x,0,crop.size.x)
+				crop.position.x += skip
+				crop.size.x -= skip
+				pos.x += skip
+		if crop.has_area():
+			target.blend_rect(source,crop,pos)
+
+func _sleeves(target: Image, chest: Dictionary) -> void:
+	# La parte alta de estas mangas también faltaba bajo el ala. Completar
+	# la tela por detrás de la túnica y conservar su bordado por delante.
+	var family := int(chest.Family) if chest.get("Family") else 0
+	for i: int in [7,11]:
+		var key := Vector2i(i,family)
+		if not _cast_sleeves.has(key):
+			_cast_sleeves[key] = Hands.sleeve(i,family)
+		_stamp(target,i,Vector2i(204,151) if i==7 else Vector2i(91,127),_cast_sleeves[key])
+
+func _cast(target: Image) -> void:
+	for row in 4:
+		var i := 4*row+3
+		if not _cast_hands.has(i):
+			_cast_hands[i] = Hands.casting(i)
+		_stamp(target,i,CAST_PALMS[row],_cast_hands[i])
 
 func _face(target: Image, kind: int) -> void:
 	var source := _pixels(_spec.Texture)
@@ -257,11 +299,18 @@ func _pair(target: Image, slot: int, tiers: Vector4i, families: Vector4i, stages
 		if pair.z:
 			_stamp(target,i,Vector2i(pair.z,pair.w),right if first_left else left)
 
-func _glove(i: int, angle: int) -> Dictionary:
-	var back := i in BACK_OF_HAND
-	var key := Vector3i(HAND[i].z,angle,int(back))
+func _glove(i: int, angle: int, chest: Dictionary) -> Dictionary:
+	var view := Hands.View.PALM
+	if i in BACK_OF_HAND:
+		# En reposo, las mangas de Vida y Fuego caen hacia abajo de espaldas.
+		var low_sleeve: bool = i == 8 and chest.get("Family") in [Art.Family.LIFE,Art.Family.FIRE]
+		if i%4 == 2 or low_sleeve:
+			view = Hands.View.LOWERED
+		else:
+			view = Hands.View.BACK if i<12 else Hands.View.PROFILE
+	var key := Vector3i(HAND[i].z,angle,view)
 	if not _gloves.has(key):
-		_gloves[key] = Clothes.glove(angle,HAND[i].z,back)
+		_gloves[key] = Hands.glove(angle,HAND[i].z,view)
 	return _gloves[key]
 
 # La túnica incluye la palma y la manga. El mango se apoya sobre la palma
@@ -280,7 +329,7 @@ func _hold(target: Image, kind: int, tiers: Vector4i, families: Vector4i, stage:
 			var r = weapon.Frames[i]
 			var start := _cell(i)+pos-_base_grip(kind,i,r.Width)
 			target.blend_rect(source,Rect2i(r.X,r.Y,r.Width,r.Height),start)
-		_stamp(target,i,pos,_glove(i,angle))
+		_stamp(target,i,pos,_glove(i,angle,chest))
 
 # x botas, y cabeza, z torso, w arma. Calidad 0 significa ranura vacía.
 func compose(kind: int, tiers: Vector4i, families: Vector4i, stages: Vector4i) -> Image:
@@ -288,7 +337,12 @@ func compose(kind: int, tiers: Vector4i, families: Vector4i, stages: Vector4i) -
 	_paint(target,_part(0,kind,tiers,families))
 	if tiers.x:
 		_pair(target,0,tiers,families,stages)
-	_paint(target,_part(2,kind,tiers,families))
+	var chest := _part(2,kind,tiers,families)
+	_sleeves(target,chest)
+	_paint(target,chest)
+	for row in 4:
+		for rect: Rect2i in CAST_MASKS[row]:
+			target.fill_rect(Rect2i(_cell(4*row+3)+rect.position,rect.size),Color.TRANSPARENT)
 	if tiers.z:
 		_pair(target,2,tiers,families,stages)
 		var clasp := _model(2,tiers.z-1,families.z,stages.z,0)
@@ -302,6 +356,7 @@ func compose(kind: int, tiers: Vector4i, families: Vector4i, stages: Vector4i) -
 			_stamp(target,i,_heads[i],_model(1,tiers.y-1,families.y,stages.y,view))
 	else:
 		_paint(target,_part(1,kind,tiers,families))
-	# Solo de frente el brazo se adelanta al ala del sombrero.
+	# Los dedos extendidos y el puño frontal se adelantan al ala.
+	_cast(target)
 	_hold(target,kind,tiers,families,stages.w,range(4))
 	return target

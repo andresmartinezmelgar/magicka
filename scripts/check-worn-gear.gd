@@ -75,11 +75,40 @@ func _grip(kind: int, c: int, tier: int, f: int, stage: int) -> void:
 			var color := outfit.get_pixelv(center+d)
 			var delta := Vector3(raw.r-color.r,raw.g-color.g,raw.b-color.b)
 			check(raw.a>0.95 and color.a>0.95 and delta.length()<0.03,"Mango tapado · "+label)
-		var glove := w._glove(i,angle)
+		if tier and i not in w.BACK_OF_HAND:
+			var straight := w._glove(i,0,chest)
+			var joint := Vector2i(10 if side<0 else -11,-4)
+			var thumb: Color = straight.image.get_pixelv(joint-straight.offset)
+			check(thumb.a>0.95 and outfit.get_pixelv(center+joint)==thumb,"Gira la base del pulgar · "+label)
+		var glove := w._glove(i,angle,chest)
 		for p in [Vector2(0,-8),Vector2(-2,3)]:
 			var d := Vector2i(Vector2(-side*p.x,p.y).rotated(deg_to_rad(angle)).floor())
 			var finger: Color = glove.image.get_pixelv(d-glove.offset)
 			check(finger.a>0.95 and outfit.get_pixelv(center+d)==finger,"Dedos tapados · "+label)
+
+# Cinco yemas y muñeca en las cuatro poses de lanzamiento. Estas coordenadas
+# del sprite final son independientes del recorte de cada modelo.
+const FREE_HAND := [
+	[Vector2i(222,148),Vector2i(249,141),Vector2i(258,152),Vector2i(256,165),Vector2i(248,175),Vector2i(222,166)],
+	[Vector2i(222,150),Vector2i(248,141),Vector2i(258,151),Vector2i(257,164),Vector2i(248,175),Vector2i(222,166)],
+	[Vector2i(73,88),Vector2i(61,72),Vector2i(49,70),Vector2i(40,79),Vector2i(39,92),Vector2i(62,107)],
+	[Vector2i(94,154),Vector2i(76,146),Vector2i(67,153),Vector2i(68,163),Vector2i(73,171),Vector2i(93,165)]
+]
+
+func _casting(reference: Image) -> void:
+	for chest in 9:
+		for hat in range(-1,9):
+			var tiers := Vector4i(0,0 if hat<0 else (1 if hat==0 else 5),5 if chest else 0,0)
+			var outfit := w.compose(0,tiers,Vector4i(0,maxi(hat,0),chest,0),Vector4i.ONE*4)
+			for row in 4:
+				var origin := w._cell(row*4+3)
+				for p: Vector2i in FREE_HAND[row]:
+					var color := outfit.get_pixelv(origin+p)
+					check(color.a>0.95 and color==reference.get_pixelv(origin+p),
+						"Mano cortada · gorro %d, peto %d, vista %d, punto %s" % [hat,chest,row,p])
+			for p in [Vector2i(214,148),Vector2i(70,111),Vector2i(80,121)]:
+				var i := 7 if p.x>200 else 11
+				check(outfit.get_pixelv(w._cell(i)+p).a>0.95,"Hueco en la manga · %d/%d %s" % [hat,chest,p])
 
 func _initialize() -> void:
 	if not w.setup():
@@ -87,6 +116,7 @@ func _initialize() -> void:
 		quit(1)
 		return
 	var reference := w.compose(0,Vector4i.ZERO,Vector4i.ZERO,Vector4i.ZERO)
+	_casting(reference)
 	var plain := reference.get_region(Rect2i(0,0,313,313)).get_data()
 	var forms := {}
 	for t in 5:
