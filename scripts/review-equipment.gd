@@ -15,6 +15,12 @@ var fail := false
 var mode := 0
 var count := 0
 var stamps := {}
+var grays := {}
+var profiles := {}
+var checked_profiles := 0
+const SHEETS := ["Familias","Calidades","Mejoras","Anillos","Evolucion","Siluetas","Maximo","Monturas"]
+const TITLES := ["Familias elementales","Calidades del equipo","Niveles de mejora","Anillos mágicos",
+	"Evolución de cada pieza","Siluetas sin color","Equipo en nivel máximo","Monturas del anillo mágico"]
 
 func _initialize() -> void:
 	_run.call_deferred()
@@ -31,7 +37,7 @@ func _run() -> void:
 	if not path.is_empty():
 		DirAccess.make_dir_recursive_absolute(path)
 	_verify()
-	for view in 5:
+	for view in SHEETS.size():
 		mode = view
 		page = Control.new()
 		root.add_child(page)
@@ -49,6 +55,10 @@ func _run() -> void:
 					for i in 5:
 						var level: int = [0,3,6,9,10][i]
 						_add(Vector4i(s,3,4,level),Vector2(261+i*203,160+s*82),Vector2(78,78),"hud")
+			6:
+				for s in 6:
+					for f in range(1,9):
+						_add(Vector4i(s,4,f,10),Vector2(202+(f-1)*129,157+s*82),Vector2(78,78),"hud")
 		for i in 3:
 			await process_frame
 		if DisplayServer.get_name() != "headless":
@@ -64,11 +74,12 @@ func _run() -> void:
 				_test(medallions.size()==11,"Hay niveles con el mismo medallón")
 				print("MEDALLIONS ",medallions.size())
 			if not path.is_empty():
-				var file := path.path_join(["Familias.png","Calidades.png","Mejoras.png","Anillos.png","Evolucion.png"][view])
+				var file := path.path_join(SHEETS[view]+".png")
 				_test(png.save_png(file)==OK,file)
 		page.queue_free()
 		await process_frame
-	print("ART_FAILED" if fail else "ART_OK"," styles=",count," distinct=",stamps.size()," levels=11 drops=30")
+	print("ART_FAILED" if fail else "ART_OK"," styles=",count," distinct=",stamps.size(),
+		" levels=11 drops=30 profiles=",checked_profiles)
 	quit(1 if fail else 0)
 
 func _verify() -> void:
@@ -77,10 +88,14 @@ func _verify() -> void:
 	root.add_child(plate)
 	_test(plate.mouse_filter==Control.MOUSE_FILTER_IGNORE,"La ilustración captura el toque")
 	for slot in 6:
-		for n in 11:
-			var trim := Icons.ornament(slot,n)
-			_test((not trim and n<3) or (n>=3 and trim and trim.get_image().get_used_rect().has_area()),"Adorno %s +%s" % [slot,n])
+		for family in 9:
+			for n in 11:
+				var trim := Icons.ornament(slot,n,family)
+				_test((not trim and n<3) or (n>=3 and trim and trim.get_image().get_used_rect().has_area()),
+					"Adorno %s familia %s +%s" % [slot,family,n])
+		var ring_tiers := {}
 		for tier in 5:
+			var silhouettes := {}
 			var drop: Sprite3D = Drop.instantiate()
 			drop.call("present",slot,tier)
 			_test(drop.texture != null and drop.billboard == BaseMaterial3D.BILLBOARD_ENABLED and drop.cast_shadow == 0,"Botín sin configurar")
@@ -98,6 +113,12 @@ func _verify() -> void:
 				var hash_key := image.get_data().hex_encode().sha256_text()
 				_test(not stamps.has(hash_key),"Estilos idénticos %s y %s" % [k,stamps.get(hash_key)])
 				stamps[hash_key] = k
+				if family>0 and (tier>=Icons.Tier.DIAMOND or slot==Icons.Slot.RING):
+					var footprint := _check_profile(image,k,silhouettes)
+					if slot==Icons.Slot.RING:
+						var ring_id := str(family)+footprint
+						_test(not ring_tiers.has(ring_id),"Mismo aro para dos calidades %s" % k)
+						ring_tiers[ring_id] = true
 				count += 1
 				k.w = 10
 				_test(Icons.icon(k)==tex,"La mejora creó otra textura")
@@ -112,6 +133,29 @@ func _verify() -> void:
 	plate.call("present",Vector4i(2,1,0,1),"slot")
 	_test(plate.visible and plate.accessibility_name.contains("Mixto"),"Ranura reutilizada")
 	plate.free()
+
+func _check_profile(image: Image, k: Vector4i, silhouettes: Dictionary) -> String:
+	# Usar solo la cobertura a 28 px, sin contar matiz, luminosidad ni texto.
+	image.clear_mipmaps()
+	var id := Vector2i(k.x,k.z)
+	if k.y==Icons.Tier.MYTHIC:
+		var gray := image.duplicate() as Image
+		gray.convert(Image.FORMAT_LA8)
+		gray.generate_mipmaps()
+		grays[id] = ImageTexture.create_from_image(gray)
+	image.resize(28,28,Image.INTERPOLATE_LANCZOS)
+	var mask := Image.create_empty(28,28,false,Image.FORMAT_RGBA8)
+	for y in 28:
+		for x in 28:
+			if image.get_pixel(x,y).a>=0.5:
+				mask.set_pixel(x,y,Color.WHITE)
+	var footprint := mask.get_data().hex_encode().sha256_text()
+	_test(not silhouettes.has(footprint),"Contorno repetido %s con %s" % [k,silhouettes.get(footprint)])
+	silhouettes[footprint] = k
+	checked_profiles += 1
+	if k.y==Icons.Tier.MYTHIC:
+		profiles[id] = ImageTexture.create_from_image(mask)
+	return footprint
 
 func _add(k: Vector4i, pos: Vector2, dimensions: Vector2, form := "heading") -> void:
 	var card: TextureRect = Plate.instantiate()
@@ -132,8 +176,8 @@ func _back() -> void:
 	page.draw_rect(Rect2(0,0,1280,720),INK)
 	page.draw_line(Vector2(50,108),Vector2(1230,108),Color("66536a"),1.0)
 	_label("A R C A N A   A R E N A     /     E Q U I P A M I E N T O",50,33,13,GOLD)
-	_label(["Familias elementales","Calidades del equipo","Niveles de mejora","Anillos mágicos","Evolución de cada pieza"][mode],48,87,46,CREAM,-1,true)
-	_label("%02d   /   05" % (mode+1),1133,78,18,MUTED)
+	_label(TITLES[mode],48,87,46,CREAM,-1,true)
+	_label("%02d   /   %02d" % [mode+1,SHEETS.size()],1133,78,18,MUTED)
 	if mode==0:
 		for f in 9:
 			var x := 258+f*114
@@ -167,5 +211,33 @@ func _back() -> void:
 		_label("Anillo mágico de Fuego",856,570,23,CREAM)
 		_label("Misma pieza, once grados de mejora.",856,601,17,MUTED)
 		_label("Cada segmento representa una mejora. El nivel máximo añade el destello dorado.",51,692,16,MUTED)
-	else:
+	elif mode==3:
 		_label("La misma ranura, calidad y mejora. Solo cambia la familia.",51,691,16,MUTED)
+	elif mode==7:
+		for f in range(1,9):
+			var x := 241+(f-1)*129
+			_label(Icons.NAMES[f],x-63,142,16,Color(Icons.COLORS[f]),126)
+			for tier in 5:
+				var y := 205+tier*98
+				if f==1:
+					_label(Icons.RANKS[tier],51,y+6,17,Color(Icons.METAL[tier]))
+				page.draw_rect(Rect2(x-62,y-46,124,92),INK.lerp(Color(Icons.METAL[tier]),0.065))
+				_icon(Vector4i(Icons.Slot.RING,tier,f,0),x,y,88)
+		_label("Ocho familias en las cinco calidades, todas a +0. El anillo de oro ocupa otra ranura.",50,694,16,MUTED)
+	else:
+		for f in range(1,9):
+			var x := 241+(f-1)*129
+			_label(Icons.NAMES[f],x-63,141,16,CREAM if mode==5 else Color(Icons.COLORS[f]),126)
+			for s in 6:
+				var y := 196+s*82
+				if f==1:
+					_label(Icons.SLOTS[s],51,y+6,17,CREAM)
+				page.draw_rect(Rect2(x-62,y-39,124,78),Color("1c1e31") if s%2==0 else Color("17182b"))
+				if mode==5:
+					var id := Vector2i(s,f)
+					page.draw_texture_rect(grays[id],Rect2(x-59,y-38,76,76),false)
+					page.draw_texture_rect(profiles[id],Rect2(x+25,y-14,28,28),false)
+		var note := "Mítico +0. A la derecha de cada pieza se ve su silueta a 28 píxeles, sin detalles interiores."
+		if mode==6:
+			note = "Mítico +10. La misma calidad y el mismo nivel de mejora en las ocho familias."
+		_label(note,50,694,16,MUTED)

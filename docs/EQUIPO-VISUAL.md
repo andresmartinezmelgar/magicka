@@ -2,6 +2,16 @@
 
 Una pieza conserva su emblema al pasar del inventario al equipo del mago. La forma distingue la familia, el metal indica la calidad y las muescas del medallón cuentan las mejoras.
 
+![Seis comparaciones con los modelos de la revisión 21be7d7](images/equipo/AntesAhora.png)
+
+## Modelos por familia
+
+Cada familia elemental tiene un perfil propio en las seis ranuras. Las botas de Frío llevan patín, las de Arcano tienen una puntera enrollada y las de Tierra una suela dentada. Los petos van desde el manto abierto de Arcano hasta la coraza cerrada de Escudo. La vara de Vida es una rama curva y la de Rayo sigue una línea quebrada.
+
+El anillo de oro conserva la moneda en el centro. El anillo mágico lleva ahí la piedra elemental. El aro cambia de forma según la familia y la montura evoluciona con la calidad. Los adornos de mejora siguen los bordes de cada modelo.
+
+[Siluetas a 28 píxeles](images/equipo/Siluetas.png) · [Las ocho familias a +10](images/equipo/Maximo.png) · [Las 40 monturas elementales](images/equipo/Monturas.png)
+
 ![Las seis ranuras y las nueve familias](images/equipo/Familias.png)
 
 ## Cómo leer una ficha
@@ -16,20 +26,24 @@ Una pieza conserva su emblema al pasar del inventario al equipo del mago. La for
 
 [Cinco calidades](images/equipo/Calidades.png) · [Once niveles del mismo anillo](images/equipo/Mejoras.png) · [Nueve familias de anillo mágico](images/equipo/Anillos.png)
 
-## Previsualización en el cliente
+## Referencia anterior del cliente
 
-Estas capturas proceden de escenas de prueba locales de Godot 4.5.2 .NET. Un adaptador temporal colocó los nuevos componentes sobre el cliente ya compilado con los datos de las pruebas. No se recompiló el código C# de esta revisión ni se ejecutó en Android.
+Las siguientes capturas muestran la distribución del inventario, la tienda y Supervivencia en la revisión anterior (`21be7d7`). Se tomaron con un adaptador en el cliente de prueba. Los sprites actuales se ven en la galería de arriba.
 
 [Inventario](images/equipo/Inventario.png) · [Tienda](images/equipo/Tienda.png) · [Mejora en Supervivencia](images/equipo/Supervivencia.png)
 
 ## Verificación de las ilustraciones
 
-El [visor de pruebas](../scripts/review-equipment.gd) instancia las escenas de [equipo](../src/Arcana.Client/Menus/Equipment) y genera las cinco láminas de la galería. En una copia con los recursos de Godot ya importados, desde la raíz del proyecto se puede ejecutar así.
+El [visor de pruebas](../scripts/review-equipment.gd) instancia las escenas de [equipo](../src/Arcana.Client/Menus/Equipment) y genera las ocho láminas de la galería. En una copia con los recursos de Godot ya importados, desde la raíz del proyecto se puede ejecutar así.
 
 ```sh
 CAPTURE_DIR="$PWD/capturas-equipo" godot --path src/Arcana.Client --script "$PWD/scripts/review-equipment.gd"
 ```
 
 El visor compara 270 texturas base de seis ranuras, cinco calidades y nueve familias. La matriz incluye combinaciones de diseño que el catálogo actual no sortea. También verifica 30 imágenes de botín, la reutilización de texturas y el vaciado de la ranura. Con pantalla, compara el recorte de cada medallón entre +0 y +10 sin incluir el texto ni la barra.
+
+El visor también reduce los sprites a 28 × 28 píxeles y descarta el color y los detalles interiores. Compara los contornos de las ocho familias en Diamante y Mítico y comprueba el anillo mágico en las tres calidades restantes. En total revisa 120 contornos agrupados por ranura y calidad.
+
+La comparativa «Antes y ahora» se renderizó aparte en Godot 4.5.2. En cada pareja se llamó al dibujante de la revisión anterior y al actual con los mismos valores de ranura, familia, calidad y nivel.
 
 Las pruebas de inventario, tienda y Supervivencia de C# comprueban que las fichas reciben la ranura, calidad, familia y nivel correspondientes. Su ejecución requiere una compilación del cliente con estos cambios.
