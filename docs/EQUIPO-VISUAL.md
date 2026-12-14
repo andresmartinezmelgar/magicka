@@ -25,6 +25,12 @@ Las armas mixtas de Plata, Oro y Platino son una espada, una maza y una vara de 
 
 La calidad de cada pieza ya formaba parte de la apariencia de red. El campo opcional `WornDetails` añade el nivel y la familia de las piezas no míticas, y el nivel de las míticas, cuya familia sigue en `MythicOutfit`. Los niveles temporales de Supervivencia prevalecen durante la ronda. Si el servidor omite estos datos, la pieza conserva su calidad, utiliza el modelo mixto cuando falta la familia y se representa sin adornos de mejora. La apariencia no contiene identificadores del inventario.
 
+### Agarre del mago
+
+El compositor coloca el mango sobre la palma y después dibuja los dedos. Al cambiar de manga, el guante y el mango se desplazan juntos. De frente, el objeto pasa por delante del ala del sombrero. Si la ranura de arma está vacía, el objeto de clase usa el mismo punto de agarre. Los cuatro especialistas sin ninguna pieza visible conservan sus ilustraciones originales, que ya incluyen la mano cerrada sobre el báculo.
+
+![Comparación con r724 en reposo, al lanzar y de espaldas](images/equipo/Agarre.png)
+
 ## Pruebas sobre el mago
 
 [WornGear](../src/Arcana.Client/Menus/Equipment/WornGear.gd) es el compositor que invoca el cliente al cambiar de apariencia. Las capturas son pruebas en Godot 4.5.2 del compositor y sus poses. La partida completa, la conexión entre clientes y la APK requieren una comprobación independiente con el cliente C# compilado.
@@ -37,6 +43,8 @@ CAPTURE_DIR="$PWD/capturas-mago" godot --path src/Arcana.Client --script "$PWD/s
 ```
 
 La prueba recorre 19 combinaciones de arma y calidad, nueve mangas, 16 poses y cinco etapas de mejora. Revisa los bordes de celda, la mano y el origen de lanzamiento. También compara los contornos de las piezas equipadas a 96 píxeles, la visibilidad de Plata, las etapas de Fuego, las cinco clases y la restauración del mago base. Los cambios de silueta y adornos se concentran en +3, +6, +9 y +10. El nivel exacto se conserva en las fichas.
+
+La prueba de agarre inspecciona el sprite final en 3.456 poses con y sin arma equipada. Comprueba que se distingue el mango por encima y por debajo del puño y en la abertura entre los dedos. También verifica que el guante tapa el mango en los puntos de contacto.
 
 La [prueba de proyección](SPRITES-MAGOS.md) acepta `GEAR_TURNTABLE=1` para guardar las 24 vistas y cuatro poses por familia. Al pasar la carpeta de esas hojas en `GEAR_ATLASES` a la galería se obtienen 144 fotogramas de prueba a 12 fps.
 

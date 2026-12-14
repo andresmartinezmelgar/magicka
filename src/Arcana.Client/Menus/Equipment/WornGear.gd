@@ -12,10 +12,15 @@ const CACHE_LIMIT := 128
 # desplazamiento de cada manga. El ángulo depende del tamaño del modelo.
 const HAND := [
 	Vector3i(98,189,-1),Vector3i(98,184,-1),Vector3i(99,197,-1),Vector3i(93,178,-1),
-	Vector3i(88,166,-1),Vector3i(89,166,-1),Vector3i(106,196,-1),Vector3i(92,144,-1),
-	Vector3i(230,164,1),Vector3i(227,162,1),Vector3i(220,178,1),Vector3i(233,155,1),
-	Vector3i(222,161,1),Vector3i(221,162,1),Vector3i(204,195,1),Vector3i(222,142,1)
+	Vector3i(88,166,-1),Vector3i(89,166,-1),Vector3i(102,196,-1),Vector3i(92,144,-1),
+	Vector3i(236,164,1),Vector3i(233,161,1),Vector3i(221,190,1),Vector3i(238,157,1),
+	Vector3i(222,161,1),Vector3i(221,162,1),Vector3i(208,195,1),Vector3i(222,142,1)
 ]
+# Punto del mango en los cinco recortes de clase, medido desde la izquierda.
+# Los dibujos de perfil derecho y de espalda están reflejados en la textura.
+const BASE_GRIP := [Vector2i(24,121),Vector2i(27,133),Vector2i(43,120),
+	Vector2i(37,122),Vector2i(47,119)]
+const BACK_OF_HAND := [6,8,9,10,11,13,14,15]
 # Montajes en la ropa del atlas. Una sola puntera cuando el otro pie
 # queda tapado por la túnica. El segundo par de ceros se omite.
 const TOES := [
@@ -36,6 +41,7 @@ var _spec: Dictionary
 var _pieces := {}
 var _sources := {}
 var _models := {}
+var _gloves := {}
 var _heads := []
 var _faces := {}
 
@@ -47,7 +53,7 @@ func setup() -> bool:
 	for p in _spec.Pieces:
 		if not _valid(p.Frames) or p.get("GripOffsets",HAND).size()!=16:
 			return false
-		if p.Slot == 3 and p.get("CastOrigins",[]).size()!=4:
+		if p.Slot == 3 and (p.get("CastOrigins",[]).size()!=4 or p.Frames.has(null)):
 			return false
 		_pieces[Vector2i(int(p.Slot),int(p.Family) if p.get("Family") else 0)] = p
 	for s in 4:
@@ -116,6 +122,15 @@ func _offset(chest: Dictionary, i: int) -> Vector2i:
 func _cell(i: int) -> Vector2i:
 	return Vector2i(Vector2(i%4,int(i/4))*Vector2(_spec.Width,_spec.Height)/4.0+Vector2(0.5,0.5))
 
+func _hand(chest: Dictionary, i: int) -> Vector2i:
+	return Vector2i(HAND[i].x,HAND[i].y)+_offset(chest,i)
+
+func _base_grip(kind: int, i: int, width: int) -> Vector2i:
+	var grip: Vector2i = BASE_GRIP[kind]
+	if HAND[i].z>0:
+		grip.x = width-grip.x
+	return grip
+
 func _angle(i: int, id: int) -> int:
 	# El giro de lanzamiento no debe cortar los remates en la celda contigua.
 	var cast := i%4 == 3
@@ -131,7 +146,7 @@ func _angle(i: int, id: int) -> int:
 		degrees = 23 if cast else 20
 	# De espaldas, la mano derecha está más cerca del borde del atlas.
 	if side>0 and i in [8,9,11,15]:
-		degrees -= 7
+		degrees -= 10 if i == 11 else 7
 	return side*degrees
 
 func tips(kind: int, tiers: Vector4i, families: Vector4i) -> PackedVector2Array:
@@ -139,29 +154,30 @@ func tips(kind: int, tiers: Vector4i, families: Vector4i) -> PackedVector2Array:
 	var weapon := _part(3,kind,tiers,families)
 	var result := PackedVector2Array()
 	for i in 16:
-		var offset := _offset(chest,i)
-		var point: Vector2
+		var hand := _hand(chest,i)
 		if tiers.w:
 			var id := Weapons.form(tiers.w-1,families.w)
 			var data: Array = Weapons.MODELS[id]
 			var a := _angle(i,id)
 			var local := Vector2(data[0]*signi(a),data[1])*float(data[2])
-			point = Vector2(HAND[i].x,HAND[i].y)+local.rotated(deg_to_rad(a))
-		elif i%4 == 3 or not weapon.Frames[i]:
-			var cast = weapon.CastOrigins[int(i/4)]
-			point = Vector2(cast.AnchorX,cast.AnchorY)
+			result.append(Vector2(hand)+local.rotated(deg_to_rad(a)))
 		else:
 			var r = weapon.Frames[i]
-			point = Vector2(r.AtX+r.Width*0.5,r.AtY+minf(20,r.Height*0.1))-Vector2(i%4,int(i/4))*Vector2(_spec.Width,_spec.Height)/4.0
-		result.append(point+Vector2(offset))
+			var top := hand-_base_grip(kind,i,r.Width)
+			if i%4 == 3:
+				var cast = weapon.CastOrigins[int(i/4)]
+				var shift := _cell(i)+top-Vector2i(r.AtX,r.AtY)
+				result.append(Vector2(cast.AnchorX,cast.AnchorY)+Vector2(shift))
+			else:
+				result.append(Vector2(top)+Vector2(r.Width*0.5,minf(20,r.Height*0.1)))
 	return result
 
-func _paint(target: Image, part: Dictionary, chest := {}) -> void:
+func _paint(target: Image, part: Dictionary) -> void:
 	var source := _pixels(part.get("Texture",_spec.Texture))
 	for i in 16:
 		var r = part.Frames[i]
 		if r:
-			target.blend_rect(source,Rect2i(r.X,r.Y,r.Width,r.Height),Vector2i(r.AtX,r.AtY)+_offset(chest,i))
+			target.blend_rect(source,Rect2i(r.X,r.Y,r.Width,r.Height),Vector2i(r.AtX,r.AtY))
 
 func _face(target: Image, kind: int) -> void:
 	var source := _pixels(_spec.Texture)
@@ -241,26 +257,44 @@ func _pair(target: Image, slot: int, tiers: Vector4i, families: Vector4i, stages
 		if pair.z:
 			_stamp(target,i,Vector2i(pair.z,pair.w),right if first_left else left)
 
+func _glove(i: int, angle: int) -> Dictionary:
+	var back := i in BACK_OF_HAND
+	var key := Vector3i(HAND[i].z,angle,int(back))
+	if not _gloves.has(key):
+		_gloves[key] = Clothes.glove(angle,HAND[i].z,back)
+	return _gloves[key]
+
+# La túnica incluye la palma y la manga. El mango se apoya sobre la palma
+# y los dedos vuelven a cruzar por delante, incluso con la ranura vacía.
+func _hold(target: Image, kind: int, tiers: Vector4i, families: Vector4i, stage: int, poses: Array) -> void:
+	var chest := _part(2,kind,tiers,families)
+	var weapon := _part(3,kind,tiers,families)
+	var source := _pixels(weapon.get("Texture",_spec.Texture)) if not tiers.w else null
+	for i: int in poses:
+		var pos := _hand(chest,i)
+		var angle := 0
+		if tiers.w:
+			angle = _angle(i,Weapons.form(tiers.w-1,families.w))
+			_stamp(target,i,pos,_model(3,tiers.w-1,families.w,stage,angle))
+		else:
+			var r = weapon.Frames[i]
+			var start := _cell(i)+pos-_base_grip(kind,i,r.Width)
+			target.blend_rect(source,Rect2i(r.X,r.Y,r.Width,r.Height),start)
+		_stamp(target,i,pos,_glove(i,angle))
+
 # x botas, y cabeza, z torso, w arma. Calidad 0 significa ranura vacía.
 func compose(kind: int, tiers: Vector4i, families: Vector4i, stages: Vector4i) -> Image:
 	var target := Image.create_empty(int(_spec.Width),int(_spec.Height),false,Image.FORMAT_RGBA8)
-	var chest := _part(2,kind,tiers,families)
-	if tiers.w:
-		var id := Weapons.form(tiers.w-1,families.w)
-		for i in 16:
-			var pos := Vector2i(HAND[i].x,HAND[i].y)+_offset(chest,i)
-			_stamp(target,i,pos,_model(3,tiers.w-1,families.w,stages.w,_angle(i,id)))
-	else:
-		_paint(target,_part(3,kind,tiers,families),chest)
 	_paint(target,_part(0,kind,tiers,families))
 	if tiers.x:
 		_pair(target,0,tiers,families,stages)
-	_paint(target,chest)
+	_paint(target,_part(2,kind,tiers,families))
 	if tiers.z:
 		_pair(target,2,tiers,families,stages)
 		var clasp := _model(2,tiers.z-1,families.z,stages.z,0)
 		for j in 8:
 			_stamp(target,j if j<4 else j+4,CLASPS[j],clasp)
+	_hold(target,kind,tiers,families,stages.w,range(4,16))
 	_face(target,kind)
 	if tiers.y:
 		for i in 16:
@@ -268,4 +302,6 @@ func compose(kind: int, tiers: Vector4i, families: Vector4i, stages: Vector4i) -
 			_stamp(target,i,_heads[i],_model(1,tiers.y-1,families.y,stages.y,view))
 	else:
 		_paint(target,_part(1,kind,tiers,families))
+	# Solo de frente el brazo se adelanta al ala del sombrero.
+	_hold(target,kind,tiers,families,stages.w,range(4))
 	return target

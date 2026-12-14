@@ -2,6 +2,37 @@ extends "res://Menus/Equipment/RelicDrawing.gd"
 ## Vistas del tocado, el peto y las botas sobre el cuerpo articulado.
 ## El origen del tocado coincide con la frente. El ojo queda 8 px más abajo.
 
+# Guante de cuero sobre el mango. La abertura entre el pulgar y los dedos
+# deja ver el material de la pieza que lleva el mago.
+static func glove(angle: int, side: int, back: bool) -> Dictionary:
+	var ink := "#170d0a"
+	var hide := "url(#leather)"
+	var art := ""
+	if back:
+		# Dorso orientado a la cámara, nudillos en el borde exterior.
+		art = _p("M-13-5Q-17-12-10-14L-3-11 5-15Q13-16 16-9L15 10Q7 16 1 14L-3 10Q-12 14-13 6Q-18 2-13-5Z",hide,ink,2)
+		art += _p("M-13-5Q-7-7 0-5Q-7-4-10-2L-12 2Q-8 1-3 3Q-12 4-11 8L-14 5Q-17 1-13-5Z","#442514","none")
+		art += _line("M-13-5L-9-6M-14 4L-10 3M5-5Q3 1 7 6","#351e13",1.35)
+		art += _line("M-10-10L-7-9M-11-1L-9-1M1-9Q6-13 10-10","#d49b60",1.75)
+	else:
+		# Dedos curvados desde el exterior, pulgar en oposición desde la manga.
+		art = _p("M-14 4Q-5 5 0 7Q5 16-6 15Q-14 15-14 4Z",hide,ink,1.9)
+		art += _p("M-15-5Q-9-3 0-2Q4 6-2 8Q-17 10-15-5Z",hide,ink,1.8)
+		art += _p("M-15-4Q-17-12-11-14L-2-12Q4-11 2-5Q1 1-7 0Q-13 0-15-4Z",hide,ink,1.9)
+		art += _p("M15 5Q17-6 12-11Q6-19-2-13L-5-10Q-6-6-2-4Q1-2 5-6Q5 1 9 5Q13 9 15 5Z",hide,ink,2)
+		art += _line("M-12-10Q-10-12-6-10M-12 1L-9 2M0-10Q3-14 7-12","#d09c64",1.55)
+	var svg := '<svg width="48" height="48" xmlns="http://www.w3.org/2000/svg" stroke-linecap="round" stroke-linejoin="round">'
+	svg += '<defs><radialGradient id="leather" cx="38%" cy="28%" r="76%"><stop stop-color="#ab7546"/><stop offset=".55" stop-color="#744527"/><stop offset="1" stop-color="#392012"/></radialGradient></defs>'
+	svg += _at(art,24,24,1.0,-absi(angle))+"</svg>"
+	var img := Image.new()
+	if img.load_svg_from_string(svg,2.0)!=OK:
+		push_error("No se pudo dibujar la mano del mago")
+		return {}
+	img.shrink_x2()
+	if side>0:
+		img.flip_x()
+	return {"image":img,"offset":Vector2i(-24,-24)}
+
 static func _pair(art: String) -> String:
 	return _mirror(art,0)
 
