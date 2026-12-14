@@ -1,6 +1,6 @@
 extends SceneTree
 ## Captura CPU del remuestreo, sin compilar ni ejecutar el cliente C#.
-## godot --headless --path <proyecto vacío> --script <este fichero> -- <repo> <salida>
+## godot --headless --path <proyecto con los recursos del cliente> --script <este fichero> -- <repo> <salida>
 
 const SIDE := 160
 const PAD := 24.0
@@ -8,7 +8,8 @@ const ROWS := [0, 3, 2, 1]
 var project: String
 var destination: String
 var art: Dictionary = {}
-var parts: Dictionary
+const Wardrobe = preload("res://Menus/Equipment/WornGear.gd")
+var wardrobe := Wardrobe.new()
 
 func load_art(path: String) -> Image:
 	path = path.replace("res://", project + "/src/Arcana.Client/")
@@ -19,53 +20,23 @@ func load_art(path: String) -> Image:
 		art[path] = image
 	return art[path]
 
-func choose(slot: int, family) -> Dictionary:
-	for piece in parts.Pieces:
-		if int(piece.Slot) == slot and piece.get("Family") == family:
-			return piece
-	assert(false, "Falta la pieza")
-	return {}
-
-func paint(image: Image, regions: Array, texture: String, grips: Array = []) -> void:
-	var source := load_art(texture)
-	for index in regions.size():
-		var region = regions[index]
-		if region == null:
-			continue
-		var offset := Vector2i.ZERO
-		if not grips.is_empty():
-			offset = Vector2i(grips[index].X, grips[index].Y)
-		image.blend_rect(source, Rect2i(region.X, region.Y, region.Width, region.Height),
-			Vector2i(region.AtX, region.AtY) + offset)
-
 func assemble(spec: Dictionary, outfit: Array = [null, null, null, null]) -> Dictionary:
 	if int(spec.Type) != 0:
 		return {"image": load_art(spec.Texture), "origins": spec.CastOrigins, "staff": []}
-	var image := Image.create(int(spec.Width), int(spec.Height), false, Image.FORMAT_RGBA8)
-	image.fill(Color.TRANSPARENT)
-	var chest := choose(2, outfit[2])
-	var weapon := choose(3, outfit[3])
-	var grips: Array = chest.get("GripOffsets", [])
-	paint(image, weapon.Frames, weapon.get("Texture", parts.Texture), grips)
-	paint(image, choose(0, outfit[0]).Frames, choose(0, outfit[0]).get("Texture", parts.Texture))
-	paint(image, chest.Frames, chest.get("Texture", parts.Texture))
-	paint(image, parts.Body, parts.Texture)
-	paint(image, choose(1, outfit[1]).Frames, choose(1, outfit[1]).get("Texture", parts.Texture))
-	var origins: Array = weapon.CastOrigins.duplicate(true)
-	for row in 4:
-		if not grips.is_empty():
-			origins[row].AnchorX += grips[row * 4 + 3].X
-			origins[row].AnchorY += grips[row * 4 + 3].Y
-	var anchors: Array = []
-	for frame in 16:
-		var region = weapon.Frames[frame]
-		if frame % 4 == 3 or region == null:
-			anchors.append(origins[int(frame / 4)])
-		else:
-			var grip := Vector2.ZERO if grips.is_empty() else Vector2(grips[frame].X, grips[frame].Y)
-			anchors.append({"AnchorX": region.AtX - (frame % 4) * (spec.Width / 4.0) + region.Width * .5 + grip.x,
-				"AnchorY": region.AtY - int(frame / 4) * (spec.Height / 4.0) + minf(20, region.Height * .1) + grip.y})
-	return {"image": image, "origins": origins, "staff": anchors}
+	var families := Vector4i.ZERO
+	var tiers := Vector4i.ZERO
+	for slot in 4:
+		if outfit[slot] != null:
+			tiers[slot] = 5
+			families[slot] = outfit[slot]
+	var pixels := wardrobe.compose(0,tiers,families,Vector4i.ZERO)
+	var anchors := []
+	var origins := []
+	for p in wardrobe.tips(0,tiers,families):
+		anchors.append({"AnchorX":p.x, "AnchorY":p.y})
+		if anchors.size()%4 == 0:
+			origins.append(anchors.back())
+	return {"image":pixels, "origins":origins, "staff":anchors}
 
 func smooth(value: float) -> float:
 	value = clampf(value, 0, 1)
@@ -154,7 +125,10 @@ func _initialize() -> void:
 	destination = args[1]
 	DirAccess.make_dir_recursive_absolute(destination)
 	var specs: Array = JSON.parse_string(FileAccess.get_file_as_string(project + "/src/Arcana.Client/Assets/Wizards/atlases.json"))
-	parts = JSON.parse_string(FileAccess.get_file_as_string(project + "/src/Arcana.Client/Assets/Wizards/balanced-parts.json"))
+	if not wardrobe.setup():
+		push_error("No se pudo leer el atlas de piezas")
+		quit(1)
+		return
 	var roster: Array = []
 	var overview := Image.create(SIDE * specs.size(), SIDE * 4, false, Image.FORMAT_RGBA8)
 	overview.fill(Color("1c2c43"))
@@ -174,6 +148,15 @@ func _initialize() -> void:
 	gear.fill(Color("1c2c43"))
 	for family in range(1, 9):
 		var source := assemble(specs[0], [family, family, family, family])
+		if OS.get_environment("GEAR_TURNTABLE") == "1":
+			var atlas := Image.create_empty(SIDE*8,SIDE*12,false,Image.FORMAT_RGBA8)
+			for angle in 24:
+				for n in 4:
+					var sprite := render_cell(specs[0],source,angle,n)
+					var frame := angle*4+n
+					assert(sprite.get_used_rect().size.y>72)
+					atlas.blit_rect(sprite,Rect2i(0,0,SIDE,SIDE),Vector2i(frame%8,int(frame/8))*SIDE)
+			save_sheet(atlas,"gear-%d.png" % family,roster)
 		for pose in 4:
 			place_grounded(gear, specs[0], source, pose * 6 + 2, pose, Vector2i(family - 1, pose) * SIDE)
 	save_sheet(gear, "wizard-equipment-consistency.png", roster)
@@ -187,6 +170,7 @@ func _initialize() -> void:
 	save_sheet(mixed, "wizard-mixed-equipment-consistency.png", roster)
 	var report := {"generator": "Godot CPU; no cliente C#", "angles": 24, "poses": 4, "types": specs.size(),
 		"families": 8, "mixed_outfits": outfits, "files": roster,
+		"wardrobe_source": FileAccess.get_sha256("res://Menus/Equipment/WornGear.gd"),
 		"projection_source": FileAccess.get_sha256(project + "/src/Arcana.Client/Scripts/WizardDirectionalAtlas.cs"),
 		"metadata_source": FileAccess.get_sha256(project + "/src/Arcana.Client/Assets/Wizards/atlases.json")}
 	FileAccess.open(destination + "/manifest.json", FileAccess.WRITE).store_string(JSON.stringify(report, "  "))

@@ -31,7 +31,7 @@ func present(key: Vector4i, form: String) -> void:
 		return
 	visible = true
 	_art = Art.icon(key)
-	_trim = Art.ornament(key.x,key.w,key.z)
+	_trim = Art.ornament(key.x,key.w,key.z,key.y)
 	_tier = Color(Art.METAL[key.y])
 	_element = Color(Art.COLORS[key.z])
 	accessibility_name = "%s · %s · %s · Nivel %d de 10" % [Art.SLOTS[key.x],Art.RANKS[key.y],Art.NAMES[key.z],key.w]

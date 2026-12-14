@@ -19,8 +19,8 @@ public partial class ClientVerification
             _spritePreparationStarted = System.Environment.TickCount64;
             if (_spritesSmoke)
             {
-                _spriteTestOutfits.Add(WizardOutfitCache.Acquire(SwapFire));
-                _spriteTestOutfits.Add(WizardOutfitCache.Acquire(SwapWater));
+                _spriteTestOutfits.Add(WizardOutfitCache.Acquire(WizardLook.Preview(SwapFire)));
+                _spriteTestOutfits.Add(WizardOutfitCache.Acquire(WizardLook.Preview(SwapWater)));
             }
         }
         bool ready = WizardSprites.PreparationReady();

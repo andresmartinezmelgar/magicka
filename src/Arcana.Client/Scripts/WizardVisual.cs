@@ -102,7 +102,7 @@ public partial class WizardVisual : Node3D
         Position = ArenaRenderer.World(p.Position);
         _body = new Node3D(); AddChild(_body);
         _atlas = WizardSprites.Load(p.WizardType);
-        _spriteTexture = _outfitTexture.Get(_atlas, p.Equipment?.MythicOutfit ?? default);
+        _spriteTexture = _outfitTexture.Get(_atlas, WizardLook.From(p.WizardType, p.Equipment));
         _spriteMaterial = WizardSprites.Material(_spriteTexture, p.Team);
         var spec = _outfitTexture.Spec;
         _sprite = new Sprite3D { Name = "WizardSprite", Texture = _spriteTexture, Hframes = WizardSprites.FrameColumns(spec),
@@ -197,7 +197,8 @@ public partial class WizardVisual : Node3D
             _name.Modulate = _local ? Ui.Text : _color;
         }
         _atlas = WizardSprites.Load(_wizardType);
-        var texture = _outfitTexture.Get(_atlas, outfitPreview ?? p.Equipment?.MythicOutfit ?? default);
+        var texture = _outfitTexture.Get(_atlas, outfitPreview is { } preview
+            ? WizardLook.Preview(preview, p.WizardType) : WizardLook.From(p.WizardType, p.Equipment));
         if (!ReferenceEquals(_spriteTexture, texture))
         {
             _sprite.Frame = 0;

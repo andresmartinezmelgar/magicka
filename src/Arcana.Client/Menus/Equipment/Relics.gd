@@ -3,7 +3,7 @@ extends "res://Menus/Equipment/RelicDrawing.gd"
 ## por las fichas, las posiciones y la barra. El nivel se dibuja aparte.
 const Inlays = preload("res://Menus/Equipment/RelicInlays.gd")
 const Clothing = preload("res://Menus/Equipment/RelicClothing.gd")
-const Staves = preload("res://Menus/Equipment/RelicStaves.gd")
+const Weapons = preload("res://Menus/Equipment/RelicWeapons.gd")
 const Rings = preload("res://Menus/Equipment/RelicRings.gd")
 const SLOTS := ["Botas","Gorro","Pecho","Arma","Anillo de oro","Anillo mágico"]
 const NAMES := ["Mixto","Vida","Escudo","Fuego","Agua","Frío","Rayo","Arcano","Tierra"]
@@ -51,9 +51,9 @@ static func _ramp(key: String, colors: Array) -> String:
 		'<stop stop-color="#%s"/><stop offset=".34" stop-color="#%s"/>' % [colors[0],colors[1]] + \
 		'<stop offset=".68" stop-color="#%s"/><stop offset="1" stop-color="#%s"/></linearGradient>' % [colors[2],colors[3]]
 
-static func _document(tier: int, family: int, art: String) -> String:
+static func _document(tier: int, family: int, art: String, size := Vector2i(128,128)) -> String:
 	var trim: Array = STEEL[1] if tier == Tier.MYTHIC else STEEL[tier]
-	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128"><defs>'
+	var svg := '<svg xmlns="http://www.w3.org/2000/svg" width="%s" height="%s" viewBox="0 0 %s %s"><defs>' % [size.x,size.y,size.x,size.y]
 	svg += _ramp("metal",STEEL[tier]) + _ramp("trim",trim) + _ramp("enamel",TINT[family]) + _ramp("gold",STEEL[1])
 	svg += '</defs><g stroke-linejoin="round" stroke-linecap="round">' + art + '</g></svg>'
 	for i in 4:
@@ -65,16 +65,23 @@ static func _piece(slot: int, tier: int, family: int) -> String:
 		Slot.BOOTS: return Clothing.boots(tier,family)
 		Slot.HAT: return Clothing.hat(tier,family)
 		Slot.CHEST: return Clothing.chest(tier,family)
-		Slot.STAFF: return Staves.staff(tier,family)
+		Slot.STAFF: return Weapons.icon(tier,family)
 		_: return Rings.ring(tier,family,slot==Slot.SIGNET)
 
 # Las mejoras comparten capas entre calidades. En los modelos elementales
 # ItemPlate añade el destello de +10 sin otra textura por familia.
 static var _ornaments: Dictionary = {}
 
-static func ornament(slot: int, level: int, family: int = Family.MIXED) -> Texture2D:
+static func ornament(slot: int, level: int, family: int = Family.MIXED, tier: int = Tier.MYTHIC) -> Texture2D:
 	if level < 3 or family == Family.SEALED:
 		return null
+	if slot == Slot.STAFF:
+		var step := 4 if level == 10 else floori(level/3.0)
+		var pattern := Weapons.form(tier,family)
+		var weapon_key := Vector3i(slot,step,pattern)
+		if not _ornaments.has(weapon_key):
+			_ornaments[weapon_key] = _raster(_document(1,2,Weapons.icon(tier,family,step)),1.0)
+		return _ornaments[weapon_key]
 	var classic := family == Family.MIXED
 	var stage := 4 if classic and level == 10 else mini(3,floori(level/3.0))
 	var model := Slot.RING if slot == Slot.SIGNET else slot
@@ -114,15 +121,6 @@ static func _filigree(slot: int, stage: int) -> String:
 			if stage >= 3:
 				art += _mirror(_p("M64 99 39 85 24 63 42 69 53 83 64 88Z",MET))
 				art += _flare(64,95,11)
-		Slot.STAFF:
-			art = _p("M11 102 23 98 28 106 26 115 7 121Z",MET)
-			art += _line("M11 117 21 104","@m0",3.0)
-			if stage >= 2:
-				art += _p("M46 70Q33 40 56 13L55 33 65 21Q52 49 69 61Q80 76 111 62L97 76 116 73Q83 98 58 80Z",MET)
-				art += _line("M50 43Q57 81 94 77","@m0",2.8)
-			if stage >= 3:
-				art += _p("M45 87 27 86 43 74 52 54 61 67 77 78 54 85 41 102Z",MET)
-				art += _flare(53,76,11)
 		Slot.SIGNET, Slot.RING:
 			art = _p("M43 99 64 104 85 99 80 114 64 123 48 114Z",MET)
 			art += _line("M50 104 64 113 78 104","@m0",3)

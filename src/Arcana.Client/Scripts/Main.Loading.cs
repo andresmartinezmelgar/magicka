@@ -26,8 +26,7 @@ public partial class Main
         _loadingAudio = _renderer.AudioEnabled; _renderer.AudioEnabled = false;
         _loadingSteps = resume ? new() : _renderer.PrepareVisuals(snapshot, _localId).ToList();
         foreach (var type in Enum.GetValues<WizardType>()) WizardSprites.Request(type);
-        foreach (var outfit in snapshot.Players.Where(p => p.WizardType == WizardType.Balanced)
-            .Select(p => WizardOutfitParts.Load().Normalize(p.Equipment?.MythicOutfit ?? default)).Distinct())
+        foreach (var outfit in snapshot.Players.Select(p => WizardLook.From(p.WizardType, p.Equipment)).Distinct())
             if (outfit != default) _loadingOutfits.Add(WizardOutfitCache.Acquire(outfit));
         _loadingSteps.Add(("Preparando los controles…", () => PrepareGameControls(snapshot)));
         _loadingSteps.Add(("Preparando la vista de la partida…", () =>

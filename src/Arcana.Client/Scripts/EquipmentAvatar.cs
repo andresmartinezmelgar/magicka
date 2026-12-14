@@ -8,7 +8,7 @@ public partial class EquipmentAvatar : Control
 {
     private WizardSprites.Atlas _atlas = null!;
     private readonly WizardOutfitTexture _outfitTexture = new(directional: false);
-    private EquipmentOutfit _outfit;
+    private WizardLook _outfit;
     private EquipmentSlot _selected;
     private EquipmentSlot? _hovered;
     private readonly Dictionary<EquipmentSlot, Button> _buttons = [];
@@ -46,7 +46,8 @@ public partial class EquipmentAvatar : Control
     internal void UpdateSlot(EquipmentSlot slot, EquipmentItem? item, bool selected, int? upgradeLevel = null)
     {
         if (selected) _selected = slot;
-        _outfit = _outfit.With(slot, item is { Tier: ItemTier.Mythic } ? item.Family : null);
+        _outfit = _outfit.With(_atlas.Spec.Type, slot, item?.Tier, item?.Family ?? EquipmentFamily.Mixed,
+            upgradeLevel ?? item?.UpgradeLevel ?? 0);
         var color = item == null ? Ui.Muted : EquipmentPanel.TierColor(item.Tier);
         _colors[slot] = color;
         if (item == null) _halos.Remove(slot);

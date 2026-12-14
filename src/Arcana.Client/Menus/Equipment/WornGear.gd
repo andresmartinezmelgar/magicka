@@ -1,0 +1,271 @@
+extends RefCounted
+## Composición CPU de las 16 poses fuente. La usa el cliente al cambiar de
+## equipo y la prueba de sprites con Godot sin .NET. No se llama por fotograma.
+const Art = preload("res://Menus/Equipment/Relics.gd")
+const Clothes = preload("res://Menus/Equipment/WornClothing.gd")
+const Weapons = preload("res://Menus/Equipment/RelicWeapons.gd")
+const INDEX := "res://Assets/Wizards/balanced-parts.json"
+const CLASS_FAMILY := [0,3,5,6,8]
+const BEARD := [Color.WHITE,Color("ff742a"),Color("92e1ff"),Color("d4a9ff"),Color("ca8248")]
+const CACHE_LIMIT := 128
+# Coordenadas de la mano y lado del arma. A cada posición se suma el
+# desplazamiento de cada manga. El ángulo depende del tamaño del modelo.
+const HAND := [
+	Vector3i(98,189,-1),Vector3i(98,184,-1),Vector3i(99,197,-1),Vector3i(93,178,-1),
+	Vector3i(88,166,-1),Vector3i(89,166,-1),Vector3i(106,196,-1),Vector3i(92,144,-1),
+	Vector3i(230,164,1),Vector3i(227,162,1),Vector3i(220,178,1),Vector3i(233,155,1),
+	Vector3i(222,161,1),Vector3i(221,162,1),Vector3i(204,195,1),Vector3i(222,142,1)
+]
+# Montajes en la ropa del atlas. Una sola puntera cuando el otro pie
+# queda tapado por la túnica. El segundo par de ceros se omite.
+const TOES := [
+	Vector4i(130,273,197,273),Vector4i(154,283,0,0),Vector4i(144,283,0,0),Vector4i(119,281,200,272),
+	Vector4i(166,275,0,0),Vector4i(132,271,0,0),Vector4i(101,266,192,265),Vector4i(121,271,208,258),
+	Vector4i(125,265,193,265),Vector4i(157,279,0,0),Vector4i(161,278,0,0),Vector4i(104,266,191,265),
+	Vector4i(146,271,0,0),Vector4i(197,269,0,0),Vector4i(211,261,116,270),Vector4i(201,268,0,0)
+]
+const SHOULDERS := [
+	Vector4i(119,159,208,159),Vector4i(120,158,207,158),Vector4i(119,160,197,158),Vector4i(119,158,205,158),
+	Vector4i(173,153,0,0),Vector4i(174,151,0,0),Vector4i(153,154,0,0),Vector4i(186,159,0,0),
+	Vector4i(116,163,203,161),Vector4i(117,162,210,161),Vector4i(119,161,207,159),Vector4i(114,159,208,161),
+	Vector4i(146,153,0,0),Vector4i(156,152,0,0),Vector4i(149,155,0,0),Vector4i(144,152,0,0)
+]
+const CLASPS := [Vector2i(164,198),Vector2i(167,196),Vector2i(160,196),Vector2i(164,200),
+	Vector2i(157,181),Vector2i(156,180),Vector2i(164,180),Vector2i(149,184)]
+var _spec: Dictionary
+var _pieces := {}
+var _sources := {}
+var _models := {}
+var _heads := []
+var _faces := {}
+
+func setup() -> bool:
+	_spec = JSON.parse_string(FileAccess.get_file_as_string(INDEX))
+	var atlas: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://Assets/Wizards/atlases.json"))[0]
+	if not _valid(_spec.Body) or atlas.Width != _spec.Width or atlas.Height != _spec.Height:
+		return false
+	for p in _spec.Pieces:
+		if not _valid(p.Frames) or p.get("GripOffsets",HAND).size()!=16:
+			return false
+		if p.Slot == 3 and p.get("CastOrigins",[]).size()!=4:
+			return false
+		_pieces[Vector2i(int(p.Slot),int(p.Family) if p.get("Family") else 0)] = p
+	for s in 4:
+		for f in 9:
+			if not _pieces.has(Vector2i(s,f)):
+				return false
+	for i in 16:
+		var eyes: Array = atlas.EyeAnchors[i]
+		var point := Vector2(157,124)
+		if eyes.size() == 2:
+			point = Vector2((eyes[0].AnchorX+eyes[1].AnchorX)*0.5,eyes[0].AnchorY-8)
+		elif eyes.size() == 1:
+			point = Vector2(eyes[0].AnchorX+(26 if i<8 else -26),eyes[0].AnchorY-8)
+		_heads.append(Vector2i(point.round()))
+	return true
+
+func _valid(frames: Array) -> bool:
+	if frames.size()!=16:
+		return false
+	for r in frames:
+		if r and (r.Width<=0 or r.Height<=0 or r.X<0 or r.Y<0 or r.AtX<0 or r.AtY<0 or
+				r.AtX+r.Width>_spec.Width or r.AtY+r.Height>_spec.Height):
+			return false
+	return true
+
+func _pixels(path: String) -> Image:
+	if _sources.has(path):
+		var hit: Image = _sources[path]
+		_sources.erase(path)
+		_sources[path] = hit
+		return hit
+	var image := Image.new()
+	if image.load_webp_from_buffer(FileAccess.get_file_as_bytes(path)) != OK:
+		push_error("No se pudo leer "+path)
+		return null
+	image.convert(Image.FORMAT_RGBA8)
+	var groups := []
+	if path == _spec.Texture:
+		groups.append(_spec.Body)
+	for p in _spec.Pieces:
+		if p.get("Texture",_spec.Texture) == path:
+			groups.append(p.Frames)
+	for frames in groups:
+		for r in frames:
+			if r and (r.X+r.Width>image.get_width() or r.Y+r.Height>image.get_height()):
+				push_error("Recorte fuera de "+path)
+				return null
+	if _sources.size()>=5:
+		for k in _sources.keys():
+			if k != _spec.Texture:
+				_sources.erase(k)
+				break
+	_sources[path] = image
+	return image
+
+func _part(slot: int, kind: int, tiers: Vector4i, families: Vector4i) -> Dictionary:
+	var f: int = families[slot] if tiers[slot] else CLASS_FAMILY[kind]
+	return _pieces[Vector2i(slot,f)]
+
+func _offset(chest: Dictionary, i: int) -> Vector2i:
+	if not chest.has("GripOffsets"):
+		return Vector2i.ZERO
+	var d = chest.GripOffsets[i]
+	return Vector2i(d.X,d.Y)
+
+func _cell(i: int) -> Vector2i:
+	return Vector2i(Vector2(i%4,int(i/4))*Vector2(_spec.Width,_spec.Height)/4.0+Vector2(0.5,0.5))
+
+func _angle(i: int, id: int) -> int:
+	# El giro de lanzamiento no debe cortar los remates en la celda contigua.
+	var cast := i%4 == 3
+	var side: int = HAND[i].z
+	var degrees := 30 if cast else 25
+	if id == Weapons.Form.SPARK:
+		degrees = 34 if cast else 28
+	elif id in [Weapons.Form.MACE,Weapons.Form.MAUL,Weapons.Form.TIDE]:
+		degrees = 19 if cast else 16
+	elif id == Weapons.Form.SABRE:
+		degrees = 22 if cast else 19
+	elif id in [Weapons.Form.TREE,Weapons.Form.ORBIT]:
+		degrees = 23 if cast else 20
+	# De espaldas, la mano derecha está más cerca del borde del atlas.
+	if side>0 and i in [8,9,11,15]:
+		degrees -= 7
+	return side*degrees
+
+func tips(kind: int, tiers: Vector4i, families: Vector4i) -> PackedVector2Array:
+	var chest := _part(2,kind,tiers,families)
+	var weapon := _part(3,kind,tiers,families)
+	var result := PackedVector2Array()
+	for i in 16:
+		var offset := _offset(chest,i)
+		var point: Vector2
+		if tiers.w:
+			var id := Weapons.form(tiers.w-1,families.w)
+			var data: Array = Weapons.MODELS[id]
+			var a := _angle(i,id)
+			var local := Vector2(data[0]*signi(a),data[1])*float(data[2])
+			point = Vector2(HAND[i].x,HAND[i].y)+local.rotated(deg_to_rad(a))
+		elif i%4 == 3 or not weapon.Frames[i]:
+			var cast = weapon.CastOrigins[int(i/4)]
+			point = Vector2(cast.AnchorX,cast.AnchorY)
+		else:
+			var r = weapon.Frames[i]
+			point = Vector2(r.AtX+r.Width*0.5,r.AtY+minf(20,r.Height*0.1))-Vector2(i%4,int(i/4))*Vector2(_spec.Width,_spec.Height)/4.0
+		result.append(point+Vector2(offset))
+	return result
+
+func _paint(target: Image, part: Dictionary, chest := {}) -> void:
+	var source := _pixels(part.get("Texture",_spec.Texture))
+	for i in 16:
+		var r = part.Frames[i]
+		if r:
+			target.blend_rect(source,Rect2i(r.X,r.Y,r.Width,r.Height),Vector2i(r.AtX,r.AtY)+_offset(chest,i))
+
+func _face(target: Image, kind: int) -> void:
+	var source := _pixels(_spec.Texture)
+	for i in 16:
+		var r = _spec.Body[i]
+		if not r:
+			continue
+		var key := Vector2i(kind,i)
+		if not _faces.has(key):
+			var face := source.get_region(Rect2i(r.X,r.Y,r.Width,r.Height))
+			if kind:
+				for y in range(19,face.get_height()):
+					for x in face.get_width():
+						var c := face.get_pixel(x,y)
+						if c.a>0 and c.s<0.6:
+							face.set_pixel(x,y,c*BEARD[kind])
+			_faces[key] = face
+		target.blend_rect(_faces[key],Rect2i(0,0,r.Width,r.Height),Vector2i(r.AtX,r.AtY))
+
+func _model(slot: int, tier: int, f: int, stage: int, view: int) -> Dictionary:
+	var key := Vector4i(slot,tier,f,stage*1000+view)
+	if _models.has(key):
+		return _models[key]
+	var art := ""
+	var origin := Vector2i(42,40)
+	var size := Vector2i(84,80)
+	var flip := view<0
+	match slot:
+		0: art = Clothes.boot(f,tier,stage)
+		1:
+			art = Clothes.hat(f,tier,stage,absi(view))
+			origin = Vector2i(98,104)
+			size = Vector2i(196,156)
+		2: art = Clothes.clasp(f,tier,stage) if view == 0 else Clothes.shoulder(f,tier,stage)
+		3:
+			var id := Weapons.form(tier,f)
+			art = Art._at(Weapons.model(tier,f,stage),0,0,Weapons.MODELS[id][2],absi(view))
+			origin = Vector2i(118,156)
+			size = Vector2i(236,250)
+	var scale: float = [0.85,0.87,0.79,1.0][slot]
+	var graphic := Art._at(art,origin.x,origin.y,scale)
+	var img := Image.new()
+	var svg := Art._document(tier,f,graphic,size)
+	if tier == Art.Tier.MYTHIC:
+		# En la figura el metal recoge los tonos oscuros de la tela.
+		for index in 4:
+			svg = svg.replace("#"+Art.STEEL[tier][index],"#"+Art.TINT[f][index])
+	svg = svg.replace("#100f26","#130e18")
+	if img.load_svg_from_string(svg) != OK:
+		push_error("Dibujo de equipamiento inválido")
+		return {}
+	if flip:
+		img.flip_x()
+	var rect := img.get_used_rect()
+	var model := {"image":img.get_region(rect),"offset":rect.position-origin}
+	if _models.size()>=CACHE_LIMIT:
+		_models.erase(_models.keys()[0])
+	_models[key] = model
+	return model
+
+func _stamp(target: Image, i: int, point: Vector2i, model: Dictionary) -> void:
+	var part: Image = model.image
+	var start := _cell(i)
+	var pos: Vector2i = point+model.offset
+	var bounds := Rect2i(Vector2i.ZERO,Vector2i(313,313))
+	var clip := Rect2i(pos,part.get_size()).intersection(bounds)
+	if clip.has_area():
+		target.blend_rect(part,Rect2i(clip.position-pos,clip.size),start+clip.position)
+
+func _pair(target: Image, slot: int, tiers: Vector4i, families: Vector4i, stages: Vector4i) -> void:
+	var left := _model(slot,tiers[slot]-1,families[slot],stages[slot],-1)
+	var right := _model(slot,tiers[slot]-1,families[slot],stages[slot],1)
+	for i in 16:
+		var pair: Vector4i = TOES[i] if slot == 0 else SHOULDERS[i]
+		var first_left := i<4 or i>=8 and i<12 or (i<8 if slot == 0 else i>=12)
+		_stamp(target,i,Vector2i(pair.x,pair.y),left if first_left else right)
+		if pair.z:
+			_stamp(target,i,Vector2i(pair.z,pair.w),right if first_left else left)
+
+# x botas, y cabeza, z torso, w arma. Calidad 0 significa ranura vacía.
+func compose(kind: int, tiers: Vector4i, families: Vector4i, stages: Vector4i) -> Image:
+	var target := Image.create_empty(int(_spec.Width),int(_spec.Height),false,Image.FORMAT_RGBA8)
+	var chest := _part(2,kind,tiers,families)
+	if tiers.w:
+		var id := Weapons.form(tiers.w-1,families.w)
+		for i in 16:
+			var pos := Vector2i(HAND[i].x,HAND[i].y)+_offset(chest,i)
+			_stamp(target,i,pos,_model(3,tiers.w-1,families.w,stages.w,_angle(i,id)))
+	else:
+		_paint(target,_part(3,kind,tiers,families),chest)
+	_paint(target,_part(0,kind,tiers,families))
+	if tiers.x:
+		_pair(target,0,tiers,families,stages)
+	_paint(target,chest)
+	if tiers.z:
+		_pair(target,2,tiers,families,stages)
+		var clasp := _model(2,tiers.z-1,families.z,stages.z,0)
+		for j in 8:
+			_stamp(target,j if j<4 else j+4,CLASPS[j],clasp)
+	_face(target,kind)
+	if tiers.y:
+		for i in 16:
+			var view: int = [0,1,2,-1][int(i/4)]
+			_stamp(target,i,_heads[i],_model(1,tiers.y-1,families.y,stages.y,view))
+	else:
+		_paint(target,_part(1,kind,tiers,families))
+	return target

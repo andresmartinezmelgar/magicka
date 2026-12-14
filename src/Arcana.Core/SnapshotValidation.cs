@@ -64,6 +64,8 @@ public static partial class SnapshotValidation
                 interruption.SourceId < 0 || !float.IsFinite(interruption.Duration) || interruption.Duration is < 0 or > 30)) Invalid();
             if (p.Equipment is { } gear && (!Enum.IsDefined(gear.Family) ||
                 !Tier(gear.Boots) || !Tier(gear.Hat) || !Tier(gear.Chest) || !Tier(gear.Weapon) || !Tier(gear.GoldRing) || !Tier(gear.MagicRing) ||
+                !gear.ValidDetail(EquipmentSlot.Boots, gear.Boots) || !gear.ValidDetail(EquipmentSlot.Hat, gear.Hat) ||
+                !gear.ValidDetail(EquipmentSlot.Chest, gear.Chest) || !gear.ValidDetail(EquipmentSlot.Weapon, gear.Weapon) ||
                 !OutfitPiece(gear.MythicOutfit.Boots, gear.Boots) || !OutfitPiece(gear.MythicOutfit.Hat, gear.Hat) ||
                 !OutfitPiece(gear.MythicOutfit.Chest, gear.Chest) || !OutfitPiece(gear.MythicOutfit.Weapon, gear.Weapon) ||
                 (MythicEyes.AllMythic(gear) ? !MythicEyes.ValidMix(gear.MythicFamilies) : gear.MythicFamilies != 0))) Invalid();

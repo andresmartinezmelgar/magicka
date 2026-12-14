@@ -60,6 +60,38 @@ public sealed record EquipmentAppearance(ItemTier? Boots = null, ItemTier? Hat =
     public EquipmentOutfit MythicOutfit { get; init; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public ulong MythicFamilies { get; init; }
+
+    // Un byte por pieza visible (botas, gorro, pecho y arma). Los cuatro bits
+    // altos guardan el nivel y los bajos la familia si no es mítica. Se
+    // conserva MythicOutfit para los clientes anteriores. No se envían IDs.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public uint WornDetails { get; init; }
+
+    internal static uint PackPiece(EquipmentSlot slot, ItemTier tier, EquipmentFamily family, int level) =>
+        (uint)slot > (uint)EquipmentSlot.Weapon ? 0u :
+        (uint)((level << 4) | (tier == ItemTier.Mythic ? 0 : (int)family)) << (8 * (int)slot);
+
+    private int Detail(EquipmentSlot slot) => (uint)slot > (uint)EquipmentSlot.Weapon ? 0 :
+        (int)(WornDetails >> (8 * (int)slot)) & 255;
+
+    public int VisibleLevel(EquipmentSlot slot) => Detail(slot) >> 4;
+    public EquipmentFamily VisibleFamily(EquipmentSlot slot) =>
+        (slot switch
+        {
+            EquipmentSlot.Boots => MythicOutfit.Boots,
+            EquipmentSlot.Hat => MythicOutfit.Hat,
+            EquipmentSlot.Chest => MythicOutfit.Chest,
+            EquipmentSlot.Weapon => MythicOutfit.Weapon,
+            _ => null
+        }) ?? (EquipmentFamily)(Detail(slot) & 15);
+
+    internal bool ValidDetail(EquipmentSlot slot, ItemTier? tier)
+    {
+        int detail = Detail(slot);
+        if (!tier.HasValue) return detail == 0;
+        return detail >> 4 <= 10 && (tier == ItemTier.Mythic
+            ? (detail & 15) == 0 : Enum.IsDefined((EquipmentFamily)(detail & 15)));
+    }
 }
 public sealed record EquipmentStatTotal(EquipmentStat Stat, float Items, float Set, float Effective)
 {

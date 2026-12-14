@@ -35,7 +35,7 @@ public partial class WizardVisual
             foreach (var slot in EquipmentAuraVisuals.Slots)
             {
                 var tier = EquipmentAuraVisuals.Tier(_auraAppearance!, slot);
-                EquipmentAuraVisuals.SetPiece(_equipmentAuraMaterial!, slot, tier);
+                EquipmentAuraVisuals.SetPiece(_equipmentAuraMaterial!, slot, tier, _auraAppearance!.VisibleLevel(slot));
                 if (tier == ItemTier.Mythic) _equipmentMythicCount++;
             }
             EquipmentAuraVisuals.SetMythicCount(_equipmentAuraMaterial!, _equipmentMythicCount);

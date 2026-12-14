@@ -7,12 +7,12 @@ namespace Arcana.Client;
 internal static class WizardOutfitCache
 {
     private const int UnusedLimit = 2;
-    private static readonly Dictionary<EquipmentOutfit, Entry> Entries = [];
+    private static readonly Dictionary<WizardLook, Entry> Entries = [];
     private static long _lastUse;
 
-    internal sealed class Entry(EquipmentOutfit outfit)
+    internal sealed class Entry(WizardLook outfit)
     {
-        internal readonly EquipmentOutfit Outfit = outfit;
+        internal readonly WizardLook Outfit = outfit;
         internal WizardAtlasJobs.Job Job = null!;
         internal ImageTexture? Texture;
         internal WizardSprites.AtlasSpec? Spec;
@@ -38,10 +38,9 @@ internal static class WizardOutfitCache
         }
     }
 
-    internal static Lease Acquire(EquipmentOutfit outfit)
+    internal static Lease Acquire(WizardLook outfit)
     {
         var parts = WizardOutfitParts.Load();
-        outfit = parts.Normalize(outfit);
         if (outfit == default) throw new ArgumentException("La apariencia base no necesita una textura propia.", nameof(outfit));
         if (!Entries.TryGetValue(outfit, out var entry))
         {
@@ -50,8 +49,9 @@ internal static class WizardOutfitCache
             {
                 var atlas = WizardSprites.LoadSource(WizardType.Balanced);
                 using var source = parts.Assemble(atlas.SourceSpec, outfit);
+                var anchors = parts.StaffAnchors(outfit);
                 return WizardDirectionalAtlas.Capture(source, atlas.SourceSpec,
-                    parts.CastOrigins(outfit), parts.StaffAnchors(outfit));
+                    WizardOutfitParts.CastFrames(anchors), anchors);
             }, (texture, spec) => { entry.Texture = texture; entry.Spec = spec; });
         }
         entry.Users++; entry.LastUse = ++_lastUse;

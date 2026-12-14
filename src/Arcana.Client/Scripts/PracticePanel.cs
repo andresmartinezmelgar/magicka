@@ -34,7 +34,7 @@ public partial class PracticePanel : PanelContainer
         var row = new VBoxContainer(); stack.AddChild(row);
         row.AddChild(Ui.Button("Restablecer objetivo", () => session.ResetTarget(_target)));
         row.AddChild(Ui.Button("Vida al 40 %", session.PrepareHealing));
-        if (session.Player.WizardType == WizardType.Balanced) AddOutfitPreview(stack);
+        AddOutfitPreview(stack);
         stack.AddChild(Ui.TextBlock("Mago lanzador · dirección fija →", 14, Ui.Gold));
         var choice = new ScrollOptionButton { Name = "PracticeCasterChoice", CustomMinimumSize = new(0, 34),
             FitToLongestItem = false, ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
@@ -59,7 +59,6 @@ public partial class PracticePanel : PanelContainer
         Ui.TouchTarget(toggle, 44);
         if (Ui.IsMobile) toggle.AddThemeFontSizeOverride("font_size", 16);
         var grid = new GridContainer { Columns = Ui.IsMobile ? 1 : 2, Visible = false };
-        var parts = WizardOutfitParts.Load();
         EquipmentOutfit outfit = default;
         foreach (var slot in new[] { EquipmentSlot.Weapon, EquipmentSlot.Hat, EquipmentSlot.Chest, EquipmentSlot.Boots })
         {
@@ -69,7 +68,7 @@ public partial class PracticePanel : PanelContainer
                 TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
             if (Ui.IsMobile) choice.AddThemeFontSizeOverride("font_size", 16);
             choice.AddItem(name + " normal");
-            foreach (var family in parts.Families(slot))
+            foreach (var family in EquipmentCatalogue.FocusedFamilies)
                 choice.AddItem(name + " · " + EquipmentCatalogue.FamilyName(family), (int)family);
             choice.ItemSelected += index =>
             {

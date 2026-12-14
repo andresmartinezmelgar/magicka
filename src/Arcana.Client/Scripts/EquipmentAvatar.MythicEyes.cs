@@ -35,7 +35,7 @@ public partial class EquipmentAvatar
         if (_mythicEyes.Count == 0 || _atlas == null) return;
         var bounds = SpriteBounds(); var size = bounds.Size / new Vector2(_atlas.SourceSpec.Width / (float)WizardSprites.SourceColumns,
             _atlas.SourceSpec.Height / (float)WizardSprites.SourceRows);
-        var anchors = _atlas.SourceSpec.EyeAnchors![0];
+        var anchors = _outfit.Source(_atlas).EyeAnchors![0];
         for (int i = 0; i < _mythicEyes.Count; i++)
         {
             _mythicEyes[i].Size = MythicEyeVisuals.Size * size;

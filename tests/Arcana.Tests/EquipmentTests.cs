@@ -25,6 +25,44 @@ internal static class EquipmentTests
     {
         MythicEyeTests.Run(test);
         EquipmentElementTests.Run(test);
+        test("Equipo visible conserva las cuatro piezas, su nivel temporal y sus familias al cambiar de ronda", () =>
+        {
+            var boots = Item(EquipmentSlot.Boots, EquipmentStat.MovementSpeed, .04f);
+            var hat = Item(EquipmentSlot.Hat, EquipmentStat.SpellRange, .03f, EquipmentFamily.Water, ItemTier.Diamond);
+            var chest = Item(EquipmentSlot.Chest, EquipmentStat.Defense, .04f, EquipmentFamily.Cold, ItemTier.Mythic);
+            var weapon = Item(EquipmentSlot.Weapon, EquipmentStat.Power, .06f, EquipmentFamily.Fire, ItemTier.Diamond);
+            var ring = Item(EquipmentSlot.GoldRing, EquipmentStat.EnergyRegeneration, .03f, EquipmentFamily.Arcane, ItemTier.Diamond);
+            var profile = Profile(boots, hat, chest, weapon, ring);
+            var levels = new Dictionary<string, int>
+                { [boots.Id] = 3, [hat.Id] = 6, [chest.Id] = 9, [weapon.Id] = 10, [ring.Id] = 7 };
+            var prepared = PublicEquipment.Prepare(profile, levels);
+            var gear = prepared.Modifiers.Appearance;
+            Check(gear.Boots == ItemTier.Silver && gear.VisibleFamily(EquipmentSlot.Boots) == EquipmentFamily.Mixed &&
+                gear.VisibleFamily(EquipmentSlot.Hat) == EquipmentFamily.Water &&
+                gear.VisibleFamily(EquipmentSlot.Chest) == EquipmentFamily.Cold &&
+                gear.VisibleFamily(EquipmentSlot.Weapon) == EquipmentFamily.Fire, "Se confunden la familia dominante y las ranuras.");
+            Check(gear.MythicOutfit == new EquipmentOutfit(Chest: EquipmentFamily.Cold), "Se cambió el formato mítico anterior.");
+            foreach (var item in new[] { boots, hat, chest, weapon })
+                Check(gear.VisibleLevel(item.Slot) == levels[item.Id], "Se pierde el nivel de " + item.Slot);
+            Check(gear.VisibleLevel(EquipmentSlot.GoldRing) == 0 &&
+                gear.WornDetails == PublicEquipment.Prepare(Profile(boots, hat, chest, weapon), levels).Modifiers.Appearance.WornDetails,
+                "Un anillo altera los modelos visibles.");
+            var world = new GameWorld(new() { Mode = GameMode.Warfare });
+            var wizard = world.AddPlayer("Mago", 0)!;
+            var baseline = new ServerMessage { Type = "snapshot", Snapshot = world.Snapshot() };
+            world.EquipPlayer(wizard.Id, prepared);
+            var current = new ServerMessage { Type = "snapshot", Snapshot = world.Snapshot() };
+            var decoded = SnapshotDelta.Decode(SnapshotDelta.Encode(current, baseline), baseline).Snapshot!;
+            SnapshotValidation.Check(decoded);
+            Check(decoded.Players.Single().Equipment == gear, "El delta pierde alguna pieza.");
+            foreach (var bad in new[] { gear with { WornDetails = 0xff000000u }, gear with { WornDetails = 0x00010000u },
+                gear with { Boots = null }, gear with { WornDetails = 0x00000f00u } })
+            {
+                var broken = decoded with { Players = [decoded.Players.Single() with { Equipment = bad }] };
+                try { SnapshotValidation.Check(broken); throw new Exception("Apariencia incoherente aceptada."); }
+                catch (InvalidDataException) { }
+            }
+        });
         test("Equipo: pieza y total aplicado conservan la misma precisión porcentual", () =>
         {
             var piece = Item(EquipmentSlot.Hat, EquipmentStat.FreezeDuration, 0.0605f);

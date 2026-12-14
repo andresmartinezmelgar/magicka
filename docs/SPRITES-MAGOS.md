@@ -35,9 +35,12 @@ al cruzar entre sectores cambia la vista fuente. El controlador mantiene sus
 pasos de 15°, la velocidad angular y la histéresis. Esta corrección prioriza
 conservar las proporciones del arte y elimina el morph que estiraba las caras.
 
-El equipo del Equilibrado se compone **antes** de generar sus orientaciones.
-Las piezas conservan familia, posición y agarre; la punta de lanzamiento y los
-ojos míticos utilizan los anclajes de la vista generada y del equipo actual.
+Con al menos una pieza visible, las cinco clases usan la plantilla articulada
+del Equilibrado antes de generar sus orientaciones. La barba y las piezas
+libres conservan la afinidad de clase. Al retirar las cuatro piezas, el cliente
+recupera el atlas original de la clase. Los ojos y el lanzamiento siguen los
+anclajes de la plantilla activa. Las vistas equipadas se pueden revisar en la
+[galería de equipo](EQUIPO-VISUAL.md).
 
 `WizardFacing.cs` sigue el arco más corto, con velocidad angular independiente de
 los FPS y un margen de dos grados contra el ruido en los límites de cada vista.
@@ -71,7 +74,7 @@ La revisión y el estado de validación están en
 
 Cada PNG tiene **1254 × 1254 píxeles**, canal alfa y una cuadrícula de **4 × 4**. Las celdas miden 313,5 píxeles: el código utiliza las divisiones reales del atlas y evita truncar sus coordenadas.
 
-Filas: frente/sur, izquierda/oeste, espalda/norte y derecha/este. Columnas: reposo, paso A, paso B y lanzamiento. Esta primera versión reproduce el movimiento alternando reposo y paso A, con balanceo suave. El paso B queda fuera del ciclo mientras se corrige la continuidad del bastón en esas cuatro celdas. La carga y el lanzamiento continuo usan la cuarta columna; los eventos instantáneos también activan brevemente esa pose. La congelación detiene los pasos. Al morir se oculta el cuerpo y aparece el fantasma; al reaparecer se restaura el sprite.
+Filas: frente/sur, izquierda/oeste, espalda/norte y derecha/este. Columnas: reposo, paso A, paso B y lanzamiento. La marcha utiliza las dos poses de paso y el balanceo depende de la distancia recorrida. La carga y el lanzamiento continuo usan la cuarta columna; los eventos instantáneos también activan brevemente esa pose. La congelación detiene los pasos. Al morir se oculta el cuerpo y aparece el fantasma; al reaparecer se restaura el sprite.
 
 `atlases.json` guarda los anclajes de pies, ojos y lanzamiento. Los pies se han
 registrado de nuevo en las 80 poses fuente: centro inferior de las botas base
@@ -109,20 +112,21 @@ equipo combinado. Una imagen sintética colorea cada celda de forma distinta
 para detectar cualquier mezcla entre poses o vistas. Su ejecución requiere
 compilar el cliente y queda pendiente hasta que se solicite.
 
-`scripts/preview-wizard-consistency.gd` permite revisar el remuestreo CPU desde
-un proyecto Godot vacío, sin compilar ni cargar el cliente C#. Es una
-implementación diagnóstica independiente y no sustituye una captura en partida:
+`scripts/preview-wizard-consistency.gd` carga el compositor del juego y reproduce
+el remuestreo de combate en GDScript. Permite revisar los sprites en una copia
+de los recursos con Godot estándar, sin compilar ni cargar el cliente C#.
 
 ```sh
-godot --headless --path /ruta/proyecto-vacio \
-  --script /ruta/magicka/scripts/preview-wizard-consistency.gd \
-  -- /ruta/magicka /ruta/capturas
+godot --headless --path src/Arcana.Client \
+  --script "$PWD/scripts/preview-wizard-consistency.gd" \
+  -- "$PWD" "$PWD/capturas"
 ```
 
-El proyecto vacío solo necesita un `project.godot` con `config_version=5`.
+El proyecto de prueba debe contener `Menus/Equipment` y `Assets/Wizards`.
 Se generan las 480 combinaciones base, un resumen de las cinco clases, las ocho
-familias de equipo y dos conjuntos combinados. Se incluye un manifiesto con
-los hashes del generador C# y sus metadatos.
+familias de equipo y dos conjuntos combinados. Con `GEAR_TURNTABLE=1` también
+se guardan 768 celdas equipadas. El manifiesto incluye los hashes del compositor,
+el generador C# y los metadatos.
 
 ![Proyección CPU: cinco clases y cuatro poses, con referencia de suelo](images/wizard-consistency-overview.png)
 

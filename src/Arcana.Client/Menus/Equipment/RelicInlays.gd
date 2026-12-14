@@ -36,17 +36,6 @@ const CHESTS := [
 	[Vector2(64,100), "M13 34 30 20 42 27M115 34 98 20 86 27M29 52 21 55M99 52 107 55", Vector2(64,77)]
 ]
 
-const STAVES := [
-	[Vector2(23,94), "M16 106Q24 91 44 85Q60 82 61 69M34 41 46 52", Vector2(59,76)],
-	[Vector2(21,105), "M30 98 54 74M56 29 85 13 109 25", Vector2(54,73)],
-	[Vector2(44,91), "M26 104 35 93 48 94 53 81M94 61 106 51", Vector2(58,74)],
-	[Vector2(29,93), "M48 30Q46 56 70 66M50 79Q98 88 113 62", Vector2(53,81)],
-	[Vector2(29,100), "M19 111 47 78M41 54 61 67 72 80", Vector2(47,80)],
-	[Vector2(39,88), "M27 101 47 79 41 77 63 65M98 49 109 58", Vector2(61,70)],
-	[Vector2(20,105), "M31 94 47 77M51 25Q73 1 101 16", Vector2(42,72)],
-	[Vector2(25,107), "M45 37 68 16 97 12M36 67 56 89", Vector2(54,77)]
-]
-
 # Se comparten los engastes entre el sello y el anillo de su misma familia.
 const RINGS := [
 	[Vector2(31,94), "M24 64Q23 97 51 106M79 107 95 94", Vector2(93,95)],
@@ -63,7 +52,7 @@ static func _stud(p: Vector2) -> String:
 	return _at(_p("M-9 0 0-11 9 0 0 11Z",MET,VOID,2.4)+_line("M-4 0 0-6 4 0","@m0",2),p.x,p.y,1.0)
 
 static func draw(slot: int, family: int, stage: int) -> String:
-	var row: Array = [BOOTS,HATS,CHESTS,STAVES,RINGS,RINGS][slot][family-Family.LIFE]
+	var row: Array = [BOOTS,HATS,CHESTS,[],RINGS,RINGS][slot][family-Family.LIFE]
 	var art := ""
 	if stage >= 2:
 		art += _line(row[1],VOID,7.5)+_line(row[1],"@m1",4.4)+_line(row[1],"@m0",1.3)

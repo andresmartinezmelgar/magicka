@@ -55,16 +55,28 @@ public partial class ClientVerification
         }
         var parts = WizardOutfitParts.Load();
         var balanced = WizardSprites.LoadSource(WizardType.Balanced).SourceSpec;
-        foreach (var family in parts.Families(EquipmentSlot.Weapon))
+        foreach (var type in Enum.GetValues<WizardType>())
         {
-            var outfit = parts.Normalize(new(family, family, family, family));
+            var rings = new EquipmentAppearance { GoldRing = ItemTier.Gold, MagicRing = ItemTier.Diamond };
+            Check(WizardLook.From(type, rings) == default, "Un anillo añadió una pieza al cuerpo.");
+            var silver = WizardLook.From(type, rings with { Weapon = ItemTier.Silver });
+            var gold = WizardLook.From(type, rings with { Weapon = ItemTier.Gold });
+            Check(silver != default && silver != gold && silver.Type == type, "La caché confunde clases o calidades.");
+            Check(silver.With(type, EquipmentSlot.Weapon, null, EquipmentFamily.Mixed, 0) == default,
+                "Quitar la última pieza no restaura el sprite de clase.");
+            using var source = parts.Assemble(balanced, silver);
+            Geometry(balanced, parts.CastOrigins(silver), parts.StaffAnchors(silver));
+        }
+        foreach (var family in EquipmentCatalogue.FocusedFamilies)
+        {
+            var outfit = WizardLook.Preview(new(family, family, family, family));
             Geometry(balanced, parts.CastOrigins(outfit), parts.StaffAnchors(outfit));
         }
         foreach (var outfit in new EquipmentOutfit[] {
             new(EquipmentFamily.Life, EquipmentFamily.Fire, EquipmentFamily.Cold, EquipmentFamily.Earth),
             new(null, EquipmentFamily.Water, EquipmentFamily.Arcane, EquipmentFamily.Lightning) })
         {
-            var look = parts.Normalize(outfit);
+            var look = WizardLook.Preview(outfit);
             Geometry(balanced, parts.CastOrigins(look), parts.StaffAnchors(look));
         }
 

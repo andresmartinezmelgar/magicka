@@ -91,6 +91,7 @@ public sealed record EquipmentModifiers
         var tiers = new ItemTier?[6];
         ulong mythicFamilies = 0;
         EquipmentOutfit outfit = default;
+        uint wornDetails = 0;
         var families = new int[sets.Length];
         int beamPierce = 0, lightningChains = 0, extraGoldEvery = 0, goldBonusPercent = 0;
         bool doubleBurn = false, waterPool = false;
@@ -108,6 +109,7 @@ public sealed record EquipmentModifiers
             int level = itemLevels?.GetValueOrDefault(item.Id, item.UpgradeLevel) ?? item.UpgradeLevel;
             if (level is < 0 or > 10) throw new InvalidDataException("Nivel de pieza inválido.");
             tiers[(int)slot] = item.Tier;
+            wornDetails |= EquipmentAppearance.PackPiece(slot, item.Tier, item.Family, level);
             if (item.Tier == ItemTier.Mythic)
             {
                 mythicFamilies += 1UL << ((int)item.Family * 4);
@@ -181,7 +183,7 @@ public sealed record EquipmentModifiers
             LightningPieces = sets[6], ArcanePieces = sets[7], EarthPieces = sets[8],
             Appearance = new(tiers[0], tiers[1], tiers[2], tiers[3], families[dominant] > 0 ? (EquipmentFamily)dominant : EquipmentFamily.Mixed)
             {
-                GoldRing = tiers[4], MagicRing = tiers[5], MythicOutfit = outfit,
+                GoldRing = tiers[4], MagicRing = tiers[5], MythicOutfit = outfit, WornDetails = wornDetails,
                 MythicFamilies = tiers.All(t => t == ItemTier.Mythic) ? mythicFamilies : 0
             }
         };

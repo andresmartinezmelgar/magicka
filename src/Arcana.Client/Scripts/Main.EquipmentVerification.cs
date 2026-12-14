@@ -25,7 +25,7 @@ public partial class Main
             var profile = Accounts.Profile!;
             var hat = profile.Items.Single(i => i.Slot == EquipmentSlot.Hat && i.Tier == ItemTier.Diamond);
             var chosen = profile with { Loadout = profile.Loadout.With(EquipmentSlot.Hat, hat.Id) };
-            var outfit = WizardOutfitParts.Load().Normalize(EquipmentModifiers.Calculate(chosen).Appearance.MythicOutfit);
+            var outfit = WizardLook.From(WizardType.Balanced, EquipmentModifiers.Calculate(chosen).Appearance);
             if (outfit != default) _equipmentSpritePreparation = WizardOutfitCache.Acquire(outfit);
         }
         bool ready = WizardSprites.PreparationReady();

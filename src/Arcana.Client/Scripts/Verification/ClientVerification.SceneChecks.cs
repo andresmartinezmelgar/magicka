@@ -291,7 +291,7 @@ public partial class ClientVerification
             Draw(gear);
             valid &= ReferenceEquals(painted, sprite.Texture);
             using var anotherView = new WizardOutfitTexture();
-            var shared = anotherView.Get(WizardSprites.Load(WizardType.Balanced), SwapFire);
+            var shared = anotherView.Get(WizardSprites.Load(WizardType.Balanced), WizardLook.Preview(SwapFire));
             valid &= ReferenceEquals(painted, shared) && enqueued == WizardAtlasJobs.Enqueued;
             int uploaded = WizardAtlasJobs.Uploaded;
             var lastOrigin = visual.CastingOrigin;
@@ -299,7 +299,7 @@ public partial class ClientVerification
             valid &= ReferenceEquals(painted, sprite.Texture) && lastOrigin == visual.CastingOrigin &&
                 uploaded == WizardAtlasJobs.Uploaded && enqueued + 1 == WizardAtlasJobs.Enqueued;
             WizardOutfitCache.Entry pendingEntry;
-            using (var pending = WizardOutfitCache.Acquire(SwapFire.With(EquipmentSlot.Weapon, EquipmentFamily.Arcane)))
+            using (var pending = WizardOutfitCache.Acquire(WizardLook.Preview(SwapFire.With(EquipmentSlot.Weapon, EquipmentFamily.Arcane))))
             {
                 pendingEntry = pending.Value;
                 valid &= pending.Value.Users == 2 && !pending.Value.Ready && enqueued + 1 == WizardAtlasJobs.Enqueued;

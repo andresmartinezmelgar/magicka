@@ -2,7 +2,43 @@
 
 Una pieza conserva su emblema al pasar del inventario al equipo del mago. La forma distingue la familia, el metal indica la calidad y las muescas del medallón cuentan las mejoras.
 
-![Seis comparaciones con los modelos de la revisión 21be7d7](images/equipo/AntesAhora.png)
+## Equipo sobre el personaje
+
+![Las ocho familias equipadas en el mago](images/equipo/Conjuntos.png)
+
+El inventario, el retrato de sala y la partida usan las cuatro ranuras visibles. Las botas cambian la puntera, el gorro sustituye la silueta de la cabeza y el pecho combina túnica, hombros y broche. Los dos anillos conservan sus efectos, sus fichas y su contribución al aura y a los ojos míticos. Quedan fuera del sprite y de su caché.
+
+[Equipar por pasos](images/equipo/PorPiezas.png) · [Cambiar solo el arma](images/equipo/Armas.png) · [Las cinco calidades](images/equipo/CalidadEnMago.png) · [Mejoras sobre el personaje](images/equipo/NivelEnMago.png)
+
+| Familia | Arma | Tocado |
+| --- | --- | --- |
+| Vida | Báculo de brotes | Hojas abiertas |
+| Escudo | Maza solar | Yelmo con penacho |
+| Fuego | Sable de brasas | Diadema de llamas |
+| Agua | Tridente de marea | Cresta de ola |
+| Frío | Espada de cristal | Corona de hielo |
+| Rayo | Varita de chispa | Alas de relámpago |
+| Arcano | Báculo lunar | Sombrero con pliegues y luna |
+| Tierra | Martillo de roca | Yelmo con cuernos |
+
+Las armas mixtas de Plata, Oro y Platino son una espada, una maza y una vara de cristal. El modelo de cada arma se dibuja en [RelicWeapons](../src/Arcana.Client/Menus/Equipment/RelicWeapons.gd). El icono lo gira en diagonal y el personaje lo sujeta por el mismo punto en todas sus poses. La posición del efecto de lanzamiento sigue el extremo o el foco de cada dibujo. Las diferencias son visuales y se mantienen las reglas de combate.
+
+La calidad de cada pieza ya formaba parte de la apariencia de red. El campo opcional `WornDetails` añade el nivel y la familia de las piezas no míticas, y el nivel de las míticas, cuya familia sigue en `MythicOutfit`. Los niveles temporales de Supervivencia prevalecen durante la ronda. Si el servidor omite estos datos, la pieza conserva su calidad, utiliza el modelo mixto cuando falta la familia y se representa sin adornos de mejora. La apariencia no contiene identificadores del inventario.
+
+## Pruebas sobre el mago
+
+[WornGear](../src/Arcana.Client/Menus/Equipment/WornGear.gd) es el compositor que invoca el cliente al cambiar de apariencia. Las capturas son pruebas en Godot 4.5.2 del compositor y sus poses. La partida completa, la conexión entre clientes y la APK requieren una comprobación independiente con el cliente C# compilado.
+
+Desde la raíz del repositorio y con los recursos de Godot importados, las siguientes órdenes ejecutan las comprobaciones y la galería.
+
+```sh
+godot --headless --path src/Arcana.Client --script "$PWD/scripts/check-worn-gear.gd"
+CAPTURE_DIR="$PWD/capturas-mago" godot --path src/Arcana.Client --script "$PWD/scripts/review-worn-gear.gd"
+```
+
+La prueba recorre 19 combinaciones de arma y calidad, nueve mangas, 16 poses y cinco etapas de mejora. Revisa los bordes de celda, la mano y el origen de lanzamiento. También compara los contornos de las piezas equipadas a 96 píxeles, la visibilidad de Plata, las etapas de Fuego, las cinco clases y la restauración del mago base. Los cambios de silueta y adornos se concentran en +3, +6, +9 y +10. El nivel exacto se conserva en las fichas.
+
+La [prueba de proyección](SPRITES-MAGOS.md) acepta `GEAR_TURNTABLE=1` para guardar las 24 vistas y cuatro poses por familia. Al pasar la carpeta de esas hojas en `GEAR_ATLASES` a la galería se obtienen 144 fotogramas de prueba a 12 fps.
 
 ## Modelos por familia
 
@@ -16,7 +52,7 @@ El anillo de oro conserva la moneda en el centro. El anillo mágico lleva ahí l
 
 ## Cómo leer una ficha
 
-- **Familia.** Mixto lleva una piedra facetada. Vida usa hojas, Escudo un blasón, Fuego una llama, Agua una gota, Frío un copo, Rayo un relámpago, Arcano un ojo y Tierra una roca. Los emblemas mantienen su orientación incluso en el bastón inclinado.
+- **Familia.** Mixto lleva una piedra facetada. Vida usa hojas, Escudo un blasón, Fuego una llama, Agua una gota, Frío un copo, Rayo un relámpago, Arcano un ojo y Tierra una roca. Los perfiles también se comparan sin color a tamaño reducido.
 - **Calidad.** Plata, Oro, Platino, Diamante y Mítico cambian el metal, los remates y el número de estrellas bajo la pieza. En partida se mantienen el borde y el distintivo de calidad.
 - **Nivel.** Cada mejora ilumina otra muesca y un segmento. En +3 aparecen engastes de plata, en +6 se añaden adornos de oro y en +9 se completa la filigrana. En +10 brillan los remates y la barra cambia a dorado.
 - **Suelo.** El botín de Supervivencia muestra la ranura y la calidad. El cliente recibe la familia y las mejoras al recoger el objeto.
@@ -44,6 +80,6 @@ El visor compara 270 texturas base de seis ranuras, cinco calidades y nueve fami
 
 El visor también reduce los sprites a 28 × 28 píxeles y descarta el color y los detalles interiores. Compara los contornos de las ocho familias en Diamante y Mítico y comprueba el anillo mágico en las tres calidades restantes. En total revisa 120 contornos agrupados por ranura y calidad.
 
-La comparativa «Antes y ahora» se renderizó aparte en Godot 4.5.2. En cada pareja se llamó al dibujante de la revisión anterior y al actual con los mismos valores de ranura, familia, calidad y nivel.
+La [comparativa histórica](images/equipo/AntesAhora.png) corresponde al paso de `21be7d7` a `43d0454`, antes de incorporar las nuevas armas.
 
 Las pruebas de inventario, tienda y Supervivencia de C# comprueban que las fichas reciben la ranura, calidad, familia y nivel correspondientes. Su ejecución requiere una compilación del cliente con estos cambios.

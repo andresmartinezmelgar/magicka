@@ -27,12 +27,13 @@ public partial class EquipmentAvatar
     {
         if (_atlas != null && _atlas.Spec.Type == type && _portraitAppearance == appearance) return;
         _atlas = WizardSprites.LoadSource(type);
-        _outfit = appearance?.MythicOutfit ?? default;
+        _outfit = WizardLook.From(type, appearance);
         _portraitAppearance = appearance;
         _halos.Clear();
         foreach (var slot in EquipmentAuraVisuals.Slots)
             if (appearance != null && EquipmentAuraVisuals.Tier(appearance, slot) is { } tier)
-                _halos[slot] = (tier, 0, appearance.Family);
+                _halos[slot] = (tier, appearance.VisibleLevel(slot),
+                    RingEffects.IsRing(slot) ? appearance.Family : appearance.VisibleFamily(slot));
         RefreshHaloAnimation();
         Arrange();
     }
