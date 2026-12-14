@@ -26,6 +26,7 @@ public partial class ItemShopPanel : Control
     private ulong _receivedAt, _renewalRetryAt;
     private AcceptDialog _comparison = null!;
     private ElementTextLabel _comparisonText = null!;
+    private TextureRect _comparisonItem = null!;
     private RewardedAdsConfiguration? _ads;
     private Button _privacy = null!, _restore = null!;
     private AndroidPlayBilling? _billing;
@@ -84,6 +85,7 @@ public partial class ItemShopPanel : Control
         _comparison.AddChild(comparisonScroll); Ui.VisibleVerticalScroll(comparisonScroll);
         var comparisonBody = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }; comparisonScroll.AddChild(comparisonBody);
         comparisonBody.AddThemeConstantOverride("separation", 12); comparisonBody.AddChild(Ui.Label("COMPARACIÓN DEL EQUIPO", 24, Ui.Gold));
+        _comparisonItem = EquipmentIcons.Plate(); comparisonBody.AddChild(_comparisonItem);
         _comparisonText = Wrapped(comparisonBody, "", 17); _comparisonText.Name = "ShopComparisonText";
         ArcanaMenuChrome.Attach(this, margin, main, "Tienda", 7, main.NavigateOptionAMenu);
         if (!main.InventoryAutoSelling && main.PreparedShop is { } prepared) Render(prepared);

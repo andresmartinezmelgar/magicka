@@ -12,6 +12,7 @@ public partial class EquipmentAvatar : Control
     private EquipmentSlot _selected;
     private EquipmentSlot? _hovered;
     private readonly Dictionary<EquipmentSlot, Button> _buttons = [];
+    private readonly Dictionary<EquipmentSlot, TextureRect> _plates = [];
     private readonly Dictionary<EquipmentSlot, Color> _colors = [];
     private static readonly EquipmentSlot[] Order = [EquipmentSlot.Hat, EquipmentSlot.Weapon,
         EquipmentSlot.Chest, EquipmentSlot.GoldRing, EquipmentSlot.Boots, EquipmentSlot.MagicRing];
@@ -35,6 +36,8 @@ public partial class EquipmentAvatar : Control
             button.MouseExited += () => { _hovered = null; QueueRedraw(); };
             button.TooltipText = "Elegir " + EquipmentCatalogue.SlotName(slot).ToLowerInvariant();
             AddChild(button); _buttons.Add(slot, button); _colors[slot] = Ui.Muted;
+            var plate = EquipmentIcons.Plate(); plate.Visible = false;
+            button.AddChild(plate); Ui.Full(plate); _plates.Add(slot, plate);
         }
         Resized += Arrange;
         Arrange();
@@ -51,7 +54,14 @@ public partial class EquipmentAvatar : Control
         RefreshHaloAnimation();
         var button = _buttons[slot];
         string name = slot switch { EquipmentSlot.GoldRing => "Anillo de oro", EquipmentSlot.MagicRing => "Anillo mágico", _ => EquipmentCatalogue.SlotName(slot) };
-        button.Text = slot == EquipmentSlot.GoldRing ? "Anillo\noro" : slot == EquipmentSlot.MagicRing ? "Anillo\nmágico" : name + "\n" + (item == null ? "Vacío" : EquipmentCatalogue.TierName(item.Tier));
+        int level = upgradeLevel ?? item?.UpgradeLevel ?? 0;
+        EquipmentIcons.UpdatePlate(_plates[slot], slot, item, level, hud: false);
+        button.Text = item != null ? "" : slot switch
+        {
+            EquipmentSlot.GoldRing => "Anillo\noro",
+            EquipmentSlot.MagicRing => "Anillo\nmágico",
+            _ => name + "\nVacío"
+        };
         foreach (string state in new[] { "normal", "hover", "pressed", "disabled" })
         {
             var style = Ui.Panel(selected ? new("203f5d") : new("0e2035"), 7, selected ? Ui.Gold : color.Darkened(.3f));
@@ -59,7 +69,8 @@ public partial class EquipmentAvatar : Control
             button.AddThemeStyleboxOverride(state, style);
         }
         button.AddThemeColorOverride("font_color", selected ? Ui.Gold : color);
-        button.TooltipText = name + (item == null ? " · sin equipar" : " · " + EquipmentCatalogue.ItemName(item)) + "\nSeleccionar objetos a la derecha.";
+        button.AccessibilityName = item == null ? name + " · sin equipar" : EquipmentCatalogue.ItemName(item) + $" · Nivel {level}/10";
+        button.TooltipText = button.AccessibilityName + "\nSeleccionar objetos a la derecha.";
         QueueRedraw();
     }
 

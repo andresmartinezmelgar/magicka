@@ -1,6 +1,6 @@
 # Interfaz de partida de Arcana Arena
 
-[Ver los controles en movimiento](images/combate/Arcana-Combate.mp4) · [Volver a los menús](MENU-FLEX.md)
+[Ver los controles en movimiento](images/combate/Arcana-Combate.mp4) · [Volver a los menús](MENU-FLEX.md) · [Objetos y niveles](EQUIPO-VISUAL.md)
 
 ![Partida de Supervivencia con Agua, Frío y Tierra preparados](images/combate/01-supervivencia.png)
 

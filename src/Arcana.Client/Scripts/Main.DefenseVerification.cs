@@ -322,6 +322,7 @@ public partial class Main
                     inventory.FindChild("EquipmentItemStats_" + improved.Item.Id, true, false).GetChildren().OfType<ElementTextLabel>()
                         .Any(label => label.Text.Contains(EquipmentCatalogue.Percent(improved.Item.Bonuses[0].Current))),
                     "El selector no actualiza el siguiente coste y las estadísticas mejoradas.");
+                AssertItemDesign(inventory.FindChild("EquipmentCard_" + improved.Item.Id, true, false), improved.Item, improved.Upgrades);
                 CaptureDefense("05-mejora-pieza");
                 _defenseItemsBeforeSupply = player.Items.Select(i => i.Item.Id).ToArray();
                 inventory.HandleBack();

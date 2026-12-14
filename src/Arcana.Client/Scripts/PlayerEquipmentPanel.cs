@@ -18,7 +18,8 @@ public partial class PlayerEquipmentPanel : Control
     private bool _compactStats;
     private int _selected;
     public event Action? Closed;
-    internal string Details => string.Join("\n", Labels(_pieces).Select(l => l.Text));
+    internal string Details => string.Join("\n", _pieces.GetChildren().OfType<TextureRect>()
+        .Select(p => p.AccessibilityName).Concat(Labels(_pieces).Select(l => l.Text)));
     internal string Totals => string.Join("\n", Labels(_summary).Select(l => l.Text));
     internal int SelectedPlayer => _selected;
     private static IEnumerable<ElementTextLabel> Labels(Node parent) => parent.GetChildren().SelectMany(n => n is ElementTextLabel label ? new[] { label } : Labels(n));
@@ -122,9 +123,12 @@ public partial class PlayerEquipmentPanel : Control
         foreach (var slot in Enum.GetValues<EquipmentSlot>())
         {
             var item = view.Equipment.Items.FirstOrDefault(i => i.Slot == slot);
-            _pieces.AddChild(Ui.TextBlock(EquipmentCatalogue.SlotName(slot) + " · " + (item == null ? "Sin equipo" : EquipmentCatalogue.TierName(item.Tier)
-                + " · " + EquipmentCatalogue.FamilyName(item.Family)), 20, item == null ? Ui.Muted : EquipmentPanel.TierColor(item.Tier)));
-            if (item == null) continue;
+            if (item == null)
+            {
+                _pieces.AddChild(Ui.TextBlock(EquipmentCatalogue.SlotName(slot) + " · Sin equipo", 20, Ui.Muted));
+                continue;
+            }
+            _pieces.AddChild(EquipmentIcons.Heading(item));
             var grid = Ui.Table(2, "PlayerPiece" + slot + "Table"); _pieces.AddChild(grid);
             EquipmentPanel.RenderItemStats(grid, item);
             EquipmentIcons.AddBadges(_pieces, item.Slot, item.Family, item.Affix, item.UpgradeLevel);

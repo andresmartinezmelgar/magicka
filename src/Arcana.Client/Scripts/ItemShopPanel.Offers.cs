@@ -23,8 +23,9 @@ public partial class ItemShopPanel
         ResizeCommercialAreas(width);
     }
 
+    // Reservar el alto de la ficha y los botones, incluido un precio en dos líneas.
     private float OfferDetailsHeight => Ui.IsMobile
-        ? Math.Clamp(GetViewportRect().Size.Y * .3f, 180, 240)
+        ? Math.Clamp(_scroll.Size.Y - 192, 128, 240)
         : Math.Clamp(GetViewportRect().Size.Y * .3f, 224, 280);
 
     private void ClearOffers()
@@ -69,12 +70,7 @@ public partial class ItemShopPanel
             style.ContentMarginLeft = style.ContentMarginRight = 10; style.ContentMarginTop = style.ContentMarginBottom = 10;
             card.AddThemeStyleboxOverride("panel", style); _offers.AddChild(card);
             var box = new VBoxContainer(); box.AddThemeConstantOverride("separation", 7); card.AddChild(box);
-            var itemHeader = new HBoxContainer(); itemHeader.AddThemeConstantOverride("separation", 12); box.AddChild(itemHeader);
-            itemHeader.AddChild(EquipmentIcons.View(EquipmentIcons.Slot(offer.Item.Slot), 58, EquipmentPanel.TierColor(offer.Item.Tier)));
-            var itemName = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }; itemHeader.AddChild(itemName);
-            Wrapped(itemName, EquipmentCatalogue.TierName(offer.Item.Tier).ToUpperInvariant(), 14, EquipmentPanel.TierColor(offer.Item.Tier));
-            Wrapped(itemName, EquipmentCatalogue.SlotName(offer.Item.Slot), 21, Ui.Text);
-            Wrapped(itemName, EquipmentCatalogue.FamilyName(offer.Item.Family), 15, EquipmentIcons.FamilyColor(offer.Item.Family));
+            box.AddChild(EquipmentIcons.Heading(offer.Item));
             // Los atributos largos se desplazan sin alargar la ficha ni sus botones.
             var detailsScroll = new ContentScrollContainer { Name = "ShopDetailsScroll_" + offer.Item.Id,
                 CustomMinimumSize = new(0, OfferDetailsHeight),
@@ -89,7 +85,8 @@ public partial class ItemShopPanel
             var purchaseRow = new HBoxContainer(); purchaseRow.AddThemeConstantOverride("separation", 6); box.AddChild(purchaseRow);
             var compare = Ui.Button("Comparar", () =>
             {
-                _comparisonText.Text = EquipmentCatalogue.ItemName(offer.Item) + "\n\nEQUIPO SI LA EQUIPAS\n" + EquipmentQuery.Preview(result.Profile, offer.Item).Describe();
+                EquipmentIcons.ShowHeading(_comparisonItem, offer.Item);
+                _comparisonText.Text = "EQUIPO SI LA EQUIPAS\n" + EquipmentQuery.Preview(result.Profile, offer.Item).Describe();
                 var size = GetViewport().GetVisibleRect().Size;
                 _comparison.PopupCentered(new((int)Math.Min(620, size.X - 32), (int)Math.Min(410, size.Y - 32)));
             });
@@ -103,6 +100,7 @@ public partial class ItemShopPanel
             var buy = Ui.Button(caption, () => _ = Buy(offer.Item.Id)); buy.Name = "ShopBuy_" + offer.Item.Id;
             buy.CustomMinimumSize = new(0, 50); buy.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             buy.AddThemeFontSizeOverride("font_size", 16); buy.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            buy.SizeFlagsStretchRatio = 1.35f;
             buy.Disabled = offer.Sold || !affordable || full;
             buy.TooltipText = offer.Sold ? "Esta oferta ya está comprada." : full ? "El inventario está lleno." :
                 !affordable ? $"Faltan {offer.Price - result.Profile.Gold} de oro." : "Comprar y guardar esta pieza en tu cuenta.";

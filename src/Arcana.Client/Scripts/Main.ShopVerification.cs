@@ -145,6 +145,8 @@ public partial class Main
             if (_shopSmokePhase == 21)
             {
                 var comparison = (AcceptDialog)shop!.FindChild("ShopComparison", true, false);
+                var compared = shop.Catalogue!.Offers.Single(o => o.Item.Id == _shopBoughtId).Item;
+                AssertItemDesign(comparison, compared, compared.UpgradeLevel);
                 if (DisplayServer.GetName() != "headless")
                 {
                     Check(GetViewport().GetVisibleRect().Grow(2).Encloses(new Rect2(comparison.Position, comparison.Size)), "Comparación sale de la pantalla.");

@@ -77,7 +77,7 @@ public partial class ItemShopPanel
                 if (remembered && ReferenceEquals(account, _main.Accounts) && account.SessionRevision == session)
                 {
                     Render(_main.PreparedShop ?? result, "Objeto añadido al inventario.");
-                    if (item != null) PurchaseCelebration.Play(this, EquipmentCatalogue.ItemName(item), EquipmentPanel.TierColor(item.Tier));
+                    if (item != null) PurchaseCelebration.Play(this, item);
                 }
                 else ShowUnavailable("La cuenta ha cambiado. Consulta las ofertas de la sesión actual.");
             });

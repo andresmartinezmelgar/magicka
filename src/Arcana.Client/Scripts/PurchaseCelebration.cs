@@ -1,3 +1,4 @@
+using Arcana.Core;
 using Godot;
 
 namespace Arcana.Client;
@@ -11,33 +12,31 @@ internal partial class PurchaseCelebration : Control
     private Color _accent;
     private float _elapsed;
 
-    internal static void Play(Control owner, string itemName, Color accent)
+    internal static void Play(Control owner, EquipmentItem item)
     {
         if (owner.GetNodeOrNull<PurchaseCelebration>("PurchaseCelebration") is { } previous)
         { owner.RemoveChild(previous); previous.QueueFree(); }
         var effect = new PurchaseCelebration { Name = "PurchaseCelebration", MouseFilter = MouseFilterEnum.Ignore,
             Modulate = new(1, 1, 1, 0) };
-        owner.AddChild(effect); Ui.Full(effect); effect.Build(itemName, accent);
+        owner.AddChild(effect); Ui.Full(effect); effect.Build(item);
     }
 
-    private void Build(string itemName, Color accent)
+    private void Build(EquipmentItem item)
     {
-        _accent = accent;
+        _accent = EquipmentPanel.TierColor(item.Tier);
         _card = new PanelContainer { Name = "PurchaseCelebrationCard", MouseFilter = MouseFilterEnum.Ignore };
-        var style = Ui.Panel(new("10253c"), 14, accent);
+        var style = Ui.Panel(new("10253c"), 14, _accent);
         style.BorderWidthTop = style.BorderWidthBottom = style.BorderWidthLeft = style.BorderWidthRight = 2;
         style.ContentMarginLeft = style.ContentMarginRight = 20;
         style.ContentMarginTop = style.ContentMarginBottom = 14;
         _card.AddThemeStyleboxOverride("panel", style); AddChild(_card);
         var body = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
         body.AddThemeConstantOverride("separation", 5); _card.AddChild(body);
-        foreach (var line in new[] { ("COMPRA COMPLETADA", 21, Ui.Gold), (itemName, 16, Ui.Text) })
-        {
-            var label = Ui.Label(line.Item1, line.Item2, line.Item3);
-            label.HorizontalAlignment = HorizontalAlignment.Center;
-            label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-            label.MouseFilter = MouseFilterEnum.Ignore; body.AddChild(label);
-        }
+        var label = Ui.Label("COMPRA COMPLETADA", 21, Ui.Gold);
+        label.HorizontalAlignment = HorizontalAlignment.Center;
+        label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        label.MouseFilter = MouseFilterEnum.Ignore; body.AddChild(label);
+        body.AddChild(EquipmentIcons.Heading(item));
         _card.MinimumSizeChanged += LayoutCard;
         Resized += LayoutCard; LayoutCard();
     }

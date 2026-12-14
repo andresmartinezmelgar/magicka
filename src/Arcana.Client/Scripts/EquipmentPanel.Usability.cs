@@ -203,6 +203,7 @@ public partial class EquipmentPanel
         var items = Preferences.Sellable(_draft, _saleSelection);
         if (items.Length == 0) return;
         ResetQuickActions(); _confirmingBatch = true; _selling = items[0].Id; _saleOwner = _draft.Uid;
+        _saleIcon.Visible = false;
         _saleItem.Text = $"{items.Length} OBJETOS SELECCIONADOS";
         _saleItem.AddThemeColorOverride("font_color", Ui.Gold);
         _saleState.Text = "Favoritos y piezas equipadas excluidos";

@@ -1,0 +1,12 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://Menus/Equipment/GroundItem.gd" id="1_ground"]
+
+[node name="LootIcon" type="Sprite3D"]
+cast_shadow = 0
+billboard = 1
+double_sided = false
+alpha_cut = 1
+alpha_scissor_threshold = 0.12
+texture_filter = 3
+script = ExtResource("1_ground")

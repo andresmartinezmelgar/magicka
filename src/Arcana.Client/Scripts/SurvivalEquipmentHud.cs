@@ -43,8 +43,8 @@ internal partial class SurvivalEquipmentHud : Control
                 MouseFilter = inspect == null ? MouseFilterEnum.Ignore : MouseFilterEnum.Stop };
             AddChild(button); _buttons.Add(Key(slot), button);
             if (inspect != null) button.Pressed += () => inspect(slot);
-            var piece = EquipmentIcons.View(EquipmentIcons.Slot(slot), 0);
-            piece.Position = new(7, 7); piece.Size = new(28, 22); button.AddChild(piece);
+            var piece = EquipmentIcons.Plate();
+            piece.Position = new(5, 5); piece.Size = new(31, 28); button.AddChild(piece);
             var effect = EquipmentIcons.View(EquipmentIcons.Slot(slot), 0);
             effect.Name = "EquipmentExtraAttribute"; effect.Visible = false; effect.Modulate = Ui.Text;
             effect.Position = new(40, 29); effect.Size = new(17, 17); button.AddChild(effect);
@@ -72,7 +72,7 @@ internal partial class SurvivalEquipmentHud : Control
             if (_states.TryGetValue(slot, out var previous) && previous == state) continue;
             _states[slot] = state;
             Color quality = item == null ? Ui.Muted : EquipmentPanel.TierColor(item.Tier);
-            cell.Piece.Modulate = item == null ? new Color(Ui.Muted, .35f) : EquipmentIcons.FamilyColor(item.Family);
+            EquipmentIcons.UpdatePlate(cell.Piece, slot, item, state.Level, hud: true);
             cell.Indicators.Update(item?.Tier, entry?.Upgrades ?? 0, state.Affordable);
             cell.Element.Value = item == null ? null : RingEffects.ElementFor(item.Family);
             cell.Element.Visible = cell.Element.Value != null;

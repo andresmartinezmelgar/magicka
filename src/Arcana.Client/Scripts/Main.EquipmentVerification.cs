@@ -40,9 +40,20 @@ public partial class Main
         _equipmentSpritePreparation?.Dispose(); _equipmentSpritePreparation = null;
         _equipmentSpritesPrepared = true; return true;
     }
+    private static void AssertItemDesign(Node card, EquipmentItem item, int level)
+    {
+        var expected = new Vector4I((int)item.Slot, (int)item.Tier, (int)item.Family, level);
+        if (card.FindChild("ItemPlate", true, false) is not TextureRect plate ||
+            plate.MouseFilter != Control.MouseFilterEnum.Ignore || plate.Get("style").AsVector4I() != expected ||
+            !plate.AccessibilityName.StartsWith(EquipmentCatalogue.ItemName(item), StringComparison.Ordinal))
+            throw new InvalidOperationException("La ficha no conserva la ranura, la calidad, la familia y el nivel de la pieza.");
+    }
+
     private static void AssertPickerActions(EquipmentPanel panel, string id, bool checkLayout = false)
     {
         var card = (Control)panel.FindChild("EquipmentCard_" + id, true, false);
+        var item = panel.PreviewProfile!.Items.Single(i => i.Id == id);
+        if (!panel.TemporaryInventory) AssertItemDesign(card, item, item.UpgradeLevel);
         var actions = new[] { "EquipmentTrash_", "EquipmentEquip_", "EquipmentUpgrade_" }
             .Select(prefix => panel.FindChild(prefix + id, true, false) as Button).ToArray();
         if (actions.Any(b => b?.Icon == null || b.Text.Length != 0) ||

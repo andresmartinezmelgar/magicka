@@ -7,10 +7,56 @@ namespace Arcana.Client;
 internal static class EquipmentIcons
 {
     private static readonly Dictionary<string, Texture2D> Textures = new(StringComparer.Ordinal);
+    private static PackedScene? _plateScene, _groundScene;
+
+    // Único contrato visual del equipo. No se envían identificadores, estadísticas
+    // ni nombres traducidos al dibujante. El nivel temporal tiene prioridad.
+    internal static TextureRect Plate() =>
+        (_plateScene ??= GD.Load<PackedScene>("res://Menus/Equipment/ItemPlate.tscn")).Instantiate<TextureRect>();
+
+    private static Vector4I Style(EquipmentSlot slot, ItemTier tier, EquipmentFamily family, int level) =>
+        new((int)slot, (int)tier, (int)family, Math.Clamp(level, 0, DefenseRules.ItemUpgradeLimit));
+
+    internal static void ShowHeading(TextureRect plate, EquipmentItem item) =>
+        plate.Call("present", Style(item.Slot, item.Tier, item.Family, item.UpgradeLevel), "heading");
+
+    internal static TextureRect Heading(EquipmentItem item, int? level = null) =>
+        Heading(Style(item.Slot, item.Tier, item.Family, level ?? item.UpgradeLevel));
+
+    internal static TextureRect Heading(PublicEquipmentItem item) =>
+        Heading(Style(item.Slot, item.Tier, item.Family, item.UpgradeLevel));
+
+    private static TextureRect Heading(Vector4I style)
+    {
+        var plate = Plate();
+        plate.Call("present", style, "heading");
+        return plate;
+    }
+
+    internal static void UpdatePlate(TextureRect plate, EquipmentSlot slot, EquipmentItem? item, int level, bool hud)
+    {
+        var key = item == null ? new Vector4I((int)slot, -1, 0, 0) : Style(slot, item.Tier, item.Family, level);
+        plate.Call("present", key, hud ? "hud" : "slot");
+        if (hud && item == null)
+        {
+            plate.Texture = Slot(slot);
+            plate.Modulate = new Color(Ui.Muted, .35f);
+        }
+    }
+
+    internal static Sprite3D GroundItem(EquipmentSlot slot, ItemTier tier)
+    {
+        var icon = (_groundScene ??= GD.Load<PackedScene>("res://Menus/Equipment/GroundItem.tscn")).Instantiate<Sprite3D>();
+        icon.Call("present", (int)slot, (int)tier);
+        return icon;
+    }
+
     internal static void ClearCache()
     {
         foreach (var texture in Textures.Values) texture.Dispose();
         Textures.Clear();
+        _plateScene?.Dispose(); _plateScene = null;
+        _groundScene?.Dispose(); _groundScene = null;
     }
     internal static string AffixFile(ItemAffixKind kind) => kind switch
     {
@@ -46,8 +92,6 @@ internal static class EquipmentIcons
         ExpandMode = TextureRect.ExpandModeEnum.IgnoreSize, StretchMode = TextureRect.StretchModeEnum.KeepAspectCentered,
         Modulate = tint ?? Ui.Gold, MouseFilter = Control.MouseFilterEnum.Ignore
     };
-    internal static Color FamilyColor(EquipmentFamily family) => RingEffects.ElementFor(family) is { } element
-        ? Ui.ElementColor(element) : Ui.Text;
     internal static void AddBadges(VBoxContainer target, EquipmentSlot slot, EquipmentFamily family, ItemAffix? affix, int level)
     {
         void Add(Texture2D icon, string name, string description, Element? element = null)

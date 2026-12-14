@@ -64,21 +64,19 @@ public partial class EquipmentPanel
         foreach (var item in choices)
         {
             bool selected = item.Id == equipped;
-            string title = EquipmentCatalogue.SlotName(item.Slot) + " · " + EquipmentCatalogue.TierName(item.Tier) + " · " + EquipmentCatalogue.FamilyName(item.Family);
             var card = new PanelContainer { Name = "EquipmentCard_" + item.Id, SizeFlagsHorizontal = SizeFlags.ExpandFill };
             var style = Ui.Panel(new Color(selected ? "185184" : "122743"), 8, selected ? Ui.Gold : TierColor(item.Tier));
             style.ContentMarginLeft = style.ContentMarginRight = 10;
             style.ContentMarginTop = style.ContentMarginBottom = 10;
             card.AddThemeStyleboxOverride("panel", style); _pickerGrid.AddChild(card);
             var body = new VBoxContainer(); body.AddThemeConstantOverride("separation", 8); card.AddChild(body);
+            var entry = _defensePlayer?.Items.FirstOrDefault(i => i.Item.Id == item.Id);
+            int itemLevel = entry?.Upgrades ?? item.UpgradeLevel;
+            body.AddChild(EquipmentIcons.Heading(item, itemLevel));
             var content = new HBoxContainer(); content.AddThemeConstantOverride("separation", 10); body.AddChild(content);
-            content.AddChild(EquipmentIcons.View(EquipmentIcons.Slot(item.Slot), 32, TierColor(item.Tier)));
             var description = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
             description.AddThemeConstantOverride("separation", 8); content.AddChild(description);
-            var label = Ui.TextBlock(title, Ui.IsMobile ? 18 : 17, selected ? Ui.Gold : TierColor(item.Tier));
-            label.AutowrapMode = TextServer.AutowrapMode.WordSmart; label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            label.MouseFilter = MouseFilterEnum.Ignore; description.AddChild(label);
-            EquipmentIcons.AddBadges(description, item.Slot, item.Family, item.Affix, ItemLevel(item));
+            EquipmentIcons.AddBadges(description, item.Slot, item.Family, item.Affix, itemLevel);
             if (!BotInventory) BuildItemPreferences(description, item);
             BuildSaleSelection(description, item);
             var equippedLabel = Ui.TextBlock(selected ? "EQUIPADA" : "Sin equipar", 15, selected ? Ui.Gold : Ui.Muted);
@@ -87,9 +85,8 @@ public partial class EquipmentPanel
                 ? EquipmentQuery.Preview(_draft, item, _itemLevels) : null;
             var stats = Ui.Table(2, "EquipmentItemStats_" + item.Id); body.AddChild(stats);
             RenderItemStats(stats, item);
-            AddItemEffects(body, ItemEffects(item, ItemLevel(item), ringPreview?.After.Modifiers), "EquipmentItemEffects_" + item.Id);
+            AddItemEffects(body, ItemEffects(item, itemLevel, ringPreview?.After.Modifiers), "EquipmentItemEffects_" + item.Id);
             AddComparison(body, item, ringPreview);
-            var entry = _defensePlayer?.Items.FirstOrDefault(i => i.Item.Id == item.Id);
             if (entry != null) description.AddChild(Ui.TextBlock($"Mejoras: {entry.Upgrades} / 10", 15, Ui.Muted));
             var actions = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ShrinkEnd };
             actions.AddThemeConstantOverride("separation", 8); content.AddChild(actions);
@@ -108,7 +105,6 @@ public partial class EquipmentPanel
                 BotInventory ? "Equipar esta pieza en el bot." : "Equipar esta pieza. Se guardará al salir del inventario.",
                 () => ChooseItem(selected ? "" : item.Id));
             _itemButtons.Add(item.Id, equip);
-            int itemLevel = entry?.Upgrades ?? item.UpgradeLevel;
             bool supportsUpgrade = entry != null || RingEffects.IsRing(item.Slot);
             bool maximum = supportsUpgrade && !ItemAffixes.CanUpgrade(item, itemLevel);
             int cost = maximum ? 0 : entry != null ? DefenseRules.SurvivalUpgradeCost(item.Tier, itemLevel)

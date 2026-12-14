@@ -9,6 +9,7 @@ public partial class EquipmentPanel
     private ElementTextLabel _saleHeading = null!, _saleItem = null!, _saleState = null!, _saleGold = null!, _saleWarning = null!;
     private GridContainer _saleStats = null!;
     private PanelContainer _saleCard = null!;
+    private TextureRect _saleIcon = null!;
     private ColorRect _saleDimmer = null!;
 
     private void BuildSaleModal()
@@ -29,7 +30,10 @@ public partial class EquipmentPanel
         _saleHeading = Ui.Label("VENDER OBJETO", 19, Ui.Gold); body.AddChild(_saleHeading);
         _saleCard = new PanelContainer(); body.AddChild(_saleCard);
         var itemBox = new VBoxContainer(); itemBox.AddThemeConstantOverride("separation", 3); _saleCard.AddChild(itemBox);
-        _saleItem = Ui.Label("", 20); _saleItem.AutowrapMode = TextServer.AutowrapMode.WordSmart; itemBox.AddChild(_saleItem);
+        var title = new HBoxContainer(); itemBox.AddChild(title);
+        _saleIcon = EquipmentIcons.Plate(); _saleIcon.CustomMinimumSize = new(25, 25); title.AddChild(_saleIcon);
+        _saleItem = Ui.Label("", 20); _saleItem.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _saleItem.SizeFlagsHorizontal = SizeFlags.ExpandFill; title.AddChild(_saleItem);
         _saleState = Ui.Label("", 16, Ui.Muted); itemBox.AddChild(_saleState);
         _saleStats = Ui.Table(2, "SaleStats"); body.AddChild(_saleStats);
 
@@ -92,7 +96,10 @@ public partial class EquipmentPanel
         var card = Ui.Panel(ArcanaMenuChrome.SurfaceRaised, 8, rarity);
         card.BorderWidthLeft = 4; card.ContentMarginLeft = card.ContentMarginRight = 12;
         card.ContentMarginTop = card.ContentMarginBottom = 5; _saleCard.AddThemeStyleboxOverride("panel", card);
-        _saleItem.Text = EquipmentCatalogue.ItemName(item); _saleItem.AddThemeColorOverride("font_color", rarity);
+        _saleIcon.Visible = true;
+        EquipmentIcons.UpdatePlate(_saleIcon, item.Slot, item, ItemLevel(item), hud: true);
+        _saleItem.Text = EquipmentCatalogue.ItemName(item) + $" +{ItemLevel(item)}";
+        _saleItem.AddThemeColorOverride("font_color", rarity);
         _saleState.Text = "SIN EQUIPAR";
         _saleState.AddThemeColorOverride("font_color", Ui.Muted);
         Clear(_saleStats);
