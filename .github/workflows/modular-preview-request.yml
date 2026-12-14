@@ -1,6 +1,6 @@
 name: Publicar APK de pruebas solicitada
 
-# Publicar el HUD de partida con el marco común de reliquias y las partículas ajustables.
+# Publicar la prueba de los biomas y del equipo visible sobre los cinco magos.
 on:
   push:
     branches: [pruebas/interfaz-flex-arcana]

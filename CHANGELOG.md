@@ -2,6 +2,10 @@
 
 ## 0.29.76
 
+- Los cinco magos muestran el arma, el gorro, el pecho y las botas equipados. Los anillos mantienen sus efectos sin aparecer sobre el personaje.
+- Once modelos de arma con formas propias. El punto de lanzamiento acompaña a cada arma al girar y al caminar.
+- El inventario distingue las familias y calidades por la forma. Las mejoras añaden adornos visibles en los niveles +3, +6, +9 y +10.
+- Los biomas de Supervivencia estrenan suelos, vegetación, iluminación y partículas según el entorno.
 - HUD de partida con barras animadas, palancas táctiles y gemas. Tienda, poderes, reliquias y clasificación renovados. Puedes ajustar las partículas en Mi perfil y Pausa.
 - En el canal de pruebas, Inicio estrena tarjetas ilustradas, cabecera y navegación inferior. Las opciones se ajustan al espacio disponible y a los modos de juego habilitados.
 - Corrección de proporciones de los magos: las vistas intermedias conservan cabeza y báculo rígidos, sin mezclar caras ni estirar sombreros. Se mantienen las piezas de equipo y sus anclajes de ojos y lanzamiento.
