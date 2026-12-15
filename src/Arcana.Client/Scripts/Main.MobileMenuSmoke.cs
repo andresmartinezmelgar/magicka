@@ -133,7 +133,8 @@ public partial class Main
                 var banner = (ElementTextLabel)_smokeScoreHud.FindChild("MatchBanner", true, false);
                 var reward = (ElementTextLabel)_smokeScoreHud.FindChild("MatchRewardNotice", true, false);
                 if (!banner.Text.Contains("HAS GANADO LA SERIE", StringComparison.Ordinal) ||
-                    !reward.Text.Contains("pendiente", StringComparison.OrdinalIgnoreCase))
+                    !reward.Text.Contains("pendiente", StringComparison.OrdinalIgnoreCase) ||
+                    reward.Text.Contains("Firebase") || banner.Text.Contains("GANADOR:", StringComparison.OrdinalIgnoreCase))
                     throw new InvalidOperationException("El resultado de la serie o la recompensa no tienen el texto correcto.");
                 // La etiqueta interna «Opción A» no debe mostrarse al jugador.
                 var visibleLabels = _launcher.FindChildren("*", "Control", true, false).OfType<ElementTextLabel>()
@@ -301,6 +302,7 @@ public partial class Main
                 _googleIdentityName = "Mago de pruebas";
                 NavigateOptionAMenu(0);
                 ((Button)_launcher.FindChild("HomeProfile", true, false)).EmitSignal(Button.SignalName.Pressed);
+                ((Button)_accountProfilePanel!.FindChild("ProfileSettings", true, false)).ButtonPressed = true;
                 _accountProfilePanel!.UpdateGoogleStatus(
                     "Error al leer Firestore: Firestore (403 PERMISSION_DENIED) ha denegado la lectura de users/{tu cuenta}.");
             }

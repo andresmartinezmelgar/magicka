@@ -83,6 +83,7 @@ public partial class EquipmentPanel : Control
         if (!BotInventory)
         {
             menu.AddItem("Descartar cambios y salir", 4);
+            if (_configureDefense != null) menu.AddItem("Equipo automático", 6);
             menu.AddItem("Venta automática", 5);
         }
         menu.IdPressed += id =>
@@ -90,6 +91,7 @@ public partial class EquipmentPanel : Control
             if (BotInventory && id is not (2 or 3)) return;
             if (_defensePlayer != null && id == 1) { Close(); return; }
             if (InventoryLocked) return;
+            if (id == 6 && _configureDefense != null) { Close(_configureDefense); return; }
             if (id == 5) { OpenAutoSellRules(); return; }
             if (id == 4) { ConfirmDiscard(); return; }
             if (id == 3) { _setsInfo.PopupCentered(); return; }
@@ -122,7 +124,7 @@ public partial class EquipmentPanel : Control
         var rightBox = new VBoxContainer(); rightBox.AddThemeConstantOverride("separation", 6); right.AddChild(rightBox);
         var tabs = new HBoxContainer { Name = "OptionAEquipmentTabs" }; rightBox.AddChild(tabs);
         _optionAItemsTab = Ui.Button("Objetos", () => OpenItemPicker(_selectedSlot)); _optionAItemsTab.Name = "EquipmentItemsTab";
-        _optionAStatsTab = Ui.Button("Ver estadísticas", () => SwitchOptionAEquipment(true)); _optionAStatsTab.Name = "EquipmentTotalsTab";
+        _optionAStatsTab = Ui.Button("Estadísticas", () => SwitchOptionAEquipment(true)); _optionAStatsTab.Name = "EquipmentTotalsTab";
         foreach (var tab in new[] { _optionAItemsTab, _optionAStatsTab }) { tab.SizeFlagsHorizontal = SizeFlags.ExpandFill; tab.CustomMinimumSize = new(0, 44); tabs.AddChild(tab); }
         _equipmentToolbar.Reparent(tabs);
         _rightHost = new Control { Name = "EquipmentRightContent", SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsHorizontal = SizeFlags.ExpandFill, ClipContents = true };

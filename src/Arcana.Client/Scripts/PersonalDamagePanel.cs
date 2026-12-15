@@ -26,7 +26,7 @@ public partial class PersonalDamagePanel : Control
         center.AddChild(_panel);
         var box = new VBoxContainer(); box.AddThemeConstantOverride("separation", 10); _panel.AddChild(box);
         var header = new HBoxContainer(); box.AddChild(header);
-        var title = Ui.TextBlock("TU DAÑO EN ESTA PARTIDA", 22, Ui.Gold);
+        var title = Ui.TextBlock("MI DAÑO", 22, Ui.Gold);
         title.AutowrapMode = TextServer.AutowrapMode.WordSmart; title.SizeFlagsHorizontal = SizeFlags.ExpandFill; header.AddChild(title);
         var exit = Ui.ExitButton("Atrás", close, "PersonalDamageClose"); exit.CustomMinimumSize = new(100, 48); header.AddChild(exit);
         _context = Ui.TextBlock("", 16); _context.AutowrapMode = TextServer.AutowrapMode.WordSmart; box.AddChild(_context);
@@ -38,7 +38,7 @@ public partial class PersonalDamagePanel : Control
         Ui.VisibleVerticalScroll(_scroll); box.AddChild(_scroll);
         _body = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }; _body.AddThemeConstantOverride("separation", 12); _scroll.AddChild(_body);
         var note = Ui.TextBlock("Daño real a enemigos desde el inicio de esta partida: hechizos, áreas, auras, quemaduras y reflejos. No suma fuego amigo, daño propio ni exceso de un golpe mortal. Las mezclas reparten el daño entre sus elementos. Todos los porcentajes usan el daño total de la partida como referencia; la columna Total suma A vida y A escudos.", 15, Ui.Muted);
-        note.AutowrapMode = TextServer.AutowrapMode.WordSmart; _body.AddChild(note);
+        note.AutowrapMode = TextServer.AutowrapMode.WordSmart; Ui.Disclosure(_body, note, "Cómo se calcula", "DamageExplanation");
         var table = Ui.Table(4, "PersonalDamageTable"); _body.AddChild(table);
         foreach (string text in new[] { "Elemento", "A vida (%)", "A escudos (%)", "Total (%)" }) Ui.TableCell(table, text, header: true, size: 15);
         for (int element = 0; element < MatchDamageSnapshot.ElementCount; element++)
@@ -54,8 +54,7 @@ public partial class PersonalDamagePanel : Control
             CustomMinimumSize = new(0, 340 + Ui.ScrollBarThickness), SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _body.AddChild(_chartScroll);
         _scaleNote = Ui.TextBlock("", 14, Ui.Muted); _scaleNote.AutowrapMode = TextServer.AutowrapMode.WordSmart; _body.AddChild(_scaleNote);
-        var hint = Ui.TextBlock("Puedes volver a abrir este resumen desde Tabla / Clasificación → Ver mi daño de esta partida.", 15, Ui.Muted);
-        hint.AutowrapMode = TextServer.AutowrapMode.WordSmart; box.AddChild(hint);
+
         ResizePanel(); GetViewport().SizeChanged += ResizePanel;
     }
 
@@ -92,7 +91,7 @@ public partial class PersonalDamagePanel : Control
             _chartScroll.AddChild(_chart);
         }
         else _chart.ReplaceCategories(categories);
-        _scaleNote.Text = "Escala lineal de 0 a 100 %: cada barra muestra la parte del daño total causada por ese elemento, sumando vida y escudos enemigos. Desliza horizontalmente si no caben todos.";
+        _scaleNote.Text = "Porcentaje del daño total a vida y escudos. Desliza para ver más elementos.";
     }
     private static string Points(double value) => value >= 1_000_000_000 ? value.ToString("0.###E+0", System.Globalization.CultureInfo.InvariantCulture)
         : StatisticsPresentation.Number(value);

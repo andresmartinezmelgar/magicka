@@ -16,6 +16,7 @@ public partial class MatchStatisticsPanel : Control
     private string _nextPageToken = "";
     private int _loadedPages;
     private readonly HashSet<string> _pageTokens = new(StringComparer.Ordinal);
+    private ElementTextLabel _filterSummary = null!;
     private GridContainer _filters = null!;
     private ContentScrollContainer _scroll = null!;
     private OptionButton _mode = null!, _period = null!, _version = null!, _view = null!, _source = null!, _scale = null!;
@@ -43,8 +44,12 @@ public partial class MatchStatisticsPanel : Control
             HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled }; layout.AddChild(scroll); Ui.VisibleVerticalScroll(scroll);
         _scroll = scroll;
         var content = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }; content.AddThemeConstantOverride("separation", 12); scroll.AddChild(content);
-        var explanation = Ui.Label(verification ? "Datos de prueba de QA · consulta paginada simulada" : "Estadísticas globales de Firebase · informes anónimos de todos los dispositivos", 16, Ui.Muted); explanation.AutowrapMode = TextServer.AutowrapMode.WordSmart; content.AddChild(explanation);
-        _filters = new GridContainer { Columns = 3, SizeFlagsHorizontal = SizeFlags.ExpandFill }; content.AddChild(_filters);
+        var explanation = Ui.Label(verification ? "Datos de prueba de QA · consulta paginada simulada" : "Informes anónimos de todos los dispositivos", 16, Ui.Muted); explanation.AutowrapMode = TextServer.AutowrapMode.WordSmart; content.AddChild(explanation);
+        _filters = new GridContainer { Columns = 3, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        Ui.Disclosure(content, _filters, "Filtros y vista", "StatisticsFilters");
+        _filterSummary = Ui.TextBlock("", 16, Ui.Gold);
+        _filterSummary.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        content.AddChild(_filterSummary);
         _filters.AddThemeConstantOverride("h_separation", 10); _filters.AddThemeConstantOverride("v_separation", 8);
         _mode = Select("Modo", ["Todos los modos", "Duelo", "Arena", "Guerra", "Supervivencia"]);
         _period = Select("Periodo", ["Todo el periodo", "Últimos 7 días", "Últimos 30 días", "Últimos 90 días"]);
@@ -57,9 +62,9 @@ public partial class MatchStatisticsPanel : Control
         _unfinished.Toggled += _ => { Render(); _scroll.SetDeferred(ScrollContainer.PropertyName.ScrollVertical, 0); }; _filters.AddChild(_unfinished);
         _status = Ui.Label("Cargando informes…", 16, Ui.Muted); _status.AutowrapMode = TextServer.AutowrapMode.WordSmart; content.AddChild(_status);
         _body = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }; _body.AddThemeConstantOverride("separation", 12); content.AddChild(_body);
-        _refresh = Ui.Button("Actualizar desde Firebase", () => _ = Fetch(true)); content.AddChild(_refresh);
+        _refresh = Ui.Button("Actualizar", () => _ = Fetch(true)); content.AddChild(_refresh);
         _more = Ui.Button("Cargar más partidas", () => _ = Fetch(false)); _more.Visible = false; content.AddChild(_more);
-        _deleteHistory = Ui.Button("Borrar historial global de Firebase", ConfirmDeleteHistory);
+        _deleteHistory = Ui.Button("Borrar historial global", ConfirmDeleteHistory);
         _deleteHistory.Name = "DeleteCloudStatistics"; _deleteHistory.Disabled = verification; content.AddChild(_deleteHistory);
         ArcanaMenuChrome.Attach(this, margin, main, "Estadísticas", 3, main.NavigateOptionAMenu);
         GetViewport().SizeChanged += ResizeFilters; ResizeFilters();

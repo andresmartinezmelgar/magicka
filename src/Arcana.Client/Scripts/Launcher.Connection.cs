@@ -38,7 +38,7 @@ public partial class Launcher
             if (selected < 0 || selected >= _lan.Length) { ShowError("Selecciona un servidor de la lista LAN."); return; }
             address = _lan[selected].Address;
         }
-        OpenRooms(address, _password.Text);
+        OpenRooms(address, "");
     }
 
     /// <summary>

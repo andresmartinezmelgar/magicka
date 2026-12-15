@@ -74,7 +74,7 @@ func _layout() -> void:
 	%Brand.text = "ARCANA" if size.x < 560 else "ARCANA ARENA"
 	%Brand.add_theme_font_size_override("font_size", 23 if compact else 32)
 	%Section.text = "  ·  " + section
-	%Section.visible = size.x >= 1120 and section != "Inicio"
+	%Section.visible = size.x >= 1120 and section == "Inventario"
 	%AccountMark.visible = show_account and size.x >= 580
 	%OptionAAccountSummary.visible = show_account
 	%OptionAAccountSummary.add_theme_font_size_override("font_size", 14 if compact else 17)
@@ -113,8 +113,6 @@ func _bar(bar: Control, top: bool) -> void:
 
 func _tab(b: Button) -> void:
 	var s := b.size
-	if b.get_index() > 0:
-		b.draw_line(Vector2(0, s.y * 0.29), Vector2(0, s.y * 0.71), Color("524958"))
 	var active := _active(b)
 	b.get_node("Group").modulate = Style.GOLD if active or b.is_hovered() or b.has_focus() else Color("dde0ef")
 	if active or b.is_hovered() or b.has_focus():

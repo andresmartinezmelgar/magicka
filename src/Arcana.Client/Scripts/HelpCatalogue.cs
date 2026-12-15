@@ -10,6 +10,9 @@ internal sealed record HelpArticle(HelpTopic Topic, string Id, string Title, str
 /// <summary>Una sola fuente de contenido para el índice, la búsqueda y la ayuda en partida.</summary>
 internal static class HelpCatalogue
 {
+    internal const string SurvivalBasics = "Tienes dos vidas. Reapareces tras la primera muerte. En cooperativo, la partida continúa mientras quede un jugador humano con vidas.";
+    internal const string SurvivalMapTips = "Los portales del mismo color están conectados. Los enemigos te buscan por todo el mapa y aparecen a 16 m o más de ti. Vigila los anillos azules de los enemigos que aceleran y los avisos de colosos.";
+
     internal static readonly HelpSection[] Sections =
     [
         new(HelpTopic.Start, "Primeros pasos", "Aprende a moverte, atacar y protegerte."),
@@ -85,6 +88,9 @@ internal static class HelpCatalogue
             (ArenaMapId.Ascension, "Coliseo de la Ascensión") })
             Add(HelpTopic.Modes, "map-" + map, name, MatchRules.Objective(GameMode.Warfare, 15, 75, map) +
                 "\n\n" + MatchRules.Details(GameMode.Warfare, map));
+        Add(HelpTopic.Modes, "survival-guide", "Guía de Supervivencia",
+            SurvivalBasics + "\n" + SurvivalMapTips +
+            "\nAbre Partida para consultar el botín y los enemigos descubiertos. En Equipo, abre Opciones para configurar el equipo automático. En Poderes puedes comprar auras y habilidades. Estadísticas incluye tu daño y los premios.");
         Add(HelpTopic.Modes, "survival-save", "Guardar una Supervivencia local",
             "La partida local se autoguarda cada 20 segundos y al cambiar de aplicación. En el menú puedes usar «Guardar partida» o «Guardar y salir». «Continuar» recupera el último punto guardado en este dispositivo.");
         Add(HelpTopic.Modes, "online-menu", "Abrir menús durante una partida",
@@ -101,7 +107,7 @@ internal static class HelpCatalogue
             EquipmentCatalogue.StatExample(EquipmentStat.Defense) + "\n\n" + EquipmentCatalogue.StatExample(EquipmentStat.ShieldCapacity) +
             "\nLa defensa reduce el daño recibido; no añade puntos al escudo. Absorción del escudo es el daño que este ha detenido.");
         Add(HelpTopic.Equipment, "sell", "Favoritos y venta automática",
-            "Los objetos equipados y favoritos están protegidos frente a la venta. En Supervivencia, una pieza que hayas llevado equipada se conserva al sustituirla. La configuración predeterminada elige equipo según tu elemento y prioridades; puedes equipar manualmente. Los míticos nunca se venden automáticamente.");
+            "Pulsa la estrella para marcar un favorito. En Inventario, abre Opciones y Venta automática para elegir la calidad mínima por ranura. Solo afecta al botín nuevo. Los objetos equipados y favoritos están protegidos frente a la venta. En Supervivencia, una pieza que hayas llevado equipada se conserva al sustituirla. La configuración predeterminada elige equipo según tu elemento y prioridades; puedes equipar manualmente. Los míticos nunca se venden automáticamente.");
         Add(HelpTopic.Equipment, "rings", "Los dos anillos",
             "Anillo de oro: en nivel 0 da una moneda extra cada 11 monedas base; cada mejora reduce el intervalo y en nivel 10 da una por moneda.\n\n" +
             "Anillo mágico: funciona automáticamente mientras lo llevas equipado. Cada activación renueva tu escudo y aplica el efecto del anillo: curar, proteger aliados, dañar, mojar o empujar. No necesitas pulsar ningún botón.\n" +

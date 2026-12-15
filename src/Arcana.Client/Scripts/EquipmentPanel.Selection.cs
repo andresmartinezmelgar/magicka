@@ -52,7 +52,7 @@ public partial class EquipmentPanel
         var choices = EquipmentQuery.Sort(allChoices, equippedId: equipped);
         _optionAItemsTab!.Text = EquipmentCatalogue.SlotName(slot) + $" · {choices.Length}";
         _pickerHelp.Text = BotInventory ? "Equipa, vende o mejora piezas de este bot con su oro de partida." :
-            "Equipada primero · Favoritos y piezas equipadas protegidos de la venta.";
+            "";
         if (AutomaticSurvivalEquipment)
             _pickerHelp.Text += _defensePlayer!.ManualEquipmentSlots.Contains(slot)
                 ? " Esta ranura conserva tu elección manual. Aplicar la configuración predeterminada restablece la selección automática."
@@ -60,6 +60,7 @@ public partial class EquipmentPanel
         if (TemporaryInventory && !BotInventory && _defensePlayer!.Items.Length >= DefenseRules.InventoryLimit)
             _pickerHelp.Text += " " + DefenseRules.InventoryFullNotice;
         if (_main.DefensiveAssistanceActive) _pickerHelp.Text += " Supervivencia máxima: tu mago mantiene el escudo y se aleja de los enemigos. Puede recibir daño.";
+        _pickerHelp.Visible = !string.IsNullOrWhiteSpace(_pickerHelp.Text);
         PrepareIcons();
         foreach (var item in choices)
         {
@@ -72,21 +73,33 @@ public partial class EquipmentPanel
             var body = new VBoxContainer(); body.AddThemeConstantOverride("separation", 8); card.AddChild(body);
             var entry = _defensePlayer?.Items.FirstOrDefault(i => i.Item.Id == item.Id);
             int itemLevel = entry?.Upgrades ?? item.UpgradeLevel;
-            body.AddChild(EquipmentIcons.Heading(item, itemLevel));
+            var heading = new HBoxContainer(); body.AddChild(heading);
+            var plate = EquipmentIcons.Heading(item, itemLevel);
+            plate.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            heading.AddChild(plate);
+            if (!BotInventory) BuildItemPreferences(heading, item);
             var content = new HBoxContainer(); content.AddThemeConstantOverride("separation", 10); body.AddChild(content);
             var description = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
             description.AddThemeConstantOverride("separation", 8); content.AddChild(description);
             EquipmentIcons.AddBadges(description, item.Slot, item.Family, item.Affix, itemLevel);
-            if (!BotInventory) BuildItemPreferences(description, item);
             BuildSaleSelection(description, item);
-            var equippedLabel = Ui.TextBlock(selected ? "EQUIPADA" : "Sin equipar", 15, selected ? Ui.Gold : Ui.Muted);
-            equippedLabel.MouseFilter = MouseFilterEnum.Ignore; description.AddChild(equippedLabel);
+            if (selected) description.AddChild(Ui.TextBlock("EQUIPADA", 15, Ui.Gold));
             var ringPreview = item.Slot == EquipmentSlot.MagicRing && _draft != null
                 ? EquipmentQuery.Preview(_draft, item, _itemLevels) : null;
             var stats = Ui.Table(2, "EquipmentItemStats_" + item.Id); body.AddChild(stats);
             RenderItemStats(stats, item);
-            AddItemEffects(body, ItemEffects(item, itemLevel, ringPreview?.After.Modifiers), "EquipmentItemEffects_" + item.Id);
-            AddComparison(body, item, ringPreview);
+            var extra = new VBoxContainer();
+            AddItemEffects(extra, ItemEffects(item, itemLevel, ringPreview?.After.Modifiers), "EquipmentItemEffects_" + item.Id);
+            AddComparison(extra, item, ringPreview);
+            var moreRows = stats.GetChildren().OfType<Control>().Skip(6).ToArray();
+            if (moreRows.Length > 0 || extra.GetChildCount() > 0)
+            {
+                foreach (var row in moreRows) row.Hide();
+                var toggle = Ui.Disclosure(body, extra, selected ? "Detalles" : "Detalles y comparación",
+                    "EquipmentDetails_" + item.Id, "Ocultar detalles");
+                toggle.Toggled += open => { foreach (var row in moreRows) row.Visible = open; };
+            }
+            else extra.Free();
             if (entry != null) description.AddChild(Ui.TextBlock($"Mejoras: {entry.Upgrades} / 10", 15, Ui.Muted));
             var actions = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ShrinkEnd };
             actions.AddThemeConstantOverride("separation", 8); content.AddChild(actions);
@@ -106,14 +119,15 @@ public partial class EquipmentPanel
                 () => ChooseItem(selected ? "" : item.Id));
             _itemButtons.Add(item.Id, equip);
             bool supportsUpgrade = entry != null || RingEffects.IsRing(item.Slot);
-            bool maximum = supportsUpgrade && !ItemAffixes.CanUpgrade(item, itemLevel);
+            if (!supportsUpgrade) continue;
+            bool maximum = !ItemAffixes.CanUpgrade(item, itemLevel);
             int cost = maximum ? 0 : entry != null ? DefenseRules.SurvivalUpgradeCost(item.Tier, itemLevel)
                 : DefenseRules.UpgradeCost(item.Tier, itemLevel);
             string currency = BotInventory ? "del bot" : entry == null ? "de cuenta" : "de partida";
             long availableGold = _defensePlayer?.Gold ?? _draft?.Gold ?? 0;
             var upgrade = PickerAction(actions, "EquipmentUpgrade_", item.Id, _upgradeIcon, Ui.Health,
-                !supportsUpgrade ? "Defensa" : maximum ? "Máximo" : $"{cost} oro",
-                !supportsUpgrade ? "Mejorar estadísticas con oro durante una partida de Defensa." : maximum ? "Esta pieza ha alcanzado su límite de mejora." :
+                maximum ? "Máximo" : $"{cost} oro",
+                maximum ? "Esta pieza ha alcanzado su límite de mejora." :
                 $"Mejorar por {cost} oro {currency}. Mejora {itemLevel + 1} / 10." +
                 (RingEffects.IsRing(item.Slot) ? " El efecto del anillo progresa con su nivel." : "") +
                 (availableGold < cost ? $" Faltan {cost - availableGold} oro." : ""), () => ClickUpgrade(item.Id));

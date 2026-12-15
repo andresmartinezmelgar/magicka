@@ -9,6 +9,7 @@ public partial class RoomLobby : Control
     private Main _main = null!;
     private string _address = "", _serverPassword = "", _playerName = "";
     private bool _serverPasswordRequired;
+    private VBoxContainer _serverKey = null!, _roomKey = null!;
     private string _selectedRoomId = "";
     private OptionButton _teamChoice = null!;
     private WizardType _wizardType;
@@ -124,8 +125,10 @@ public partial class RoomLobby : Control
         pages.AddChild(_roomPageNext);
         _objective = Ui.Label("", 15, Ui.Gold); _objective.AutowrapMode = TextServer.AutowrapMode.WordSmart; _listPane.AddChild(_objective);
         _list.ItemSelected += _ => ShowObjective();
-        var serverKeyLabel = Ui.Label("1. Contraseña del SERVIDOR (solo si está protegido)", 14, Ui.Muted);
-        serverKeyLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart; _listPane.AddChild(serverKeyLabel);
+        _serverKey = new VBoxContainer { Visible = false }; box.AddChild(_serverKey);
+        _roomKey = new VBoxContainer { Visible = false }; _listPane.AddChild(_roomKey);
+        var serverKeyLabel = Ui.Label("Contraseña del servidor", 14, Ui.Muted);
+        serverKeyLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart; _serverKey.AddChild(serverKeyLabel);
         _serverPasswordEntry = new LineEdit
         {
             Name = "ServerPasswordInput",
@@ -134,13 +137,13 @@ public partial class RoomLobby : Control
             CustomMinimumSize = new(0, 42)
         };
         _serverPasswordEntry.TextChanged += value => _serverPassword = value;
-        _listPane.AddChild(_serverPasswordEntry);
-        var roomKeyLabel = Ui.Label("2. Contraseña de la SALA seleccionada (si tiene)", 14, Ui.Muted);
-        roomKeyLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart; _listPane.AddChild(roomKeyLabel);
+        _serverKey.AddChild(_serverPasswordEntry);
+        var roomKeyLabel = Ui.Label("Contraseña de la sala", 14, Ui.Muted);
+        roomKeyLabel.AutowrapMode = TextServer.AutowrapMode.WordSmart; _roomKey.AddChild(roomKeyLabel);
         _joinPassword = new LineEdit { Name = "RoomPasswordInput", Secret = true, MaxLength = 128,
             PlaceholderText = "Clave utilizada al crear la sala",
             CustomMinimumSize = new(0, 42) };
-        _listPane.AddChild(_joinPassword);
+        _roomKey.AddChild(_joinPassword);
         var actions = new GridContainer { Columns = 4 }; actions.AddThemeConstantOverride("h_separation", 12);
         actions.AddThemeConstantOverride("v_separation", 6); _listPane.AddChild(actions);
         ActionButton(actions, "Entrar", Join, true); ActionButton(actions, "Crear sala", () => SwitchPane(true));
@@ -175,15 +178,16 @@ public partial class RoomLobby : Control
         _bots.ValueChanged += _ => UpdateRewardsHint();
         _bestOf.ItemSelected += _ => UpdateRewardsHint();
         _friendly = new CheckBox { Text = "Permitir daño entre aliados", ButtonPressed = true }; Row(grid, "Fuego amigo", _friendly);
-        _score = Number(1, 200, 15); Row(grid, "Puntos para ganar (arena / duelo)", _score);
-        _tickets = Number(5, 1000, 75); Row(grid, "Tickets por equipo (guerra)", _tickets);
+        _score = Number(1, 200, 15); Row(grid, "Puntos para ganar", _score);
+        _tickets = Number(5, 1000, 75); Row(grid, "Tickets por equipo", _tickets);
         _roomPassword = new LineEdit { Secret = true, MaxLength = 128, PlaceholderText = "Dejar vacío para sala abierta", CustomMinimumSize = new(0, 42) };
-        Row(grid, "Clave de la SALA", _roomPassword);
+        Row(grid, "Contraseña de la sala", _roomPassword);
         _creationObjective = Ui.Label("", 14, Ui.Gold); _creationObjective.AutowrapMode = TextServer.AutowrapMode.WordSmart; _createPane.AddChild(_creationObjective);
         _mode.ItemSelected += _ => ShowCreationObjective();
         _map.ItemSelected += _ => ShowCreationObjective(favorMap: true);
         _score.ValueChanged += _ => ShowCreationObjective(); _tickets.ValueChanged += _ => ShowCreationObjective();
         ShowCreationObjective();
+        ShowObjective();
         UpdateRewardsHint();
         _capacity.ValueChanged += value => _bots.MaxValue = value - 1;
         var creation = new GridContainer { Columns = 3 }; creation.AddThemeConstantOverride("h_separation", 12);
@@ -192,7 +196,7 @@ public partial class RoomLobby : Control
         _heading.TooltipText = "Cada sala tiene su partida. Las salas vacías se retiran tras 2 minutos; si el servidor se llena, se sustituyen las salas abandonadas.";
         _status = Ui.Label("Cargando salas…", 15, Ui.Muted); _status.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _status.CustomMinimumSize = new(0, 36); box.AddChild(_status);
-        var back = Ui.Button("Volver al launcher", Close); back.Name = "RoomLobbyBack";
+        var back = Ui.Button("Volver", Close); back.Name = "RoomLobbyBack";
         back.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         box.AddChild(back);
         // Acciones en el mismo lugar en lista y creación; el botón de volver
@@ -201,7 +205,7 @@ public partial class RoomLobby : Control
         _mobileCreateActions = creation;
         _status.Reparent(fixedActions);
         back.Reparent(actions);
-        var backCreate = Ui.Button("Volver al launcher", Close); backCreate.Name = "RoomLobbyBack";
+        var backCreate = Ui.Button("Volver", Close); backCreate.Name = "RoomLobbyBack";
         backCreate.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         creation.AddChild(backCreate);
         actions.Reparent(fixedActions);

@@ -122,9 +122,7 @@ func _dial() -> void:
 	var r := minf(s.x * 0.35, s.y * 0.49)
 	_header.draw_rect(Rect2(Vector2.ZERO, s), Color("0d0b20dd"))
 	Art.Style.fade(_header, Rect2(1, 1, s.x-2, s.y-2), Color("7054905d"), Color("16103100"), true)
-	Art.sigil(_header, at, r, Color(Art.GOLD, 0.19), 0)
 	Art.Decor.corners(_header, Art.GOLD, minf(s.y*0.22, 18), 2)
-	Art.rail(_header, Vector2(at.x, 1), s.x * 0.46, Art.GOLD)
 	var stamp := _last_time.split(":")
 	if stamp.size() == 2 and stamp[0].is_valid_int() and stamp[1].is_valid_int():
 		var second := stamp[1].to_int()

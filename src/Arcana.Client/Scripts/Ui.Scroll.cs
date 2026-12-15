@@ -18,7 +18,12 @@ public static partial class Ui
 
             StyleBoxFlat Style(Color color, float halfLength)
             {
-                var style = Panel(color, touch ? 10 : 6, new Color("345572"));
+                var style = Panel(color, 5);
+                style.SetBorderWidthAll(0);
+                // Reducir el dibujo sin modificar los 44 px de interacción táctil.
+                float inset = touch ? 17 : 3;
+                if (vertical) style.ExpandMarginLeft = style.ExpandMarginRight = -inset;
+                else style.ExpandMarginTop = style.ExpandMarginBottom = -inset;
                 style.ContentMarginLeft = style.ContentMarginRight = vertical ? halfWidth : halfLength;
                 style.ContentMarginTop = style.ContentMarginBottom = vertical ? halfLength : halfWidth;
                 return style;

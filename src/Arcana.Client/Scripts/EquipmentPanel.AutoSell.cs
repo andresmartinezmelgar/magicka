@@ -9,41 +9,6 @@ public partial class EquipmentPanel
     private VBoxContainer? _autoSellList;
     private bool InventoryLocked => _busy || !TemporaryInventory && _main.InventoryAutoSelling;
 
-    private EquipmentStyle? AutoSellLimit(EquipmentStyle style) => (TemporaryInventory
-        ? _defensePlayer!.AutoSellStyles : Preferences.AutoSellRules.Select(r => r.Style))
-        .Where(s => s.SameSlot(style)).OrderByDescending(s => s.Tier).ThenBy(s => s.Family)
-        .Select(s => (EquipmentStyle?)s).FirstOrDefault();
-
-    private bool AutoSells(EquipmentStyle style) => AutoSellLimit(style) is { } limit && limit.Tier >= style.Tier;
-
-    private void BuildAutoSellButton(VBoxContainer box, EquipmentItem item)
-    {
-        var style = EquipmentStyle.Of(item);
-        bool active = AutoSells(style);
-        var button = Ui.Button(active ? "Mantener ítems de menor calidad" : "Vender ítems de menor calidad",
-            () => SetAutoSell(style, !AutoSells(style), item.Id));
-        button.Name = "EquipmentAutoSell_" + item.Id; button.CustomMinimumSize = new(0, 44);
-        button.Disabled = AutomaticSurvivalEquipment || style.Tier == ItemTier.Silver && !active;
-        button.MouseFilter = MouseFilterEnum.Pass;
-        button.AutowrapMode = TextServer.AutowrapMode.WordSmart; button.AddThemeFontSizeOverride("font_size", 14);
-        var displayedLimit = active ? AutoSellLimit(style) ?? style : style;
-        button.TooltipText = displayedLimit.DescribeAutoSell() +
-            (active ? "\nPulsa para desactivar.\n" : "\nPulsa para activar.\n") +
-            "Solo botín nuevo de esta ranura, de cualquier elemento, por debajo del límite.\n" +
-            "Conserva calidad igual o superior, objetos actuales, favoritos y equipados. Sustituye el límite anterior de la ranura.\n" +
-            "También en Opciones → Venta automática.";
-        if (TemporaryInventory) button.TooltipText += "\n" + DefenseRules.InventoryFullNotice;
-        if (style.Tier == ItemTier.Silver && !active) button.TooltipText += "\nPlata es la calidad mínima; este ajuste no se puede activar.";
-        if (AutomaticSurvivalEquipment) button.TooltipText = "La configuración predeterminada vende los descartes y conserva Míticos, favoritos y piezas que elijas, sustituyas o quites a mano. Desactívala en el menú de Supervivencia para usar límites por calidad.";
-        box.AddChild(button); if (style.Tier > ItemTier.Silver || active) _preferenceActions.Add(button);
-        if (AutoSellLimit(style) is { } limit && !AutomaticSurvivalEquipment)
-        {
-            var status = Ui.Label("Venta automática activa · " + limit.DescribeAutoSell() + ". Solo botín nuevo.", 14, Ui.Muted);
-            status.Name = "EquipmentAutoSellStatus_" + item.Id;
-            status.AutowrapMode = TextServer.AutowrapMode.WordSmart; box.AddChild(status);
-        }
-    }
-
     private void SetAutoSell(EquipmentStyle style, bool enabled, string itemId = "")
     {
         if (InventoryLocked || AutomaticSurvivalEquipment || _draft == null || enabled && style.Tier == ItemTier.Silver) return;
@@ -85,22 +50,47 @@ public partial class EquipmentPanel
     {
         if (_autoSellList == null) return;
         Clear(_autoSellList);
-        _autoSellList.AddChild(Ui.Label("VENTA AUTOMÁTICA", 20, Ui.Gold));
-        var help = Ui.Label("Vende solo botín nuevo por debajo del límite de su ranura, de cualquier elemento. Conserva calidad igual o superior, objetos actuales, favoritos y equipados.\n" +
-            "Ejemplo: Gorro Mítico vende gorros nuevos Plata, Oro, Platino y Diamante.\n" +
-            (TemporaryInventory ? "Estos ajustes se guardan con esta partida.\n" + DefenseRules.InventoryFullNotice : "Estos ajustes se guardan para tu cuenta en este dispositivo."), 15, Ui.Muted);
-        help.AutowrapMode = TextServer.AutowrapMode.WordSmart; _autoSellList.AddChild(help);
-        var styles = EquipmentStyle.SlotLimits(TemporaryInventory ? _defensePlayer!.AutoSellStyles : Preferences.AutoSellRules.Select(r => r.Style));
-        foreach (var style in styles.OrderBy(s => s.Slot).ThenBy(s => s.Tier).ThenBy(s => s.Family))
+        if (_draft == null) return;
+        var help = Ui.Label(AutomaticSurvivalEquipment
+            ? "La configuración automática gestiona los descartes. Desactívala en Equipo para elegir límites."
+            : "Elige la calidad mínima que quieres conservar en cada ranura. Solo se vende botín nuevo de calidad inferior, de cualquier elemento. Los Míticos, favoritos, equipados y objetos actuales se conservan. Puedes elegir las calidades que tienes." +
+                (TemporaryInventory ? "\nSolo para esta partida. " + DefenseRules.InventoryFullNotice
+                    : "\nSe guarda para tu cuenta en este dispositivo."), 15, Ui.Muted);
+        help.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _autoSellList.AddChild(help);
+        var limits = EquipmentStyle.SlotLimits(TemporaryInventory ? _defensePlayer!.AutoSellStyles :
+            Preferences.AutoSellRules.Select(r => r.Style)).ToDictionary(s => s.Slot);
+        foreach (var slot in Enum.GetValues<EquipmentSlot>())
         {
             var row = new HBoxContainer(); _autoSellList.AddChild(row);
-            var label = Ui.Label(style.DescribeAutoSell(), 15, TierColor(style.Tier));
-            label.SizeFlagsHorizontal = SizeFlags.ExpandFill; label.AutowrapMode = TextServer.AutowrapMode.WordSmart; row.AddChild(label);
-            var keep = Ui.Button("Conservar", () => SetAutoSell(style, false)); keep.CustomMinimumSize = new(100, 44);
-            keep.MouseFilter = MouseFilterEnum.Pass; keep.Name = "EquipmentAutoSellKeep_" + style.Slot;
-            keep.Disabled = InventoryLocked || AutomaticSurvivalEquipment; row.AddChild(keep); _preferenceActions.Add(keep);
+            string title = EquipmentCatalogue.SlotName(slot);
+            bool active = limits.TryGetValue(slot, out var limit);
+            var label = Ui.TextBlock(title, 15, active ? TierColor(limit.Tier) : Ui.Muted);
+            label.SizeFlagsHorizontal = SizeFlags.ExpandFill; row.AddChild(label);
+            var choice = new ScrollOptionButton { Name = "EquipmentAutoSellLimit_" + slot, AccessibilityName = title,
+                CustomMinimumSize = new(0, 48), SizeFlagsHorizontal = SizeFlags.ExpandFill, FitToLongestItem = false };
+            row.AddChild(choice);
+            choice.AddItem("Conservar todo", (int)ItemTier.Silver);
+            // En partida, el servidor valida la pieza de referencia y su estilo completo.
+            var items = Choices(slot).Where(i => i.Tier > ItemTier.Silver)
+                .DistinctBy(i => i.Tier).ToDictionary(i => i.Tier);
+            foreach (var tier in Enum.GetValues<ItemTier>().Where(t => t > ItemTier.Silver))
+            {
+                if (!items.ContainsKey(tier) && !(active && limit.Tier == tier)) continue;
+                choice.AddItem(EquipmentCatalogue.TierName(tier), (int)tier);
+            }
+            int current = choice.GetItemIndex((int)(active ? limit.Tier : ItemTier.Silver));
+            choice.Select(current);
+            choice.Disabled = InventoryLocked || AutomaticSurvivalEquipment || choice.ItemCount == 1;
+            choice.ItemSelected += index =>
+            {
+                if (index == current) return;
+                var tier = (ItemTier)choice.GetItemId((int)index);
+                choice.Select(current);
+                if (tier == ItemTier.Silver && active) SetAutoSell(limit, false);
+                else if (items.TryGetValue(tier, out var item)) SetAutoSell(EquipmentStyle.Of(item), true, item.Id);
+            };
         }
-        if (styles.Length == 0) _autoSellList.AddChild(Ui.Label("No hay reglas de venta automática.", 15, Ui.Muted));
     }
 
     internal void AutomaticSalesFinished()

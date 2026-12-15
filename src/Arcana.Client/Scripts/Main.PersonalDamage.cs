@@ -18,7 +18,7 @@ public partial class Main
         _damageSummaryDeaths = player == null ? 0 : player.Alive ? player.Deaths : Math.Max(0, player.Deaths - 1);
         _damageSummaryEnded = false; _damageSummaryClock = 0;
     }
-    private void OpenPersonalDamageSummary() => OpenPersonalDamageSummary(automatic: false);
+    internal void OpenPersonalDamageSummary() => OpenPersonalDamageSummary(automatic: false);
     private void OpenPersonalDamageSummary(bool automatic)
     {
         if (!_playing || _snapshot?.Players.FirstOrDefault(p => p.Id == _localId) is not { } player) return;

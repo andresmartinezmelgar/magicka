@@ -39,13 +39,13 @@ public partial class DefensePanel : Control
     private string _equipmentTotalsStamp = "";
     private bool _canRestart;
     private GridContainer _navigation = null!;
-    private Button _sectionBack = null!;
+    private Button _sectionBack = null!, _botTab = null!;
     private ElementTextLabel _shopTitle = null!;
     private int _sectionIndex = -1;
     private int _powerBotId;
     private const int PowersSection = 2;
     private const int BotEquipmentSection = 7;
-    private static readonly string[] SectionNames = ["Partida", "Equipo", "Poderes", "Estadísticas", "Guía", "Reliquias", "Configuración predeterminada", "Bots aliados"];
+    private static readonly string[] SectionNames = ["Partida", "Equipo", "Poderes", "Estadísticas", "Guía", "Reliquias", "Equipo automático", "Bots aliados"];
     private WorldSnapshot? _lastSnapshot;
     private int _lastPlayerId;
     private bool _lastOnline, _lastRewardsAvailable, _lastShopOpen;
@@ -66,7 +66,7 @@ public partial class DefensePanel : Control
         _stats = Ui.Label("", Ui.IsMobile ? 13 : 15); _stats.AutowrapMode = TextServer.AutowrapMode.WordSmart; _stats.AddThemeFontSizeOverride("font_size", Ui.IsMobile ? 13 : 15); stack.AddChild(_stats);
         _metrics = Ui.Label("", 12, Ui.Muted); _metrics.AutowrapMode = TextServer.AutowrapMode.WordSmart; _metrics.AddThemeFontSizeOverride("font_size", 12); stack.AddChild(_metrics);
         BuildEquippedStrip();
-                var open = Ui.Button("Equipo / tienda", OpenShop); open.Name = "DefenseShopButton";
+                var open = Ui.Button("Menú", OpenShop); open.Name = "DefenseShopButton";
         open.CustomMinimumSize = new(0, Ui.IsMobile ? 46 : 40); stack.AddChild(open);
         _shop = new Control { Name = "DefenseShop", Visible = false }; AddChild(_shop); Ui.Full(_shop);
         var shade = new ColorRect { Color = Ui.ModalDim, MouseFilter = MouseFilterEnum.Stop };
@@ -92,8 +92,10 @@ public partial class DefensePanel : Control
         _navigation.AddThemeConstantOverride("v_separation", 10); content.AddChild(_navigation);
         for (int i = 0; i < SectionNames.Length; i++)
         {
+            if (i is 4 or 6) continue; // Guía y configuración se abren desde Partida y Equipo.
             int section = i;
             var tab = Ui.ExitButton(SectionNames[i], () => ShowSection(section), "DefenseTab" + i);
+            if (i == BotEquipmentSection) { _botTab = tab; tab.Hide(); }
             tab.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             tab.CustomMinimumSize = new(0, 54);
             tab.AddThemeFontSizeOverride("font_size", Ui.IsMobile ? 18 : 17);
@@ -109,11 +111,9 @@ public partial class DefensePanel : Control
         Wrapped(_sections[5], "Las reliquias recogidas se conservan durante esta partida. Sus efectos están separados del equipo.", 16, Ui.Muted);
         var survival = _sections[0];
         _result = Wrapped(survival, "", 18, Ui.Gold);
-        Wrapped(survival, "Tienes dos vidas: tras la primera muerte reapareces; la segunda te elimina. En cooperativo la partida sigue mientras quede un humano con vidas.", 16);
-        Wrapped(survival, "Recorre el mapa por sus pasillos y usa los portales del mismo color para cruzar el mapa. Los enemigos te buscan desde cualquier zona, pero nunca aparecen dentro de un radio de 16 m a tu alrededor.", 16);
-        Wrapped(survival, "Aparecen colosos a intervalos variables. Algunos minions aceleran durante unos segundos: vigila sus anillos azules.", 16, Ui.Muted);
-        Wrapped(survival, "Cómo mejorar", 18, Ui.Gold);
-        Wrapped(survival, "EQUIPO: recoge, equipa y mejora piezas.\nPODERES: compra auras y habilidades automáticas.\nESTADÍSTICAS: consulta los bonos y los premios por supervivencia.", 16);
+        Wrapped(survival, HelpCatalogue.SurvivalBasics, 16);
+        var guide = Ui.Button("Guía de botín y enemigos", () => ShowSection(4));
+        guide.Name = "DefenseGuide"; survival.AddChild(guide);
         var equipment = _sections[1];
         _equipmentSummary = Wrapped(equipment, "", 16, Ui.Gold);
         _equipmentSummary.Name = "DefenseEquipmentSummary";
@@ -129,7 +129,6 @@ public partial class DefensePanel : Control
         { tab.SizeFlagsHorizontal = SizeFlags.ExpandFill; tab.CustomMinimumSize = new(0, 48); tab.AddThemeFontSizeOverride("font_size", Ui.IsMobile ? 17 : 16); powerNavigation.AddChild(tab); }
         _passiveSection = new VBoxContainer(); _passiveSection.AddThemeConstantOverride("separation", 10); powers.AddChild(_passiveSection);
         _auraSection = new VBoxContainer(); _auraSection.AddThemeConstantOverride("separation", 10); powers.AddChild(_auraSection);
-        Wrapped(_auraSection, "AURAS · siempre activas alrededor del mago", 18, Ui.Gold);
         for (int i = 0; i < DefenseRules.AuraCount; i++)
         {
             int aura = i; var card = Card(_auraSection);
@@ -137,7 +136,6 @@ public partial class DefensePanel : Control
             var button = Ui.Button("", () => BuyPower(automatic: false, slot: aura));
             button.Name = "DefenseAura" + i; card.AddChild(button); _auras.Add(button);
         }
-        Wrapped(_passiveSection, "HABILIDADES · se activan solas en combate", 18, Ui.Gold);
         for (int i = 0; i < 4; i++)
         {
             int passive = i; var card = Card(_passiveSection);
@@ -146,12 +144,14 @@ public partial class DefensePanel : Control
             button.Name = "DefensePassive" + i; card.AddChild(button); _passives.Add(button);
         }
         var statistics = _sections[3];
-        Wrapped(statistics, "BONIFICACIONES DEL EQUIPO · POR PIEZA", 18, Ui.Gold);
+        var damage = Ui.Button("Mi daño", main.OpenPersonalDamageSummary);
+        damage.Name = "DefensePersonalDamage"; statistics.AddChild(damage);
+        Wrapped(statistics, "EQUIPO", 18, Ui.Gold);
         _equipmentTotals = Ui.Table(2, "DefenseEquipmentTotals"); statistics.AddChild(_equipmentTotals);
         _equipmentTotalsEmpty = Wrapped(statistics, "No hay bonificaciones activas en el equipo actual.", 15, Ui.Muted);
-        Wrapped(statistics, "MEJORAS DE PARTIDA · NIVEL, RELIQUIAS Y PODERES", 18, Ui.Gold);
+        Wrapped(statistics, "MEJORAS DE PARTIDA", 18, Ui.Gold);
         _progressTotals = Ui.Table(2, "DefenseProgressStatsTable"); statistics.AddChild(_progressTotals);
-        Wrapped(statistics, "TOTAL EFECTIVO EN PARTIDA · equipo, nivel y mejoras", 18, Ui.Gold);
+        Wrapped(statistics, "TOTAL EN PARTIDA", 18, Ui.Gold);
         _totals = Ui.Table(2, "DefenseTotals"); statistics.AddChild(_totals);
         _rules = Wrapped(statistics, "", 15, Ui.Muted);
         BuildGuide(_sections[4]);
@@ -185,7 +185,7 @@ public partial class DefensePanel : Control
         _powerBotId = botId;
         _sectionIndex = index; _navigation.Visible = false; _sectionBack.Visible = true;
         _shopTitle.Text = bot is { } target ? $"PODERES · {target.Wizard.Name}" :
-            "SUPERVIVENCIA · " + SectionNames[index].ToUpperInvariant();
+            SectionNames[index].ToUpperInvariant();
         for (int i = 0; i < _sections.Count; i++) _sections[i].Visible = i == index;
         _scroll.ScrollVertical = 0;
         if (index == 1) OpenEquipmentInventory();
@@ -198,8 +198,8 @@ public partial class DefensePanel : Control
     private void ShowMenu()
     {
         _powerBotId = 0;
-        _sectionIndex = -1; _navigation.Visible = true;
-        _shopTitle.Text = "SUPERVIVENCIA · MENÚ";
+        _sectionIndex = -1; _navigation.Visible = true; _sectionBack.Visible = false;
+        _shopTitle.Text = "SUPERVIVENCIA";
         foreach (var section in _sections) section.Visible = false;
         _scroll.ScrollVertical = 0;
         UpdateShopWalletAndPowers();
@@ -211,8 +211,15 @@ public partial class DefensePanel : Control
         _auraTab.AddThemeColorOverride("font_color", automatic ? Ui.Text : Ui.Gold);
         _scroll.ScrollVertical = 0;
     }
-    private static string PriceLabel(int cost, int gold, bool max) => max ? "Nivel máximo" :
-        gold < cost ? $"Faltan {cost - gold} oro · coste {cost}" : $"Comprar / mejorar · {cost} oro";
+    private static void ShowPrice(Button button, int level, int maximum, int cost, int gold, bool buying)
+    {
+        bool max = level >= maximum, insufficient = !max && gold < cost;
+        button.SetMeta("power_level", new Vector2I(level, maximum));
+        button.Text = max ? "Nivel máximo" : (level == 0 ? "Comprar" : "Mejorar") + $" · {cost} oro";
+        button.TooltipText = insufficient ? $"Faltan {cost - gold} oro" : "";
+        button.Disabled = !buying || max || insufficient;
+        button.AddThemeColorOverride("font_disabled_color", insufficient ? Ui.Red : Ui.Muted);
+    }
 
     internal Rect2 SummaryRectForVerification => _summary.GetGlobalRect();
     public bool BlocksTouch(Vector2 point) => _summary.GetGlobalRect().HasPoint(point) || EquippedHud.Contains(point) || ShopOpen;

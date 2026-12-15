@@ -43,6 +43,9 @@ public partial class ReleaseUpdateNotice
             await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             if (!_headline!.Text.Contains("prueba") || !_subtitle!.Text.Contains(_activePlan.SourceBranch) || _downloading)
                 throw new InvalidOperationException("La preliminar no identifica su origen o descarga sin consentimiento.");
+            if (_changes == null || _changes.IsVisibleInTree())
+                throw new InvalidOperationException("Las novedades deben empezar plegadas.");
+            ((Button)_changes.GetParent().FindChild("ReleaseChangesToggle", false, false)).ButtonPressed = true;
             if (_changes?.Text.Contains(_activePlan.Changes[0]) != true || !_changes.IsVisibleInTree())
                 throw new InvalidOperationException("El aviso no muestra las novedades de la versión seleccionada.");
             _identity = "qa-preview-account|preview";

@@ -37,7 +37,8 @@ public static class RoundPresentation
             : "";
         string next = complete ? "Preparación de la siguiente serie" :
             hasSeries ? "Siguiente ronda" : "Nueva partida";
-        return headline + "\nGANADOR: " + winner + score +
+        string detail = !known || state.Mode == GameMode.Arena && !victory ? "\nGanador: " + winner : "";
+        return headline + detail + score +
             $"\n{next} en {Math.Ceiling(Math.Max(0, state.RestartIn))} s";
     }
 

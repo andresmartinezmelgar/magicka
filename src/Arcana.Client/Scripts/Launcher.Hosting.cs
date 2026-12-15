@@ -100,7 +100,7 @@ public partial class Launcher
     }
 
     private void UpdateConnectLabel() => _connect.Text = _tabs.CurrentTab switch
-    { 0 => "Ver salas", 1 => "Ver salas del servidor LAN", 2 => "Entrenar con bots", _ => _host.Running ? "Ver mis salas" : "Iniciar servidor y ver salas" };
+    { 0 => "Ver salas", 1 => "Ver salas del servidor LAN", 2 => _practiceMode.GetSelectedId() == (int)GameMode.Defense ? "Jugar" : "Entrenar", _ => _host.Running ? "Ver mis salas" : "Iniciar servidor y ver salas" };
 
     public override void _ExitTree() { GetViewport().SizeChanged -= UpdateResponsiveMenu; CancelOnlineSearch(); _search?.Cancel(); _search?.Dispose(); _host.Dispose(); }
 }

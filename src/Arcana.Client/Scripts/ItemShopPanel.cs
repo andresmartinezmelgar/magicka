@@ -61,8 +61,6 @@ public partial class ItemShopPanel : Control
         _status = Wrapped(body, "Conectando con la tienda…", 15, Ui.Muted); _status.Name = "ShopStatus";
         _equipmentArea = new VBoxContainer { Name = "ShopEquipmentArea", SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _equipmentArea.AddThemeConstantOverride("separation", 10); body.AddChild(_equipmentArea);
-        var explanation = Wrapped(_equipmentArea, "EQUIPAMIENTO DEL DÍA · Seis piezas para tu próxima partida", 18, Ui.Gold);
-        explanation.Visible = !Ui.IsMobile;
         var toolbar = new HBoxContainer(); toolbar.AddThemeConstantOverride("separation", 8); _equipmentArea.AddChild(toolbar);
         _refresh = Ui.Button("Ver anuncio y renovar ofertas · 1/día", () => _ = RenewAfterAd()); _refresh.Name = "ShopRefreshAd";
         _refresh.Disabled = true;
@@ -84,7 +82,7 @@ public partial class ItemShopPanel : Control
         var comparisonScroll = new ContentScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         _comparison.AddChild(comparisonScroll); Ui.VisibleVerticalScroll(comparisonScroll);
         var comparisonBody = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }; comparisonScroll.AddChild(comparisonBody);
-        comparisonBody.AddThemeConstantOverride("separation", 12); comparisonBody.AddChild(Ui.Label("COMPARACIÓN DEL EQUIPO", 24, Ui.Gold));
+        comparisonBody.AddThemeConstantOverride("separation", 12);
         _comparisonItem = EquipmentIcons.Plate(); comparisonBody.AddChild(_comparisonItem);
         _comparisonText = Wrapped(comparisonBody, "", 17); _comparisonText.Name = "ShopComparisonText";
         ArcanaMenuChrome.Attach(this, margin, main, "Tienda", 7, main.NavigateOptionAMenu);

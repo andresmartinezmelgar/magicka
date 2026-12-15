@@ -63,7 +63,7 @@ public partial class ArcanaMenuChrome : Control
         string state = synced ? "Google ✓"
             : google ? (compact ? "Sin sincronizar" : Ui.IsMobile ? "Google sin perfil" : "Google · sin sincronizar")
             : "Sin Google";
-        _frame.Call("set_account", name + " · " + state);
+        _frame.Call("set_account", google ? name + " · " + state : "Invitado");
         _player.TooltipText = google ? "Estado de la cuenta Google. Consulta los detalles en Inicio → Mi perfil." : "Sesión de invitado";
     }
 

@@ -21,7 +21,6 @@ public partial class RoomLobby
                 {
                     button.CustomMinimumSize = new(0, compact ? Ui.IsMobile ? 60 : 48 : Ui.IsMobile ? 66 : 48);
                     button.AddThemeFontSizeOverride("font_size", compact ? 16 : 20);
-                    if (button.Name == "RoomLobbyBack") button.Text = compact ? "Volver" : "Volver al launcher";
                 }
         _status.CustomMinimumSize = new(0, compact ? 0 : 36);
         _status.AddThemeFontSizeOverride("font_size", compact ? 14 : 15);
@@ -62,6 +61,7 @@ public partial class RoomLobby
         if (create && _serverStarting) { ShowStartup(); return; }
         _listPane.Visible = !create;
         _createPane.Visible = create;
+        UpdateTeamChoice();
         if (_mobileListActions != null) _mobileListActions.Visible = !create;
         if (_mobileCreateActions != null) _mobileCreateActions.Visible = create;
         if (_mobileScroll != null) _mobileScroll.ScrollVertical = 0;
@@ -77,17 +77,26 @@ public partial class RoomLobby
             _selectedRoomId = room?.Id ?? "";
             if (_joinPassword != null) _joinPassword.Text = "";
         }
-        _objective.Text = room == null ? "Selecciona una sala para ver su objetivo."
-            : MatchRules.Objective(room.Mode, room.ScoreLimit, room.Tickets, room.Map) +
-                (room.Mode == GameMode.Defense ? "\n" + SurvivalDifficulties.Description(room.SurvivalDifficulty) : "") +
-                (room.PasswordRequired ? "\nEsta sala tiene una clave propia; no es la del servidor." : "\nSala sin contraseña propia.");
+        _roomKey.Visible = room?.PasswordRequired == true;
+        _serverKey.Visible = _serverPasswordRequired;
+        UpdateTeamChoice();
+        _objective.Visible = room != null;
+        _objective.Text = room == null ? "" : MatchRules.Objective(room.Mode, room.ScoreLimit, room.Tickets, room.Map) +
+            (room.Mode == GameMode.Defense ? "\n" + SurvivalDifficulties.Description(room.SurvivalDifficulty) : "");
+    }
+
+    private void UpdateTeamChoice()
+    {
+        GameMode? mode = _createPane.Visible ? (GameMode)_mode.GetSelectedId() : Selected()?.Mode;
+        ((Control)_teamChoice.GetParent()).Visible = mode is GameMode.Warfare or GameMode.Duel;
+        _teamChoice.Disabled = _busy || mode == GameMode.Defense;
     }
 
     private void UpdateRewardsHint()
     {
         if (_rewardHint == null) return;
         _rewardHint.Text = !_rewardsConfigured
-            ? "SIN RECOMPENSAS: el servidor no tiene Firebase habilitado. Configura el servidor con cuentas para probar premios."
+            ? "Este servidor no concede recompensas."
             : (GameMode)_mode.GetSelectedId() == GameMode.Defense
                 ? "Defensa: un objeto cada cinco minutos activos por humano con Google, hasta cuatro. Los bots aliados están permitidos."
                 : _bots.Value > 0
@@ -111,7 +120,13 @@ public partial class RoomLobby
         _capacity.MaxValue = mode == GameMode.Defense ? 4 : 16;
         _bots.MaxValue = _capacity.Value - 1;
         _bestOf.Disabled = _busy || mode is GameMode.Defense or GameMode.Arena;
-        _teamChoice.Disabled = _busy || mode == GameMode.Defense;
+        UpdateTeamChoice();
+        ((Control)_capacity.GetParent()).Visible = mode != GameMode.Duel;
+        ((Control)_bestOf.GetParent()).Visible = mode is GameMode.Duel or GameMode.Warfare;
+        ((Control)_friendly.GetParent()).Visible = mode is GameMode.Duel or GameMode.Warfare;
+        ((Control)_tickets.GetParent()).Visible = mode == GameMode.Warfare &&
+            definition.HoldSeconds == 0 && !definition.SequentialCapture;
+        ((Control)_score.GetParent()).Visible = mode is GameMode.Duel or GameMode.Arena;
         _friendly.Disabled = _busy || mode == GameMode.Defense;
         if (mode == GameMode.Defense) _friendly.ButtonPressed = false;
         if (mode == GameMode.Duel) _capacity.Value = 2;

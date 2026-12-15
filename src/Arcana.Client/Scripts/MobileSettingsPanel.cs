@@ -60,15 +60,15 @@ public partial class MobileSettingsPanel : Control
         frame.AddChild(scroll); Ui.VisibleVerticalScroll(scroll);
         var box = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         box.AddThemeConstantOverride("separation", 8); scroll.AddChild(box);
-        var help = Ui.Label("Mueve, redimensiona u oculta los botones, joysticks, equipo, temporizador, estado del jugador, mezcla, minimapa, avisos y paneles informativos. Los elementos ocultos se conservan en la lista para recuperarlos.", 16, Ui.Muted);
+        var help = Ui.Label("Ajusta los controles y el HUD. Puedes recuperar los elementos ocultos desde la lista.", 16, Ui.Muted);
         help.AutowrapMode = TextServer.AutowrapMode.WordSmart; box.AddChild(help);
         _sliders = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }; _sliders.AddThemeConstantOverride("separation", 8); box.AddChild(_sliders);
         BuildFields();
-        var edit = Ui.Button("Mover y redimensionar cada elemento", StartEditing); edit.Name = "TouchEditPositions"; box.AddChild(edit);
+        var edit = Ui.Button("Editar posición y tamaño", StartEditing); edit.Name = "TouchEditPositions"; box.AddChild(edit);
         _status = Ui.Label("", 15, Ui.Gold); _status.AutowrapMode = TextServer.AutowrapMode.WordSmart; box.AddChild(_status);
         var footer = new HBoxContainer(); box.AddChild(footer);
         foreach (var button in new[] { Ui.Button("Restablecer", () => { _settings = new(); BuildFields(); }),
-            Ui.Button("Cancelar", () => Canceled?.Invoke()), Ui.Button("Guardar", Save) })
+            Ui.Button("Guardar", Save, true) })
         { button.SizeFlagsHorizontal = SizeFlags.ExpandFill; button.CustomMinimumSize = new(0, 48); footer.AddChild(button); }
         if (menuOwner != null) ArcanaMenuChrome.Attach(_form, margin, menuOwner, "Controles táctiles", 3,
             page => { Canceled?.Invoke(); menuOwner.NavigateOptionAMenu(page); });
@@ -84,7 +84,7 @@ public partial class MobileSettingsPanel : Control
         _elementPicker.ItemSelected += index => { if (index >= 0 && index < _pickerKeys.Length) _preview.SelectEditorControl(_pickerKeys[index]); };
         _hideElement = new CheckBox { Name = "TouchHideSelected", Text = "Ocultar en partida", Disabled = true }; tools.AddChild(_hideElement);
         _hideElement.Toggled += hidden => _preview.SetSelectedHidden(hidden);
-        var instruction = Ui.Label("Arrastra para mover. Selecciona una pieza o botón y usa su esquina o la barra para cambiar solo su tamaño.", 14, Ui.Gold);
+        var instruction = Ui.Label("Arrastra para mover. Ajusta el tamaño con la esquina o la barra.", 14, Ui.Gold);
         instruction.AutowrapMode = TextServer.AutowrapMode.WordSmart; tools.AddChild(instruction);
         _selectionName = Ui.Label("Selecciona un elemento", 14, Ui.Muted);
         _selectionName.CustomMinimumSize = new(0, 36); _selectionName.ClipText = true;

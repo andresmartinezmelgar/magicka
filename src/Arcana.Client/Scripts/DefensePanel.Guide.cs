@@ -13,12 +13,13 @@ public partial class DefensePanel
     private void BuildGuide(VBoxContainer section)
     {
         var navigation = new HBoxContainer(); section.AddChild(navigation);
-        _lootGuideTab = Ui.Button("Botín · % de drop", () => ShowGuide(false));
+        _lootGuideTab = Ui.Button("Botín", () => ShowGuide(false));
         _enemyGuideTab = Ui.Button("Enemigos descubiertos", () => ShowGuide(true));
         foreach (var tab in new[] { _lootGuideTab, _enemyGuideTab })
         { tab.SizeFlagsHorizontal = SizeFlags.ExpandFill; tab.CustomMinimumSize = new(0, 48); tab.AddThemeFontSizeOverride("font_size", 16); navigation.AddChild(tab); }
         _lootGuide = new VBoxContainer { Name = "DefenseLootGuide" }; section.AddChild(_lootGuide);
         _lootGuide.AddThemeConstantOverride("separation", 12);
+        Wrapped(_lootGuide, HelpCatalogue.SurvivalMapTips, 15, Ui.Muted);
         var drops = Ui.Table(2, "DefenseDropRates"); _lootGuide.AddChild(drops);
         Row(drops, "Monedas · oro compartido con todos", Percent(DefenseRules.GoldDropChance));
         Row(drops, "Pieza de equipo · por defensor", Percent(DefenseRules.EquipmentDropChance));

@@ -2,14 +2,11 @@ extends RefCounted
 ## Ilustraciones del menú. El cielo se pinta una vez por cambio de tamaño o sección.
 const Style = preload("res://Menus/Skin.gd")
 const SKY = preload("res://Menus/Art/Twilight.webp")
-const BOOK = preload("res://Menus/Art/Grimoire.svg")
 const SEAL = preload("res://Menus/Art/Seal.svg")
-const CRYSTAL = preload("res://Assets/CapturePoints/crystal.png")
 const SOLAR = preload("res://Assets/CapturePoints/solar.png")
 const ICE = preload("res://Assets/CapturePoints/ice.png")
 const ARCANE = preload("res://Assets/CapturePoints/arcane.png")
 const FIRE = preload("res://Assets/CapturePoints/fire.png")
-const NATURE = preload("res://Assets/CapturePoints/nature.png")
 const CRYOMANCER = preload("res://Assets/Wizards/cryomancer.png")
 const PYROMANCER = preload("res://Assets/Wizards/pyromancer.png")
 const STORMCALLER = preload("res://Assets/Wizards/stormcaller.png")
@@ -32,15 +29,6 @@ const TOPICS = {
 static func hue(section: String) -> Color:
 	return HUES.get(section, Style.GOLD)
 
-static func sigil(section: String) -> Texture2D:
-	match section:
-		"PvP", "Salas PvP", "Sala de espera": return FIRE
-		"Mi perfil", "Inventario": return ARCANE
-		"Contra la IA", "Carga": return ICE
-		"Bestiario": return NATURE
-		"Ayuda", "Tienda": return SOLAR
-	return CRYSTAL
-
 static func panorama(canvas: Control, section: String) -> void:
 	var s := canvas.size
 	if s.x < 1 or s.y < 1:
@@ -55,12 +43,6 @@ static func panorama(canvas: Control, section: String) -> void:
 	var alpha := 0.6 if section in ["Estadísticas", "Bestiario", "Mi perfil"] else 0.28
 	Style.fade(canvas, rect, Color(Style.INK, alpha), Color("05051bc7"), true)
 	Style.fade(canvas, rect, Color(ink, 0.055), Color(ink, 0.0))
-	if section == "Mi perfil" and s.x >= 1220:
-		# La ficha ocupa la columna central. Los sellos flanquean los márgenes libres.
-		var radius := minf(165, (s.x - 900) * 0.2)
-		for side in [0.0, 1.0]:
-			var center := Vector2(absf(s.x * side - radius * 1.12), s.y * 0.5)
-			stamp(canvas, ARCANE, center, radius, 0.55)
 
 static func stamp(canvas: Control, texture: Texture2D, center: Vector2, radius: float, opacity: float) -> void:
 	var r := Vector2.ONE * radius
@@ -74,75 +56,35 @@ static func corners(c: Control, ink: Color, reach: float, inset: float) -> void:
 			origin + k * Vector2(0, reach)]), ink, 1.15, true)
 		Style.star(c, point, clampf(reach * 0.16, 1.6, 4), Style.GOLD)
 
-static func panel(c: Control, section: String, outer: bool, accent: Color) -> void:
+static func panel(c: Control, outer: bool, accent: Color) -> void:
 	var s := c.size
 	if s.x < 70 or s.y < 30:
 		return
-	var hero := c.name in [&"OptionAHero", &"ShopHero"]
-	var portrait := c.name == &"EquipmentAvatarPane"
-	var glow := 0.25 if hero else (0.12 if outer else 0.08)
-	var cap := minf(s.y - 6, 190.0)
-	Style.fade(c, Rect2(4, 3, s.x - 8, cap), Color(accent, glow), Color(accent, 0.0), true)
-	if hero or outer or portrait:
-		corners(c, accent, 25 if outer else 15, 3)
-		var center := Vector2(s.x * 0.5, 1.5)
-		var length := minf(s.x * 0.30, 210)
-		Style.fade(c, Rect2(center - Vector2(length, 0), Vector2(length, 1)), Color(accent, 0), accent)
-		Style.fade(c, Rect2(center, Vector2(length, 1)), accent, Color(accent, 0))
-		Style.star(c, center + Vector2(0, 1), 5, Style.GOLD)
-	if portrait:
-		stamp(c, ARCANE, s * Vector2(0.5, 0.46), minf(s.x, s.y) * 0.49, 0.72)
-	elif hero and s.x > 620:
-		var at := Vector2(s.x * (0.85 if c.name == &"OptionAHero" else 0.62), s.y * 0.50)
-		stamp(c, sigil(section), at, s.y * 0.48, 0.76)
-		if c.name == &"OptionAHero":
-			var r := Vector2.ONE * s.y * 0.26
-			c.draw_texture_rect(Style.icon(6 if section == "PvP" else 7), Rect2(at - r, 2 * r), false, Color.WHITE)
-	elif outer and s.y > 260 and s.x > 380:
-		var r := minf(s.y * 0.44, s.x * 0.27)
-		var at := Vector2(s.x - r * 1.1, s.y * 0.50)
-		stamp(c, sigil(section), at, r, 0.15 if section in ["Salas PvP", "Mi perfil"] else 0.075)
-		if section == "Ayuda":
-			var book_size := Vector2(1, 0.7) * r * 1.3
-			c.draw_texture_rect(BOOK, Rect2(at - book_size * 0.5, book_size), false, Color(1, 1, 1, 0.10))
+	if outer:
+		Style.fade(c, Rect2(0, 0, s.x, minf(s.y, 150)), Color(accent, 0.085), Color(accent, 0), true)
+		corners(c, accent, 20, 3)
+	if c.name == &"EquipmentAvatarPane":
+		stamp(c, ARCANE, s * Vector2(0.5, 0.46), minf(s.x, s.y) * 0.49, 0.65)
 
-static func action(b: Button, ink: Color, gilded: bool, topic: String) -> void:
-	var s := b.size
-	if s.x < 56 or s.y < 32:
-		return
-	var bright := b.is_hovered() or b.has_focus()
-	if not topic.is_empty():
-		var entry: Array = TOPICS[topic]
-		var accent: Color = entry[1]
-		Style.fade(b, Rect2(4, 2, s.x - 8, s.y - 4), Color(accent, 0.17), Color(accent, 0.02))
-		var radius := clampf(s.y * 0.25, 16, 27)
-		var at := Vector2(40, s.y / 2)
-		b.draw_arc(at, radius + 1, 0, TAU, 48, Color(accent, 0.65), 1.2, true)
-		b.draw_arc(at, radius + 5, -0.5, 2.1, 20, Color(accent, 0.5), 1.0, true)
-		if entry[0] == -2:
-			var stick := at + Vector2(6, -6)
-			b.draw_arc(at + Vector2(-4, 3), 9, 0, TAU, 26, accent, 1.8, true)
-			b.draw_line(at + Vector2(-4, 3), stick, accent, 2.2, true)
-			b.draw_circle(stick, 5, accent, true, -1, true)
-		elif entry[0] == -3:
-			Style.star(b, at + Vector2(-4, 1), 12, accent)
-			Style.star(b, at + Vector2(8, -8), 6, accent)
-			Style.star(b, at + Vector2(8, 8), 4, accent)
-		elif entry[0] == -1:
-			stamp(b, SEAL, at, radius * 0.78, 1.0)
-		else:
-			var r := Vector2.ONE * radius * 0.65
-			b.draw_texture_rect(Style.icon(entry[0]), Rect2(at - r, r * 2), false, accent)
-		Style.star(b, at + Vector2(0, -radius - 1), 3.8, Style.GOLD)
-		return
-	if b.disabled:
-		return
-	var edge := Color("fff0bc") if gilded else ink
-	if gilded or bright:
-		corners(b, edge, 11, 3)
-	elif s.x > 124:
-		var l := minf(s.x * 0.36, 74)
-		Style.fade(b, Rect2(8, 1, l, 1), Color(edge, 0.7), Color(edge, 0))
+static func topic_icon(b: Button, topic: String) -> void:
+	var entry: Array = TOPICS[topic]
+	var accent: Color = entry[1]
+	var radius := clampf(b.size.y * 0.25, 16, 25)
+	var at := Vector2(36, b.size.y / 2)
+	b.draw_arc(at, radius + 1, 0, TAU, 48, Color(accent, 0.58), 1.2, true)
+	if entry[0] == -2:
+		var stick := at + Vector2(6, -6)
+		b.draw_arc(at + Vector2(-4, 3), 9, 0, TAU, 26, accent, 1.8, true)
+		b.draw_line(at + Vector2(-4, 3), stick, accent, 2.2, true)
+		b.draw_circle(stick, 5, accent, true, -1, true)
+	elif entry[0] == -3:
+		Style.star(b, at + Vector2(-4, 1), 12, accent)
+		Style.star(b, at + Vector2(8, -8), 6, accent)
+	elif entry[0] == -1:
+		stamp(b, SEAL, at, radius * 0.78, 1.0)
+	else:
+		var r := Vector2.ONE * radius * 0.65
+		b.draw_texture_rect(Style.icon(entry[0]), Rect2(at - r, r * 2), false, accent)
 
 static func empty_rooms(c: Control, rows: Node) -> void:
 	if rows.get_child_count() == 0 and c.size.y > 64:

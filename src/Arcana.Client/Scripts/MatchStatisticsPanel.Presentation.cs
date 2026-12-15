@@ -23,6 +23,11 @@ public partial class MatchStatisticsPanel
         foreach (Node child in _body.GetChildren()) { _body.RemoveChild(child); child.QueueFree(); }
         _totals.Clear(); _tableIndex = 0; _chartIndex = 0; _chartValues.Clear();
         _source.Disabled = _view.Selected is not (1 or 3);
+        ((Control)_source.GetParent()).Visible = !_source.Disabled;
+        var selections = new[] { _view, _mode, _period, _version, _source, _scale };
+        _filterSummary.Text = string.Join(" · ", selections.Where(c => c.Selected >= 0 &&
+            (c == _view || c == _mode || c == _period || c.Selected > 0) && (c != _source || !_source.Disabled))
+            .Select(c => c.GetItemText(c.Selected))) + (_unfinished.ButtonPressed ? "" : " · Solo finalizadas");
         _source.TooltipText = "El origen del ataque filtra las vistas Elementos y Hechizos.";
         int days = _period.Selected switch { 1 => 7, 2 => 30, 3 => 90, _ => 0 };
         string since = DateTime.UtcNow.AddDays(-Math.Max(0, days - 1)).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);

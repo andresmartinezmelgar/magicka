@@ -260,13 +260,31 @@ public partial class Main
                 await Frames(); var shop = _defensePanel!;
                 foreach (int section in new[] { 0, 2, 3, 4, 5, 6 })
                 {
-                    shop.OpenShop(); shop.ShowSection(section); await Frames();
+                    shop.OpenShop(); await Frames();
+                    Check(!((Button)shop.FindChild("DefenseShopBack", true, false)).Visible &&
+                        ((GridContainer)shop.FindChild("DefenseMenu", true, false)).GetChildren()
+                            .OfType<Button>().Count(b => b.Visible) == 5, "Acciones redundantes en Supervivencia sin bots.");
+                    if (section == 4)
+                    {
+                        shop.ShowSection(0);
+                        ((Button)shop.FindChild("DefenseGuide", true, false)).EmitSignal(Button.SignalName.Pressed);
+                    }
+                    else if (section == 6)
+                    {
+                        shop.ShowSection(1); await Frames();
+                        ((MenuButton)shop.EquipmentInventory!.FindChild("EquipmentActions", true, false)).GetPopup()
+                            .EmitSignal(PopupMenu.SignalName.IdPressed, 6L);
+                    }
+                    else shop.ShowSection(section);
+                    await Frames();
                     AssertVisibleTextFits(shop);
                     Check(!((Control)shop.FindChild("DefenseMenu", true, false)).IsVisibleInTree() &&
                         ((Control)shop.FindChild("DefenseSection" + section, true, false)).IsVisibleInTree(),
                         "Un apartado mezcla el menú con su contenido: " + section);
                     ((ScrollContainer)shop.FindChild("DefenseShopScroll", true, false)).ScrollVertical = int.MaxValue;
                     await Frames(); await Click(Exit(shop, "DefenseShopBack"));
+                    if (section == 4) await Click(Exit(shop, "DefenseShopBack"));
+                    if (section == 6) await Click(Exit(shop.EquipmentInventory!, "EquipmentBackToShop"));
                     Check(shop.ShopOpen && _practice.DefensePaused && ((Control)shop.FindChild("DefenseMenu", true, false)).IsVisibleInTree() &&
                         !((Control)shop.FindChild("DefenseSection" + section, true, false)).IsVisibleInTree(),
                         "Atrás no vuelve al menú o reanuda el combate: " + section);
@@ -360,8 +378,10 @@ public partial class Main
                     selectedSetup.Items.Any(i => i.Item.Id == boots.Id) && selectedSetup.Items.Any(i => i.Item.Id == otherBoots.Id),
                     "La nueva pestaña no equipa Marca y Eco o vende las botas que ya se habían equipado.");
                 shop.ShowSection(1); await Frames(); inventory = shop.EquipmentInventory!; inventory.PressInspect(EquipmentSlot.Boots); await Frames();
-                Check(((Button)inventory.FindChild("EquipmentAutoSell_" + markBoots.Id, true, false)).Disabled,
+                ((MenuButton)inventory.FindChild("EquipmentActions", true, false)).GetPopup().EmitSignal(PopupMenu.SignalName.IdPressed, 5L);
+                Check(((OptionButton)inventory.FindChild("EquipmentAutoSellLimit_Boots", true, false)).Disabled,
                     "El filtro por calidad compite con la configuración automática.");
+                inventory.HandleBack();
                 var manualBoots = EquipmentCatalogue.Generate(new(965), tier: ItemTier.Mythic, slot: EquipmentSlot.Boots)
                     with { Affix = new(ItemAffixKind.DoubleBurn) };
                 grant.Invoke(_practice, [player, manualBoots]); await Frames();

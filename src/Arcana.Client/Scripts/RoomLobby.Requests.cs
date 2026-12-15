@@ -26,10 +26,17 @@ public partial class RoomLobby
         _status.Text = error;
         _status.AddThemeColorOverride("font_color", Ui.Red);
         // El error de conexión se muestra AQUÍ, no en el launcher oculto detrás.
-        if (!Ui.IsMobile && error.Contains("Contraseña de la sala", StringComparison.OrdinalIgnoreCase))
-            _joinPassword.GrabFocus();
-        else if (!Ui.IsMobile && error.Contains("Contraseña del servidor", StringComparison.OrdinalIgnoreCase))
-            _serverPasswordEntry.GrabFocus();
+        if (error.Contains("Contraseña de la sala", StringComparison.OrdinalIgnoreCase))
+        {
+            _roomKey.Show();
+            if (!Ui.IsMobile) _joinPassword.GrabFocus();
+        }
+        else if (error.Contains("Contraseña del servidor", StringComparison.OrdinalIgnoreCase))
+        {
+            _serverPasswordRequired = true;
+            _serverKey.Show();
+            if (!Ui.IsMobile) _serverPasswordEntry.GrabFocus();
+        }
     }
 
     private void Loading(string text) { SetBusy(true); _status.Text = text; _status.AddThemeColorOverride("font_color", Ui.Muted); }
@@ -75,8 +82,8 @@ public partial class RoomLobby
                     Callable.From(_list.RevealSelection).CallDeferred();
                 }
                 ShowObjective();
-                SetBusy(false); _status.Text = $"{_rooms.Length} sala(s). Selecciona una o crea tu propia partida." +
-                    (secureTarget.StartsWith("wss://", StringComparison.OrdinalIgnoreCase) ? " · Conexión segura" : "");
+                SetBusy(false); _status.Text = secureTarget.StartsWith("wss://", StringComparison.OrdinalIgnoreCase)
+                    ? "Conexión segura" : "";
             });
         }
         catch (Exception e) { Failure(e); }
@@ -95,6 +102,7 @@ public partial class RoomLobby
         if (_list.ItemCount > 0) _list.Select(0);
         if (_roomPagePrevious != null) _roomPagePrevious.Disabled = _roomPageStart == 0;
         if (_roomPageNext != null) _roomPageNext.Disabled = _roomPageStart + VisibleRoomsPerPage >= _rooms.Length;
+        if (_roomPageLabel != null) ((Control)_roomPageLabel.GetParent()).Visible = _rooms.Length > VisibleRoomsPerPage;
         if (_roomPageLabel != null) _roomPageLabel.Text = _rooms.Length == 0
             ? "0 salas"
             : $"{_roomPageStart + 1}–{Math.Min(_rooms.Length, _roomPageStart + VisibleRoomsPerPage)} / {_rooms.Length}";
@@ -118,13 +126,13 @@ public partial class RoomLobby
         if (room.Players >= room.MaxPlayers) { ShowError("La sala está llena. Crea otra o actualiza la lista."); return; }
         if (_serverPasswordRequired && _serverPassword.Length == 0)
         {
-            ShowError("Falta la contraseña del SERVIDOR (campo 1). Es distinta de la de la sala.");
+            ShowError("Falta la contraseña del servidor. Es distinta de la de la sala.");
             return;
         }
         string roomPassword = _joinPassword.Text;
         if (room.PasswordRequired && roomPassword.Length == 0)
         {
-            ShowError("Falta la contraseña de la SALA (campo 2). Usa la clave con la que se creó.");
+            ShowError("Falta la contraseña de la sala. Usa la clave con la que se creó.");
             return;
         }
         string serverPassword = _serverPasswordEntry.Text;

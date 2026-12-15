@@ -27,7 +27,7 @@ public partial class EquipmentPanel
     }
     private WizardSnapshot? _defenseWizard;
     private bool _defenseMatchEnded, _defenseRequesterAlive;
-    private Action? _resumeDefense;
+    private Action? _resumeDefense, _configureDefense;
     private Action<ClientMessage>? _defenseSubmit;
     private string _defenseInventoryStamp = "";
     private Func<DefensePlayerSnapshot, bool>? _defensePending;
@@ -45,11 +45,11 @@ public partial class EquipmentPanel
         (!_main.Accounts.IsDirectFirebaseSession || _main.Accounts.ServerAddress.Length > 0);
 
     internal void BuildDefense(Main main, DefensePlayerSnapshot player, WizardSnapshot wizard, bool ended, Action<ClientMessage> submit,
-        Action? resume = null, bool requesterAlive = true)
+        Action? resume = null, bool requesterAlive = true, Action? configure = null)
     {
         _defensePlayer = player; UpdateItemLevels(player); _defenseWizard = wizard;
         _defenseMatchEnded = ended; _defenseRequesterAlive = requesterAlive; _defenseSubmit = submit;
-        _resumeDefense = resume;
+        _resumeDefense = resume; _configureDefense = configure;
         Build(main, "");
     }
 
@@ -68,7 +68,7 @@ public partial class EquipmentPanel
             _defensePlayer.Items.Length >= DefenseRules.InventoryLimit);
     }
 
-    internal void UpdateDefenseInventory(DefensePlayerSnapshot player, WizardSnapshot wizard, bool ended, bool requesterAlive = true)
+    internal void UpdateDefenseInventory(DefensePlayerSnapshot player, WizardSnapshot wizard, bool ended, bool requesterAlive = true, Action? configure = null)
     {
         _defensePlayer = player; UpdateItemLevels(player); _defenseWizard = wizard;
         _defenseMatchEnded = ended; _defenseRequesterAlive = requesterAlive;

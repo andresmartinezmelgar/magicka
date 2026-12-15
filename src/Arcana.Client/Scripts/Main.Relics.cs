@@ -25,14 +25,13 @@ public partial class Main
         _relicWindow.AddChild(scroll); Ui.VisibleVerticalScroll(scroll);
         var entries = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         entries.AddThemeConstantOverride("separation", 14); scroll.AddChild(entries);
-        entries.AddChild(Ui.Label("RELIQUIAS RECOGIDAS", 24, Ui.Gold));
         var details = Ui.Label(RelicBuffs.DescribeCollected(buffs, state?.Defense != null), Ui.IsMobile ? 18 : 17,
             buffs.Length > 0 ? Ui.Gold : Ui.Muted);
         details.Name = "CollectedRelicsDetails";
         details.AutowrapMode = TextServer.AutowrapMode.WordSmart; details.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         entries.AddChild(details);
         var viewport = GetViewport().GetVisibleRect().Size;
-        var size = new Vector2I((int)Math.Min(680, viewport.X - 32), (int)Math.Min(560, viewport.Y - 48));
+        var size = new Vector2I((int)Math.Min(680, viewport.X - 32), (int)Math.Min(buffs.Length == 0 ? 205 : 560, viewport.Y - 48));
         scroll.CustomMinimumSize = new(Math.Max(220, size.X - 48), Math.Max(100, size.Y - 96));
         _relicWindow.PopupCentered(size); UpdateTouchVisibility();
     }

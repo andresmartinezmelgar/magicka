@@ -60,6 +60,16 @@ script = ExtResource("2_card")
 title = "Arena PvP"
 detail = "Duelos entre jugadores"
 
+[node name="HomeSurvival" type="Button" parent="HomeScroll/Gutters/Column/OptionAHomeCards"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+script = ExtResource("2_card")
+kind = 3
+title = "Supervivencia"
+detail = "Oleadas y colosos"
+
 [node name="HomeAi" type="Button" parent="HomeScroll/Gutters/Column/OptionAHomeCards"]
 unique_name_in_owner = true
 layout_mode = 2
@@ -68,7 +78,7 @@ size_flags_vertical = 3
 script = ExtResource("2_card")
 kind = 1
 title = "Contra la IA"
-detail = "Práctica y supervivencia"
+detail = "Entrena con bots"
 
 [node name="HomeProfile" type="Button" parent="HomeScroll/Gutters/Column/OptionAHomeCards"]
 unique_name_in_owner = true
@@ -79,16 +89,6 @@ script = ExtResource("2_card")
 kind = 2
 title = "Mi perfil"
 detail = "Personaje y estadísticas"
-
-[node name="HomeHelp" type="Button" parent="HomeScroll/Gutters/Column/OptionAHomeCards"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
-script = ExtResource("2_card")
-kind = 3
-title = "Cómo jugar"
-detail = "Controles y hechizos"
 
 [node name="TutorialMode" type="Button" parent="HomeScroll/Gutters/Column"]
 unique_name_in_owner = true

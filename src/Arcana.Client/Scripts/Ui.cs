@@ -130,7 +130,7 @@ public static partial class Ui
         table.AddThemeConstantOverride("v_separation", 0);
         return table;
     }
-    /// <summary>Celdas con bordes continuos, relleno y altura compartida con su fila.</summary>
+    /// <summary>Celdas con separadores horizontales y altura compartida por fila.</summary>
     public static ElementTextLabel TableCell(GridContainer table, string text, bool number = false,
         Color? color = null, bool header = false, int size = 16)
     {
@@ -143,12 +143,33 @@ public static partial class Ui
         var background = header ? new Color("203b58") :
             new Color(table.GetChildCount() / table.Columns % 2 == 0 ? "13273e" : "0d1d30");
         var border = Panel(background, 0, TableBorder);
+        border.BorderWidthLeft = border.BorderWidthRight = border.BorderWidthTop = 0;
         border.ContentMarginLeft = border.ContentMarginRight = IsMobile ? 8 : 10;
         border.ContentMarginTop = border.ContentMarginBottom = IsMobile ? 8 : 7;
         label.AddThemeStyleboxOverride("normal", border);
         table.AddChild(label);
         return label;
     }
+    internal static string RewardText(string message) => message
+        .Replace(" en Firebase", "", StringComparison.OrdinalIgnoreCase)
+        .Replace("Firebase", "el servicio de recompensas", StringComparison.OrdinalIgnoreCase);
+
+    public static Button Disclosure(Node parent, Control body, string title, string name, string? hideTitle = null)
+    {
+        var toggle = new ElementTextButton { Name = name, Text = title + "  +", ToggleMode = true,
+            CustomMinimumSize = new(0, IsMobile ? 54 : 44), AutowrapMode = TextServer.AutowrapMode.WordSmart,
+            MouseDefaultCursorShape = Control.CursorShape.PointingHand };
+        toggle.Toggled += open =>
+        {
+            body.Visible = open;
+            toggle.Text = open ? (hideTitle ?? title) + "  −" : title + "  +";
+        };
+        body.Hide();
+        parent.AddChild(toggle);
+        parent.AddChild(body);
+        return toggle;
+    }
+
     public static Button Button(string text, Action pressed, bool primary = false)
     {
         var button = new ElementTextButton { Text = text, CustomMinimumSize = new(0, IsMobile ? 68 : 45),

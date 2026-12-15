@@ -55,13 +55,13 @@ public partial class Main
         _defenseInterfaceHint.AutowrapMode = TextServer.AutowrapMode.WordSmart; box.AddChild(_defenseInterfaceHint);
         AddSurvivalSaveActions(box);
         AddSpellShortcutMenu(box);
-        BuildAudioControls(box);
+        var settings = BuildSettingsGroup(box, "PauseSettings");
         _relicMenuButton = Ui.Button("Reliquias recogidas", OpenRelics);
         _relicMenuButton.Name = "PauseRelics"; _relicMenuButton.Visible = false; box.AddChild(_relicMenuButton);
-        box.AddChild(Ui.Button("Volver al launcher", () => ReturnToLauncher()));
-        box.AddChild(Ui.Button("Exportar diagnóstico", ExportDiagnostics));
+        box.AddChild(Ui.Button("Menú principal", () => ReturnToLauncher()));
+        settings.AddChild(Ui.Button("Exportar diagnóstico", ExportDiagnostics));
         _diagnosticStatus = Ui.Label("", 15, Ui.Muted); _diagnosticStatus.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        box.AddChild(_diagnosticStatus);
+        settings.AddChild(_diagnosticStatus);
         box.AddChild(Ui.Button("Salir del juego", () => GetTree().Quit()));
         GetViewport().SizeChanged += UpdatePauseResponsive;
         UpdatePauseResponsive();

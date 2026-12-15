@@ -15,14 +15,15 @@ public partial class Launcher
         if (_practiceMap == null || _connect == null) return;
         UpdatePracticeChoices();
         var policy = _main.GameAvailability;
-        _homeMenu?.Call("set_modes", policy.OnlineEnabled, policy.LocalEnabled && _localChoicesAvailable);
+        bool survival = _practiceMode.GetItemIndex((int)GameMode.Defense) >= 0;
+        bool local = policy.LocalEnabled && _localChoicesAvailable;
+        _homeMenu?.Call("set_modes", policy.OnlineEnabled,
+            local && _practiceMode.ItemCount > (survival ? 1 : 0), local && survival);
         _tabs.SetTabHidden(0, _page != 1 || !policy.OnlineEnabled);
         _tabs.SetTabHidden(1, _page != 1 || !policy.OnlineEnabled);
         _tabs.SetTabHidden(2, _page != 2 || !policy.LocalEnabled);
         _tabs.SetTabHidden(3, Ui.IsMobile || _page != 1 || !policy.OnlineEnabled);
         _connect.Disabled = _busy || (_page == 2 ? !_localChoicesAvailable : !policy.OnlineEnabled);
-        var benchmark = FindChild("SurvivalPerformanceButton", true, false) as Control;
-        if (benchmark != null) benchmark.Visible = policy.LocalEnabled && policy.Allows(GameMode.Defense, ArenaMapId.Bastion);
         UpdateSurvivalSave();
     }
     private void UpdatePracticeChoices(bool favorMap = false)

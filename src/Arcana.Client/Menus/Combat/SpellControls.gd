@@ -100,7 +100,6 @@ static func _gem_back(tile: Control, icon: Control, ink: Color) -> void:
 		if end.x > 4 and end.x < s.x - 4 and absf(center.x - s.x/2) < 3:
 			tile.draw_line(start, end, Color(ink, 0.5), 1, true)
 			Art.Style.star(tile, end, 3.5, ink)
-	Art.Decor.corners(tile, ink.lightened(0.3), 12, 4)
 
 func update_effects() -> bool:
 	var mask := 0

@@ -54,16 +54,19 @@ public partial class Main
         var card = (Control)panel.FindChild("EquipmentCard_" + id, true, false);
         var item = panel.PreviewProfile!.Items.Single(i => i.Id == id);
         if (!panel.TemporaryInventory) AssertItemDesign(card, item, item.UpgradeLevel);
-        var actions = new[] { "EquipmentTrash_", "EquipmentEquip_", "EquipmentUpgrade_" }
+        bool canImprove = panel.TemporaryInventory || RingEffects.IsRing(item.Slot);
+        string[] prefixes = canImprove ? ["EquipmentTrash_", "EquipmentEquip_", "EquipmentUpgrade_"] :
+            ["EquipmentTrash_", "EquipmentEquip_"];
+        var actions = prefixes
             .Select(prefix => panel.FindChild(prefix + id, true, false) as Button).ToArray();
         if (actions.Any(b => b?.Icon == null || b.Text.Length != 0) ||
-            card.FindChildren("*", "Button", true, false).Count != 5 ||
+            !canImprove && panel.FindChild("EquipmentUpgrade_" + id, true, false) != null ||
             panel.FindChild("EquipmentFavorite_" + id, true, false) is not Button ||
-            panel.FindChild("EquipmentAutoSell_" + id, true, false) is not Button ||
+            panel.FindChild("EquipmentAutoSell_" + id, true, false) != null ||
             panel.FindChild("EquipmentItem_" + id, true, false) != null ||
             panel.FindChild("EquipmentUnequip", true, false) != null ||
             panel.FindChild("DefenseInventoryUpgrade", true, false) != null)
-            throw new InvalidOperationException("Cada pieza debe conservar los tres iconos, el favorito y el filtro de venta automática.");
+            throw new InvalidOperationException("Acciones incorrectas o venta automática duplicada en una ficha.");
         if (!checkLayout) return;
         for (int i = 0; i < actions.Length; i++)
         {
@@ -72,7 +75,7 @@ public partial class Main
                 rect.Size.Y < (Ui.IsMobile ? 64 : 48) || i > 0 &&
                 (actions[i - 1]!.GetGlobalRect().End.Y > rect.Position.Y ||
                  Math.Abs(actions[i - 1]!.GetGlobalRect().Position.X - rect.Position.X) > 1))
-                throw new InvalidOperationException("Los tres iconos no forman una columna accesible dentro de su tarjeta.");
+                throw new InvalidOperationException("Los iconos no forman una columna accesible dentro de su tarjeta.");
         }
     }
     private void PublicEquipmentFixture(bool smoke)
@@ -266,8 +269,9 @@ public partial class Main
                 foreach (string id in panel.PickerItems)
                 {
                     AssertPickerActions(panel, id);
-                    Check(((Button)panel.FindChild("EquipmentUpgrade_" + id, true, false)).Disabled,
-                        "La mejora de partida está habilitada para un objeto permanente.");
+                    if (!RingEffects.IsRing(slot))
+                        Check(panel.FindChild("EquipmentUpgrade_" + id, true, false) == null,
+                            "Aparece una mejora de partida en el inventario permanente.");
                 }
                 var tiers = panel.PickerItems.Select(id => original.Items.Single(i => i.Id == id).Tier).ToArray();
                 Check(panel.PickerVisible && tiers.SequenceEqual(Enum.GetValues<ItemTier>().Reverse()) && panel.PickerColumns is >= 1 and <= 3,

@@ -147,12 +147,9 @@ func _banner_art() -> void:
 	var radius := minf(s.x * 0.062, s.y * 0.34)
 	for factor in [0.095, 0.905]:
 		var at := Vector2(s.x * factor, s.y * 0.5)
-		Art.Decor.stamp(_card, Art.Decor.ICE if _returning else Art.Decor.SOLAR, at, radius, 0.22)
 		if _returning and _maximum > 0:
 			_card.draw_arc(at, radius, -PI/2, -PI/2 + TAU * _countdown/_maximum, 48, _ink, 4, true)
 			Art.gem(_card, at, radius * 0.34, _ink)
-		else:
-			Art.sigil(_card, at, radius, Color(_ink, 0.29), 0)
 	Art.rail(_card, Vector2(s.x / 2, s.y-3), s.x * 0.35, _ink)
 
 func _reward_art() -> void:

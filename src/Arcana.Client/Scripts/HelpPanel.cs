@@ -165,12 +165,11 @@ public partial class HelpPanel : Control
         else
         {
             _title.Text = "Ayuda";
-            Text(_body, "Aprende a jugar o encuentra una respuesta", Ui.Text, 23);
             if (_inGame && _match.Length > 0) Note("Tu objetivo", _match);
             var topics = Grid(3, 285); topics.Name = "HelpTopicCards";
             foreach (var section in HelpCatalogue.Sections)
             {
-                var button = ActionCard(section.Title + "  →", section.Summary, () => OpenTopic(section.Id));
+                var button = ActionCard(section.Title, section.Summary, () => OpenTopic(section.Id));
                 button.Name = "HelpTopic" + section.Id; topics.AddChild(button);
             }
             if (!_inGame) _body.AddChild(CompactButton("Abrir tutorial paso a paso", _main.OpenTutorial, "HelpTutorial"));
@@ -244,7 +243,7 @@ public partial class HelpPanel : Control
         Text(box, title, Ui.Blue, 19); Text(box, text);
     }
 
-    private void Link(string title, HelpTopic topic) => _body.AddChild(CompactButton(title + "  →", () => OpenTopic(topic), "HelpLink" + topic));
+    private void Link(string title, HelpTopic topic) => _body.AddChild(CompactButton(title, () => OpenTopic(topic), "HelpLink" + topic));
 
     private GridContainer Grid(int columns, float minimum)
     {

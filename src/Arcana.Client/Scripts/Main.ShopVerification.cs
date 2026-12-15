@@ -49,7 +49,9 @@ public partial class Main
             void CheckUnavailable()
             {
                 Check(shop != null && shop.Catalogue == null &&
-                    ((GridContainer)shop.FindChild("ShopOffers", true, false)).GetChildCount() == 6 &&
+                    ((GridContainer)shop.FindChild("ShopOffers", true, false)).GetChildCount() == (Accounts.SignedIn ? 0 : 1) &&
+                    (Accounts.SignedIn || shop.FindChild("ShopProfileLogin", true, false) is Button) &&
+                    !Button("ShopRefreshAd").Visible &&
                     shop.FindChild("ShopBuy_*", true, false) == null && Button("ShopRefreshAd").Disabled,
                     "La tienda desconectada conserva ofertas, permite comprar o no muestra su interfaz.");
             }

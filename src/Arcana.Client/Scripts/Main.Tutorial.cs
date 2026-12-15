@@ -143,7 +143,7 @@ public partial class Main
         string body = _tutorialRetry ? "Repite la práctica para completar el objetivo del capítulo." :
             _tutorialSaveFailed ? "No se pudo guardar el tutorial en este dispositivo. Vuelve a intentar el guardado." : step.Text;
         string chapter = _firstWaveTutorial ? "Primera oleada" : $"Tutorial {(int)_tutorial.Chapter + 1}/6";
-        _tutorialGuide.ShowStep($"{chapter} · {_tutorialStepIndex + 1}/{_tutorialSteps.Length} · {step.Title}",
+        _tutorialGuide.ShowStep($"{step.Title}  ·  {chapter}  ·  Paso {_tutorialStepIndex + 1}/{_tutorialSteps.Length}",
             body, next, _tutorialStepReady || _tutorialRetry || reopenInventory,
             retry: !_tutorialRetry && !_tutorialStepReady && _tutorialStepIndex > 0,
             showResources: _firstWaveTutorial && lastStep);

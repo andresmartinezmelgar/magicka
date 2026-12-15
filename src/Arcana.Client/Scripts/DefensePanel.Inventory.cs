@@ -39,6 +39,8 @@ public partial class DefensePanel
     {
         if (_equipmentInventory != null) _equipmentInventory.HandleBack();
         else if (_powerBotId != 0) ShowSection(BotEquipmentSection);
+        else if (_sectionIndex == 4) ShowSection(0);
+        else if (_sectionIndex == 6) ShowSection(1);
         else if (_sectionIndex >= 0) ShowMenu();
         else CloseShop();
     }
@@ -52,7 +54,8 @@ public partial class DefensePanel
     {
         if (!ShopOpen || _equipmentInventory != null || _wizard == null) return;
         var inventory = new EquipmentPanel(); _equipmentInventory = inventory; _shop.AddChild(inventory);
-        inventory.BuildDefense(_main, player, wizard, _ended, _submit, FinishClosingShop, _wizard.Alive);
+        inventory.BuildDefense(_main, player, wizard, _ended, _submit, FinishClosingShop, _wizard.Alive,
+            wizard.Bot ? null : () => ShowSection(6));
         inventory.Closed += () =>
         {
             if (_equipmentInventory != inventory) return;

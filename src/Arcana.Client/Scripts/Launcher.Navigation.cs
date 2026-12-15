@@ -5,6 +5,26 @@ namespace Arcana.Client;
 
 public partial class Launcher
 {
+    private void OpenLocal(bool survival)
+    {
+        if (_busy || !_localChoicesAvailable || !_main.GameAvailability.LocalEnabled) return;
+        int choice = _practiceMode.Selected;
+        if (survival)
+            choice = _practiceMode.GetItemIndex((int)GameMode.Defense);
+        else if (choice < 0 || _practiceMode.GetSelectedId() == (int)GameMode.Defense)
+            choice = Enumerable.Range(0, _practiceMode.ItemCount)
+                .FirstOrDefault(i => _practiceMode.GetItemId(i) != (int)GameMode.Defense, -1);
+        if (choice < 0) return;
+        _practiceMode.Select(choice);
+        OpenPage(2);
+    }
+
+    private void UpdateHostPassword()
+    {
+        _password.Visible = _page == 1 && _tabs.CurrentTab == 3;
+        if (_optionAPasswordLabel != null) _optionAPasswordLabel.Visible = _password.Visible;
+    }
+
     private void UpdateOptionAPage(int page)
     {
         if (_optionAHeading != null) _optionAHeading.Text = page switch
@@ -14,8 +34,10 @@ public partial class Launcher
             _ => "ELIGE TU AVENTURA"
         };
         UpdateTutorialLink();
-        if (_optionAMagic != null) _optionAMagic.Visible = page == 2;
-        if (_optionAPasswordLabel != null) _optionAPasswordLabel.Visible = page == 1;
+        if (_connectionSettings != null) _connectionSettings.Visible = page == 1;
+        _tabs.TabsVisible = page == 1;
+        UpdateHostPassword();
+        UpdateResponsiveMenu();
         _optionAChrome?.Select(page switch { 1 => 1, 2 => 2, _ => 0 });
     }
 

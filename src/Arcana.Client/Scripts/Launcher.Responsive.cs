@@ -14,7 +14,7 @@ public partial class Launcher
         float scrollWidth = available - Ui.ScrollBarThickness;
         if (_optionASettingsGrid != null)
         {
-            int columns = ResponsiveLayout.Columns(scrollWidth, 415, 2, Ui.IsMobile ? 10 : 18);
+            int columns = _page == 2 ? 1 : ResponsiveLayout.Columns(scrollWidth, 415, 2, Ui.IsMobile ? 10 : 18);
             _optionASettingsGrid.Columns = columns;
             if (_optionAPracticeGrid != null)
             {
@@ -22,9 +22,6 @@ public partial class Launcher
                 _optionAPracticeGrid.Columns = ResponsiveLayout.Columns(practiceWidth, 385, 2, 14);
             }
         }
-        if (_optionAElements != null)
-            _optionAElements.Columns = ResponsiveLayout.Columns(
-                _optionASettingsGrid?.Columns == 2 ? (scrollWidth - 24) / 2 : scrollWidth, 85, 4, 5);
     }
 
     /// <summary>La modalidad IA se reordena según el espacio; no pierde controles.</summary>

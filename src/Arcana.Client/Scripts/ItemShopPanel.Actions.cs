@@ -13,6 +13,8 @@ public partial class ItemShopPanel
         _adsRemoved = noAds;
         RefreshCommercialButtons();
         bool supported = !noAds && _main.RewardedAds.Supports(_ads);
+        _reload.Visible = _main.Accounts.SignedIn;
+        _refresh.Visible = _connected && (noAds || supported || used);
         _refresh.Disabled = value || !_connected || !(noAds || supported) || used;
         _refresh.Text = used ? "Renovación usada hoy" : noAds ? "Renovar ofertas · 1/día · Sin anuncios" :
             supported ? "Ver anuncio y renovar ofertas · 1/día" : "Anuncios no disponibles";

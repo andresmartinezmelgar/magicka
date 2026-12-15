@@ -47,14 +47,13 @@ func _piece(b: Button) -> void:
 	var ink := style.border_color if style.border_width_left > 2 else Color("9587ba")
 	var r := b.size
 	Art.Style.fade(b, Rect2(4,4,r.x-8,r.y-8), Art.INK.lerp(ink,0.12), Color("171028e8"), true)
-	Art.Decor.corners(b, ink, 13, 4)
 	if ink.is_equal_approx(MYTHIC):
 		Art.gem(b, Vector2(r.x/2, 5), 4, MYTHIC)
 
 func _decorate() -> void:
 	if not is_inside_tree():
 		return
-	for i in 8:
+	for i in [0, 1, 2, 3, 5, 7]:
 		var b := _shop.find_child("DefenseTab%d" % i, true, false) as Button
 		var color: Color = COLORS[i]
 		var icon := Art.Style.icon(GLYPHS[i])
@@ -67,11 +66,8 @@ func _decorate() -> void:
 			_powers.append(b)
 			var card := b.get_parent().get_parent() as PanelContainer
 			var color := Art.CYAN if type == "DefenseAura*" else Art.AMETHYST
-			Art.plate(card, color)
+			Art.box(card, "panel", Art.INK.lerp(color, 0.085), color)
 			b.draw.connect(_rank.bind(b, color))
-	var scroll := _shop.find_child("DefenseShopScroll", true, false) as ScrollContainer
-	scroll.draw.connect(_seal.bind(scroll))
-	scroll.queue_redraw()
 	for key in ["DefenseEquipmentTotals", "DefenseProgressStatsTable", "DefenseTotals"]:
 		var table := _shop.find_child(key, true, false)
 		for entry in table.get_children():
@@ -82,10 +78,6 @@ static func _row(item: Node) -> void:
 	if item is Control:
 		Art.cell.call_deferred(item)
 
-func _seal(scroll: ScrollContainer) -> void:
-	var r := minf(scroll.size.y * 0.44, scroll.size.x * 0.25)
-	Art.Decor.stamp(scroll, Art.Decor.SOLAR, scroll.size*0.52, r, 0.16)
-
 func _tab(b: Button, ink: Color, icon: Texture2D) -> void:
 	var s := b.size
 	Art.Style.fade(b, Rect2(4,3,s.x-8,s.y-6), Color(ink,0.17), Color(ink,0))
@@ -95,8 +87,6 @@ func _tab(b: Button, ink: Color, icon: Texture2D) -> void:
 		var at := Vector2(32, s.y/2)
 		b.draw_arc(at, 17, 0, TAU, 28, Color(ink,0.7), 1.4, true)
 		b.draw_texture_rect(icon, Rect2(at-Vector2(12,12), Vector2(24,24)), false, ink)
-		Art.Style.star(b, at - Vector2(0,17), 3, Art.GOLD)
-	Art.Decor.corners(b, ink, 12, 3)
 
 func _rank(b: Button, ink: Color) -> void:
 	var rank: Vector2i = b.get_meta(&"power_rank", Vector2i.ZERO)
@@ -111,15 +101,9 @@ func _check_powers() -> void:
 	for b in _powers:
 		if not b.is_visible_in_tree():
 			continue
-		var label: Control = b.get_parent().get_child(0)
-		var hint := Art.text(label)
-		if hint == b.get_meta(&"power_text",""):
+		var rank: Vector2i = b.get_meta(&"power_level", Vector2i.ZERO)
+		if rank.y < 1 or rank == b.get_meta(&"power_rank", Vector2i.ZERO):
 			continue
-		b.set_meta(&"power_text",hint)
-		var parts := hint.get_slice("nivel ",1).get_slice("\n",0).get_slice(" ",0).split("/")
-		if parts.size() != 2 or not parts[0].is_valid_int() or not parts[1].is_valid_int():
-			continue
-		var rank := Vector2i(parts[0].to_int(),parts[1].to_int())
 		var old: Vector2i = b.get_meta(&"power_rank",rank)
 		b.set_meta(&"power_rank",rank)
 		if rank.x > old.x:
@@ -177,10 +161,3 @@ static func relics(window: AcceptDialog) -> void:
 	Art.button(close, Art.GOLD)
 	for prop in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		close.add_theme_color_override(prop, Art.GOLD)
-	var body := window.get_node("RelicsScroll") as ScrollContainer
-	body.draw.connect(_relic_art.bind(body))
-	body.queue_redraw()
-
-static func _relic_art(c: Control) -> void:
-	Art.Decor.stamp(c, Art.Decor.ARCANE, c.size * Vector2(0.77,0.58), minf(c.size.y,c.size.x)*0.43, 0.22)
-	Art.rail(c, Vector2(c.size.x / 2, c.size.y-3), c.size.x * 0.44, Art.AMETHYST)

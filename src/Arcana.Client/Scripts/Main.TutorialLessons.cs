@@ -136,7 +136,7 @@ public partial class Main
                 new("Inventario de práctica", "Aquí usarás piezas de ejemplo. En una partida de Supervivencia entras por «Equipo / tienda». El inventario permanente está en «Mi perfil» y se conserva entre partidas."),
                 new("Equipar una pieza", "Pulsa la ranura Arma y equipa el arma de Oro que aumenta el daño de Fuego. Cada ranura tiene su propia pieza. Puedes comparar el objeto elegido con el equipado.",
                     _ => _tutorialInventory?.PreviewProfile?.Loadout.Weapon == scenario.TrainingWeaponId),
-                new("Ver el total", "Con el arma de Oro elegida, pulsa «Ver estadísticas». Los bonos de las piezas equipadas aparecen en el total. El arma de ejemplo aporta un 18 % de daño de fuego.",
+                new("Ver el total", "Con el arma de Oro elegida, pulsa «Estadísticas». Los bonos de las piezas equipadas aparecen en el total. El arma de ejemplo aporta un 18 % de daño de fuego.",
                     _ => _tutorialInventory is { TutorialTotalsVisible: true } inventory &&
                         inventory.PreviewProfile?.Loadout.Weapon == scenario.TrainingWeaponId),
                 new("Ataque, movimiento y defensa", "Potencia de ataque mejora el daño general. Velocidad cambia cuánto avanzas. Alcance amplía la distancia de los hechizos. Defensa reduce el daño recibido. Potencia de curación aumenta la vida que recuperas."),

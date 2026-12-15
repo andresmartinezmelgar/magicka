@@ -54,9 +54,10 @@ public partial class EquipmentPanel
     private bool SaleEquipped(string id) => Equipped(id);
     private bool SaleProtected(string id) => SaleEquipped(id) || Preferences.Protected(id);
     private bool Equipped(string id) => _draft != null && Enum.GetValues<EquipmentSlot>().Any(s => _draft.Loadout.Get(s) == id);
-    private void BuildItemPreferences(VBoxContainer box, EquipmentItem item)
+    private void BuildItemPreferences(Container box, EquipmentItem item)
     {
-        var favorite = Ui.Button(Preferences.Protected(item.Id) ? "Desmarcar como favorito" : "Marcar como favorito", () =>
+        bool marked = Preferences.Protected(item.Id);
+        var favorite = Ui.Button("", () =>
         {
             if (InventoryLocked) return;
             ResetQuickActions();
@@ -72,11 +73,17 @@ public partial class EquipmentPanel
                 SetPickerMessage("No se pudo guardar el favorito en este dispositivo. Se mantiene durante esta sesión.");
             RefreshPickerItems();
         });
-        favorite.Name = "EquipmentFavorite_" + item.Id; favorite.CustomMinimumSize = new(0, 42);
+        favorite.Name = "EquipmentFavorite_" + item.Id; favorite.CustomMinimumSize = new(48, 48);
+        favorite.AccessibilityName = favorite.TooltipText = marked ? "Quitar de favoritos" : "Añadir a favoritos";
+        favorite.Draw += () =>
+        {
+            var points = Enumerable.Range(0, 11).Select(i => favorite.Size / 2 +
+                Vector2.Up.Rotated(Mathf.Pi * i / 5) * (i % 2 == 0 ? 14 : 6.5f)).ToArray();
+            if (marked) favorite.DrawColoredPolygon(points[..10], Ui.Gold);
+            favorite.DrawPolyline(points, marked ? Ui.Gold : Ui.Muted, 2, true);
+        };
         favorite.MouseFilter = MouseFilterEnum.Pass;
-        favorite.AddThemeFontSizeOverride("font_size", 14); favorite.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         box.AddChild(favorite); _preferenceActions.Add(favorite);
-        BuildAutoSellButton(box, item);
     }
 
     private void BuildSaleSelection(VBoxContainer box, EquipmentItem item)
@@ -101,8 +108,7 @@ public partial class EquipmentPanel
     {
         _preferenceActions.RemoveAll(b => !GodotObject.IsInstanceValid(b) || !b.IsInsideTree());
         foreach (var button in _preferenceActions)
-            button.Disabled = InventoryLocked || AutomaticSurvivalEquipment && button.Name.ToString().StartsWith("EquipmentAutoSell", StringComparison.Ordinal) ||
-                button is CheckBox && SaleProtected(button.Name.ToString()["EquipmentSelect_".Length..]);
+            button.Disabled = InventoryLocked || button is CheckBox && SaleProtected(button.Name.ToString()["EquipmentSelect_".Length..]);
         UpdateBulkActions();
     }
     private void UpdateBulkActions()

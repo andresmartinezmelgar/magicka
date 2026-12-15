@@ -64,6 +64,7 @@ public partial class Hud : Control
     internal bool RoundAnnouncementVisibleForSmoke => _banner.IsVisibleInTree() && _bannerBackdrop.IsVisibleInTree();
     public event Action? EquipmentRequested;
     public event Action? PersonalDamageRequested;
+    public event Action? ScoreClosed;
     public event Action? AutoMeteorRequested;
     internal bool RewardNoticeContains(Vector2 point) => _rewardBackdrop.IsVisibleInTree() && _rewardBackdrop.GetGlobalRect().HasPoint(point);
     public bool PointerOverPanel => _scorePanel.Visible && _scorePanel.GetGlobalRect().HasPoint(GetGlobalMousePosition()) ||
@@ -71,6 +72,7 @@ public partial class Hud : Control
         _magicks.Count > 2 && _magicks[2].IsVisibleInTree() && _magicks[2].GetGlobalRect().HasPoint(GetGlobalMousePosition());
     public void RewardNotice(string message)
     {
+        message = Ui.RewardText(message);
         _reward.Text = message; _reward.TooltipText = message; _rewardSeconds = 2.2f;
         _rewardBackdrop.Modulate = Colors.White;
         PlaceRewardNotice();
@@ -264,11 +266,13 @@ public partial class Hud : Control
         Ui.VisibleVerticalScroll(_scoreScroll);
         _scoreRows = Ui.Table(5, "ScoreTable"); _scoreScroll.AddChild(_scoreRows);
         foreach (string text in new[] { "MAGO", "EQUIPO", "BAJAS", "MUERTES", "VIDA" }) Ui.TableCell(_scoreRows, text, header: true, size: 14);
-        var equipmentButton = Ui.Button("Ver bonos de los magos", () => EquipmentRequested?.Invoke());
+        var equipmentButton = Ui.Button("Bonos", () => EquipmentRequested?.Invoke());
         var scoreActions = new HBoxContainer(); scoreBox.AddChild(scoreActions); scoreBox.MoveChild(scoreActions, 0);
         equipmentButton.Name = "InspectEquipmentButton"; equipmentButton.SizeFlagsHorizontal = SizeFlags.ExpandFill; scoreActions.AddChild(equipmentButton);
-        var damageButton = Ui.Button("Ver mi daño de esta partida", () => PersonalDamageRequested?.Invoke());
+        var damageButton = Ui.Button("Mi daño", () => PersonalDamageRequested?.Invoke());
         damageButton.Name = "PersonalDamageButton"; damageButton.SizeFlagsHorizontal = SizeFlags.ExpandFill; scoreActions.AddChild(damageButton);
+        if (MobileLayout)
+            scoreActions.AddChild(Ui.ExitButton("Cerrar", () => { ScoreOpen = false; ScoreClosed?.Invoke(); }, "ScoreClose"));
         if (MobileLayout)
         {
             _server.Visible = _status.Visible = _affinity.Visible = false;

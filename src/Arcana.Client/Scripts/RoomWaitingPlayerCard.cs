@@ -29,13 +29,17 @@ public partial class RoomWaitingPlayerCard : PanelContainer
             SizeFlagsVertical = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore };
         details.AddThemeConstantOverride("separation", 4);
         row.AddChild(details);
-        _name = Detail(details, "", 18, Ui.Text);
+        var heading = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        details.AddChild(heading);
+        _name = Detail(heading, "", 18, Ui.Text);
+        _state = Detail(heading, "", 13, Ui.Muted);
+        _state.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
+        _state.AutowrapMode = TextServer.AutowrapMode.Off;
         _type = Detail(details, "", 14, Ui.Muted);
         _role = Detail(details, "", 13, Ui.Gold);
-        _state = Detail(details, "", 15, Ui.Muted);
     }
 
-    private static ElementTextLabel Detail(VBoxContainer parent, string text, int size, Color color)
+    private static ElementTextLabel Detail(Container parent, string text, int size, Color color)
     {
         var label = Ui.Label(text, size, color);
         label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -57,6 +61,7 @@ public partial class RoomWaitingPlayerCard : PanelContainer
             _team = player.Team; _local = local;
             var style = Ui.Panel(new Color(local ? "183047" : "101e30"), 8,
                 local ? Ui.Gold : new Color(color, .35f));
+            style.SetBorderWidthAll(0);
             style.ContentMarginLeft = style.ContentMarginRight = 8;
             style.ContentMarginTop = style.ContentMarginBottom = 6;
             AddThemeStyleboxOverride("panel", style);
@@ -68,7 +73,7 @@ public partial class RoomWaitingPlayerCard : PanelContainer
         _role.Text = local ? player.Id == hostId ? "Tú · Anfitrión" : "Tú" :
             player.Id == hostId ? "Anfitrión" : "";
         _role.Visible = _role.Text.Length > 0;
-        _state.Text = player.Bot ? "IA preparada" : ready ? "Preparado" : "Pendiente";
+        _state.Text = player.Bot ? "IA" : ready ? "Listo" : "Pendiente";
         _state.AddThemeColorOverride("font_color", player.Bot || ready ? Ui.Health : Ui.Muted);
     }
 }

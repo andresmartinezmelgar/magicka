@@ -117,6 +117,9 @@ func _box(control: Control, state: String, fill: Color, stroke: Color) -> void:
 	var style := source.duplicate() as StyleBoxFlat
 	style.bg_color = fill
 	style.border_color = stroke
+	if state == "panel" and (control is TabContainer or
+			(control is PanelContainer and control.get_meta(&"plain_surface", false))):
+		style.set_border_width_all(0)
 	style.set_corner_radius_all(mini(7, style.corner_radius_top_left))
 	control.add_theme_stylebox_override(state, style)
 
@@ -164,19 +167,23 @@ func _panel(c: PanelContainer) -> void:
 			key.begins_with("EquipmentCard_") or (key.begins_with("Waiting") and not outer) or old.border_width_bottom > 1
 	if marked:
 		edge = old.border_color
+	if key in ["EquipmentAvatarPane", "EquipmentItemsPane", "ShopHero"] or key.begins_with("WaitingPlayer"):
+		outer = false
+		marked = false
+	c.set_meta(&"plain_surface", not marked or outer)
 	var tint := Color("17132c").lerp(edge, 0.067)
 	var fill := Color("0a0a20bf") if outer else Color(tint, 0.88)
 	if c.name == &"EquipmentAvatarPane":
 		fill = Color("1e123599")
 	if c.name == &"EquipmentItemsPane":
 		fill = Color("100f26b0")
-	if c.name in [&"ShopHero", &"OptionAHero"]:
+	if c.name == &"ShopHero":
 		fill = Color("16122ac7")
 	_box(c, "panel", fill, edge if marked or outer else Color(edge, 0.46))
-	if not marked or outer:
+	if outer or c.name == &"EquipmentAvatarPane":
 		c.draw.connect(_ornament.bind(c, outer, edge))
 		c.queue_redraw()
-	if c.name in [&"OptionAHero", &"OptionAFullWidthPanel"] or c.get_parent().name == &"OptionASettingsColumns":
+	if c.name == &"OptionAFullWidthPanel" or c.get_parent().name == &"OptionASettingsColumns":
 		_settings_panels.append(c)
 		_tint_settings(c)
 		if c.get_parent().name == &"OptionASettingsColumns" and c.get_index() == 0:
@@ -189,7 +196,7 @@ func _panel(c: PanelContainer) -> void:
 
 func _tint_settings(c: PanelContainer) -> void:
 	var tint := Art.hue(_section)
-	var frame := c.name in [&"OptionAFullWidthPanel", &"OptionAHero"]
+	var frame := c.name == &"OptionAFullWidthPanel"
 	_box(c, "panel", Color("0a0a2087") if frame else Color("100f25a8"), Color(tint, 0.88 if frame else 0.45))
 	c.queue_redraw()
 
@@ -209,7 +216,7 @@ func _training_art(c: Control, column: VBoxContainer, scroll: ScrollContainer) -
 			minf(available, c.size.x * 0.56), _section == "PvP")
 
 func _ornament(c: PanelContainer, outer: bool, edge: Color) -> void:
-	Art.panel(c, _section, outer, Art.hue(_section) if c in _settings_panels else edge)
+	Art.panel(c, outer, Art.hue(_section) if c in _settings_panels else edge)
 
 func _button(b: Button) -> void:
 	var old := b.get_theme_stylebox("normal") as StyleBoxFlat
@@ -250,5 +257,6 @@ func _button(b: Button) -> void:
 	_box(b, "hover", hover, Style.GOLD)
 	_box(b, "pressed", normal.darkened(0.1) if gilded else normal.lerp(edge, 0.28), Style.GOLD)
 	_box(b, "disabled", Color("14132abd"), Color("4a435b"))
-	b.draw.connect(Art.action.bind(b, edge, gilded, topic))
+	if not topic.is_empty():
+		b.draw.connect(Art.topic_icon.bind(b, topic))
 	b.queue_redraw()

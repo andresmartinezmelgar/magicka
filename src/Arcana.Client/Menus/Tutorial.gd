@@ -24,5 +24,3 @@ func _draw() -> void:
 	draw_colored_polygon(path, Color("4a3253") if is_hovered() and not button_pressed else Color("201b34"))
 	path.append(path[0])
 	draw_polyline(path, edge, 2.5 if has_focus() else 1.3, true)
-	for x in [r * 0.72, s.x - r * 0.72]:
-		Style.star(self, Vector2(x, r), 5, edge)

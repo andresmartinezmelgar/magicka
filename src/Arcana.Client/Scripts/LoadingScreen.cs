@@ -19,20 +19,22 @@ public partial class LoadingScreen : Control
         _panel = new PanelContainer(); center.AddChild(_panel);
         var frame = new VBoxContainer(); frame.AddThemeConstantOverride("separation", 8); _panel.AddChild(frame);
         var header = new HBoxContainer(); frame.AddChild(header);
-        var title = Ui.TextBlock("PREPARANDO PARTIDA", 22, Ui.Gold);
+        bool reconnecting = map == "Restableciendo la conexión";
+        var title = Ui.TextBlock(reconnecting ? map : "Preparando " + map, 22, Ui.Gold);
+        title.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         title.SizeFlagsHorizontal = SizeFlags.ExpandFill; header.AddChild(title);
         header.AddChild(Ui.ExitButton("Cancelar", cancel, "LoadingCancel"));
         _scroll = new ContentScrollContainer { HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         frame.AddChild(_scroll); Ui.VisibleVerticalScroll(_scroll);
         var box = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         box.AddThemeConstantOverride("separation", 12); _scroll.AddChild(box);
-        var mapName = Ui.Label(map, 20); mapName.AutowrapMode = TextServer.AutowrapMode.WordSmart; box.AddChild(mapName);
         _stage = Ui.Label("Cargando recursos…", 18, Ui.Muted); _stage.AutowrapMode = TextServer.AutowrapMode.WordSmart; box.AddChild(_stage);
         _bar = new ProgressBar { Name = "LoadingProgress", MinValue = 0, MaxValue = 100, ShowPercentage = false,
             CustomMinimumSize = new(0, 28) };
         _bar.AddThemeStyleboxOverride("background", Ui.Panel(new("101b2d"), 4));
         _bar.AddThemeStyleboxOverride("fill", Ui.Panel(Ui.Blue, 4)); box.AddChild(_bar);
         _percentage = Ui.Label("0 %", 18, Ui.Gold); _percentage.HorizontalAlignment = HorizontalAlignment.Right; box.AddChild(_percentage);
+        _bar.Visible = _percentage.Visible = !reconnecting;
         Resize(); GetViewport().SizeChanged += Resize;
     }
     private void Resize()

@@ -70,7 +70,9 @@ public partial class Main
                 Check(SaveLocalSurvival(false) && HasSurvivalSave && _survivalSaveStatus!.Text.Contains("Partida guardada"), "No se confirmó el guardado.");
                 Check(SaveLocalSurvival(true) && !_playing && _launcher.Visible && !RetainAndroidSession,
                     "Guardar y salir no volvió al menú o dejó retenida una partida cerrada.");
-                _launcher.NavigateOptionA(2);
+                ((Button)_launcher.FindChild("HomeSurvival", true, false)).EmitSignal(Button.SignalName.Pressed);
+                Check(_launcher.PracticeModeForVerification == GameMode.Defense && !_playing,
+                    "El acceso de Inicio no abre la configuración de Supervivencia.");
                 Check(_launcher.FindChild("ContinueSurvival", true, false) is Button { Visible: true, Disabled: false },
                     "El menú no ofrece continuar la partida guardada.");
                 ContinueSurvival();

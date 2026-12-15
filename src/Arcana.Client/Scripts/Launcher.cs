@@ -94,7 +94,7 @@ public partial class Launcher : Control
         _servers.ItemActivated += _ => Connect();
         lan.AddChild(Ui.TextBlock("Misma red local · Puerto de búsqueda UDP a la derecha", 13, Ui.Muted));
         var practice = TabBox("Práctica");
-        practice.AddChild(Ui.TextBlock("Simulación local: las mismas reglas del servidor.", 15, Ui.Muted));
+        practice.AddChild(Ui.TextBlock("Modalidad", 15, Ui.Muted));
         _practiceMode = new ScrollOptionButton { CustomMinimumSize = new(0, 45) };
         _practiceMode.AddItem("Guerra de puntos", (int)GameMode.Warfare);
         _practiceMode.AddItem("Todos contra todos", (int)GameMode.Arena);
@@ -117,12 +117,24 @@ public partial class Launcher : Control
         difficultyGroup.AddChild(_practiceDifficulty); practice.AddChild(difficultyGroup);
         int savedDifficulty = _config.GetValue("practice", "difficulty", 0).AsInt32();
         if (Enum.IsDefined((SurvivalDifficulty)savedDifficulty)) _practiceDifficulty.Select(_practiceDifficulty.GetItemIndex(savedDifficulty));
+        var botRow = new HBoxContainer();
         void Objective()
         {
             bool hasChoice = _practiceMode.ItemCount > 0 && _practiceMap.ItemCount > 0;
+            bool survival = hasChoice && _practiceMode.GetSelectedId() == (int)GameMode.Defense;
+            measureSurvival.Visible = survival && _main.GameAvailability.LocalEnabled &&
+                _main.GameAvailability.Allows(GameMode.Defense, ArenaMapId.Bastion);
+            if (_page == 2 && _optionAHeading != null)
+            {
+                _optionAHeading.Text = survival ? "SUPERVIVENCIA" : "CONTRA LA IA";
+                UpdateConnectLabel();
+            }
+            UpdateSurvivalSave();
+            botRow.Visible = false;
             if (!hasChoice) { firstWave.Hide(); difficultyGroup.Hide(); practiceObjective.Text = "No hay partidas locales disponibles."; return; }
             var map = ArenaMap.Get((ArenaMapId)_practiceMap.GetSelectedId());
             var mode = (GameMode)_practiceMode.GetSelectedId();
+            botRow.Visible = !map.IsPractice && mode != GameMode.Duel;
             _practiceMode.Disabled = map.IsPractice || _busy;
             if (_bots != null)
             { _bots.MinValue = mode == GameMode.Defense ? 0 : 1; _bots.MaxValue = mode == GameMode.Defense ? 3 : 7; }
@@ -133,7 +145,7 @@ public partial class Launcher : Control
         _refreshPracticeObjective = Objective;
         _practiceMode.ItemSelected += _ => UpdatePracticeChoices();
         _practiceMap.ItemSelected += _ => UpdatePracticeChoices(favorMap: true);
-        var botRow = new HBoxContainer(); practice.AddChild(botRow);
+        practice.AddChild(botRow);
         botRow.AddChild(Ui.Label("Bots", 16));
         var botControls = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         botControls.AddThemeConstantOverride("separation", 12);
@@ -153,7 +165,6 @@ public partial class Launcher : Control
         botControls.AddChild(moreBots);
         _practiceMap.ItemSelected += _ => { _bots.Editable = (ArenaMapId)_practiceMap.GetSelectedId() != ArenaMapId.Practice; };
         _bots.Editable = (ArenaMapId)_practiceMap.GetSelectedId() != ArenaMapId.Practice; Objective();
-        practice.AddChild(Ui.TextBlock("El duelo usa un bot. Defensa permite jugar solo o con hasta tres aliados IA.", 13, Ui.Muted));
         practice.AddChild(measureSurvival);
         _continueSurvival = Ui.Button("Continuar supervivencia guardada", _main.ContinueSurvival, true);
         _continueSurvival.Name = "ContinueSurvival";
@@ -188,6 +199,12 @@ public partial class Launcher : Control
             UpdateConnectLabel();
             _password.Editable = tab != 2 && !(tab == 3 && _host.Running);
             if (tab == 3 && _host.Running) _password.Text = _hostPassword;
+            UpdateHostPassword();
+            if (tab != 1)
+            {
+                CancelSearch();
+                _status.Text = "";
+            }
             if (tab == 1 && _lan.Length == 0 && !_busy) StartSearch();
         };
         _host.UnexpectedExit += code => _main.Post(() =>
@@ -244,7 +261,7 @@ public partial class Launcher : Control
         _menuBack.Visible = page != 0;
         _tabs.Visible = page is 1 or 2;
         _connect.Visible = page is 1 or 2;
-        _password.Visible = page == 1;
+        UpdateHostPassword();
         _tabs.SetTabHidden(0, page != 1);
         _tabs.SetTabHidden(1, page != 1);
         _tabs.SetTabHidden(2, page != 2);
@@ -300,7 +317,7 @@ public partial class Launcher : Control
     public void UpdateSurvivalSave()
     {
         if (_continueSurvival == null) return;
-        _continueSurvival.Visible = _main.HasSurvivalSave && _main.GameAvailability.LocalEnabled && _main.GameAvailability.Allows(GameMode.Defense, ArenaMapId.Bastion); _continueSurvival.Disabled = _busy;
+        _continueSurvival.Visible = _practiceMode.GetSelectedId() == (int)GameMode.Defense && _main.HasSurvivalSave && _main.GameAvailability.LocalEnabled && _main.GameAvailability.Allows(GameMode.Defense, ArenaMapId.Bastion); _continueSurvival.Disabled = _busy;
     }
     public void ShowStatus(string message)
     { _status.Text = PvpServer.DisplayText(message); _status.AddThemeColorOverride("font_color", Ui.Gold); }

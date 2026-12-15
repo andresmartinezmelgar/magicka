@@ -8,7 +8,7 @@ public partial class AccountProfilePanel : Control
 {
     private Main _main = null!;
     private ElementTextLabel _heading = null!, _status = null!;
-    private Button _login = null!, _logout = null!, _checkUpdate = null!, _touchControls = null!, _bestiary = null!, _statistics = null!, _equipment = null!;
+    private Button _login = null!, _logout = null!, _checkUpdate = null!, _touchControls = null!, _bestiary = null!, _statistics = null!;
     private ElementTextLabel _updateStatus = null!;
     private GridContainer _profileActions = null!, _wizardFields = null!;
     private bool _checkingUpdate;
@@ -22,7 +22,7 @@ public partial class AccountProfilePanel : Control
     private PanelContainer? _responsiveCard;
     private int _responsivePadding;
 
-    internal Button[] VisibleFooterButtons => new[] { _login, _logout, _equipment, _statistics, _checkUpdate, _touchControls, _bestiary, _deleteAccount, _advertisingToggle, _managementToggle }
+    internal Button[] VisibleFooterButtons => new[] { _login, _logout, _statistics, _checkUpdate, _touchControls, _bestiary, _deleteAccount, _advertisingToggle, _managementToggle }
         .Where(b => GodotObject.IsInstanceValid(b) && b.IsVisibleInTree()).ToArray();
 
     public void Build(Main main)
@@ -74,8 +74,6 @@ public partial class AccountProfilePanel : Control
             content.AddChild(replayTutorial);
         }
         BuildWizardSettings(content);
-        main.BuildAudioControls(content);
-        content.AddChild(Ui.TextBlock("CUENTA DE GOOGLE", Ui.IsMobile ? 20 : 19, Ui.Gold));
         _heading = Ui.TextBlock("", Ui.IsMobile ? 27 : 25, Ui.Text);
         _heading.HorizontalAlignment = HorizontalAlignment.Center;
         _heading.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -91,8 +89,7 @@ public partial class AccountProfilePanel : Control
         _deleteAccount.Name = "ProfileDeleteAccount";
         _checkUpdate = Ui.Button("Buscar actualización", () => _ = CheckUpdate());
         _checkUpdate.Name = "ProfileCheckUpdates";
-        _equipment = Ui.Button("Inventario y equipamiento", () => main.OpenEquipment("automatic"));
-        _equipment.Name = "ProfileEquipment";
+
         _bestiary = Ui.Button("Bestiario y bajas", main.OpenBestiary);
         _bestiary.Name = "ProfileBestiary";
         _statistics = Ui.Button("Estadísticas de partidas", main.OpenMatchStatistics);
@@ -109,7 +106,7 @@ public partial class AccountProfilePanel : Control
         _profileActions = new GridContainer { Columns = 2, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _profileActions.AddThemeConstantOverride("h_separation", 10); _profileActions.AddThemeConstantOverride("v_separation", 8);
         content.AddChild(_profileActions);
-        foreach (var button in new[] { _login, _logout, _equipment, _statistics, _checkUpdate, _touchControls, _bestiary, _deleteAccount, _advertisingToggle, _managementToggle })
+        foreach (var button in new[] { _login, _logout, _statistics, _checkUpdate, _touchControls, _bestiary, _deleteAccount, _advertisingToggle, _managementToggle })
         {
             button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -125,7 +122,11 @@ public partial class AccountProfilePanel : Control
         _advertisingStatus.Name = "ProfileAdvertisingStatus";
         _advertisingStatus.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         content.AddChild(_advertisingStatus);
+        var settings = main.BuildSettingsGroup(content, "ProfileSettings");
+        _touchControls.Reparent(settings);
         BuildManagement(content);
+        _advertisingToggle.Reparent(_managementBox);
+        _advertisingStatus.Reparent(_managementBox);
         ArcanaMenuChrome.Attach(this, margin, main, "Mi perfil", 3, main.NavigateOptionAMenu);
         _message = main.GoogleLoginStatus;
         GetViewport().SizeChanged += ResizeProfileCard;
@@ -172,7 +173,7 @@ public partial class AccountProfilePanel : Control
         _profileActions.Columns = width < 560 ? 1 : 2;
         _wizardFields.Columns = width < 560 ? 1 : 2;
         float height = GetViewport().GetVisibleRect().Size.Y < 640 ? 60 : 76;
-        foreach (var button in new[] { _login, _logout, _equipment, _statistics, _checkUpdate, _touchControls, _bestiary, _deleteAccount, _advertisingToggle, _managementToggle }) button.CustomMinimumSize = new(0, height);
+        foreach (var button in new[] { _login, _logout, _statistics, _checkUpdate, _touchControls, _bestiary, _deleteAccount, _advertisingToggle, _managementToggle }) button.CustomMinimumSize = new(0, height);
     }
 
 }

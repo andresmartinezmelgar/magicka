@@ -58,18 +58,21 @@ public partial class Main
                     teams.Select(0); teams.EmitSignal(OptionButton.SignalName.ItemSelected, 0);
                     Button("EquipmentApplyTeam").EmitSignal(BaseButton.SignalName.Pressed);
                     Check(panel.PreviewProfile!.Loadout == fixture.Profile.Loadout && teams.ItemCount == 2, "Guardar y aplicar equipos no restaura las cuatro posiciones.");
-                    string autoId = fixture.Extras[0].Id;
                     var autoStyle = EquipmentStyle.Of(fixture.Extras[0]);
-                    Button("EquipmentAutoSell_" + autoId).EmitSignal(BaseButton.SignalName.Pressed);
-                    var preferences = DevicePreferences.Inventory(fixture.Profile.Uid, false);
-                    Check(preferences.AutoSells(autoStyle) && preferences.AutomaticSales(panel.PreviewProfile!).Length == 0 &&
-                        Button("EquipmentAutoSell_" + autoId).Text == "Mantener ítems de menor calidad", "El filtro vende piezas anteriores o no se activa.");
                     ((MenuButton)panel.FindChild("EquipmentActions", true, false)).GetPopup().EmitSignal(PopupMenu.SignalName.IdPressed, 5L);
                     var autoDialog = (AcceptDialog)panel.FindChild("EquipmentAutoSellDialog", true, false);
                     Check(autoDialog.Visible, "No se pueden consultar los filtros.");
+                    OptionButton Limit() => (OptionButton)autoDialog.FindChild("EquipmentAutoSellLimit_" + autoStyle.Slot, true, false);
+                    var limit = Limit();
+                    int index = limit.GetItemIndex((int)autoStyle.Tier);
+                    Check(!limit.Disabled && index > 0, "Falta el límite por ranura.");
+                    limit.EmitSignal(OptionButton.SignalName.ItemSelected, (long)index);
+                    var preferences = DevicePreferences.Inventory(fixture.Profile.Uid, false);
+                    Check(preferences.AutoSells(autoStyle) && preferences.AutomaticSales(panel.PreviewProfile!).Length == 0 &&
+                        Limit().GetSelectedId() == (int)autoStyle.Tier, "El filtro vende piezas anteriores o no se activa.");
+                    Limit().EmitSignal(OptionButton.SignalName.ItemSelected, 0L);
+                    Check(!preferences.AutoSells(autoStyle), "Conservar todo no desactiva el filtro.");
                     panel.HandleBack(); Check(!autoDialog.Visible && panel.PickerVisible, "Atrás no cierra los filtros.");
-                    Button("EquipmentAutoSell_" + autoId).EmitSignal(BaseButton.SignalName.Pressed);
-                    Check(!preferences.AutoSells(autoStyle), "El botón no desactiva el filtro.");
                     foreach (string id in new[] { fixture.Profile.Loadout.Weapon, fixture.Extras[0].Id })
                     {
                         Button("EquipmentFavorite_" + id).EmitSignal(BaseButton.SignalName.Pressed);
@@ -195,6 +198,7 @@ public partial class Main
                     Check(!_pause.FindChildren("*", "Button", true, false).OfType<Button>().Any(b => b.Text is "Controles táctiles" or "Configurar controles táctiles") &&
                         !_help.FindChildren("*", "Button", true, false).OfType<Button>().Any(b => b.Text is "Controles táctiles" or "Configurar controles táctiles"), "La partida conserva el acceso a los ajustes táctiles.");
                     OpenAccountProfile();
+                    ((Button)_accountProfilePanel!.FindChild("ProfileSettings", true, false)).ButtonPressed = true;
                     var touchSettings = (Button)_accountProfilePanel!.FindChild("ProfileTouchControls", true, false);
                     Check(!touchSettings.Disabled, "Mi perfil desactiva los ajustes locales.");
                     touchSettings.EmitSignal(BaseButton.SignalName.Pressed);

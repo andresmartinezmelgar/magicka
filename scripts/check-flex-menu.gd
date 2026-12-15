@@ -6,9 +6,9 @@ const HOME = preload("res://Menus/Home.tscn")
 const SIZES = [Vector2i(640, 450), Vector2i(720, 540), Vector2i(800, 600), Vector2i(900, 580),
 	Vector2i(960, 450), Vector2i(1024, 640), Vector2i(1280, 720), Vector2i(1440, 900),
 	Vector2i(1600, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440)]
-const CAPTURES = [Vector2i(640, 450), Vector2i(1440, 900), Vector2i(1600, 720)]
+const CAPTURES = [Vector2i(640, 450), Vector2i(1280, 720), Vector2i(1440, 900), Vector2i(1600, 720)]
 const NAV = ["OptionANav0", "OptionANav4", "OptionANav7", "OptionANav5", "OptionANav6"]
-const CARDS = ["HomePvp", "HomeAi", "HomeProfile", "HomeHelp"]
+const CARDS = ["HomePvp", "HomeSurvival", "HomeAi", "HomeProfile"]
 var frame: Control
 var home: Control
 var pressed: Array[String] = []
@@ -139,7 +139,7 @@ func _run() -> void:
 		root.size = size
 		root.gui_release_focus()
 		Input.warp_mouse(Vector2(2, 2))
-		frame.call("set_account", "Mago invitado · Sin Google")
+		frame.call("set_account", "Invitado")
 		home.call("set_modes", true, true)
 		_button("HomeProfile").call("set_wizard", 0)
 		_button("TutorialMode").visible = true
@@ -156,18 +156,19 @@ func _run() -> void:
 			await _click(id)
 		_button("TutorialMode").visible = false
 		frame.call("set_account", "Nombre de prueba largo · Google sin perfil")
-		for mask in 3:
+		for mask in 7:
 			var online := bool(mask & 1)
 			var local := bool(mask & 2)
-			home.call("set_modes", online, local)
+			var survival := bool(mask & 4)
+			home.call("set_modes", online, local, survival)
 			await _settle()
 			_check(_button("HomePvp").is_visible_in_tree() == online and
 				_button("HomeAi").is_visible_in_tree() == local and
-				_button("HomeProfile").is_visible_in_tree() and _button("HomeHelp").is_visible_in_tree(),
+				_button("HomeProfile").is_visible_in_tree() and _button("HomeSurvival").is_visible_in_tree() == survival,
 				"Disponibilidad incorrecta")
 			_test_bounds()
-			if mask == 2 and size == Vector2i(1280, 720):
-				frame.call("set_account", "Mago invitado · Sin Google")
+			if mask == 6 and size == Vector2i(1280, 720):
+				frame.call("set_account", "Invitado")
 				root.gui_release_focus()
 				await _settle()
 				_save(out, size, "-local")
@@ -183,5 +184,5 @@ func _run() -> void:
 		_check(not _button("HomeProfile").is_visible_in_tree(), "Inicio tapa otra pantalla")
 		await _click("OptionANav0")
 	if not failed:
-		print("MENU_OK ", SIZES.size(), " tamaños, 4 combinaciones de modos, ", clicks, " pulsaciones")
+		print("MENU_OK ", SIZES.size(), " tamaños, 8 combinaciones de modos, ", clicks, " pulsaciones")
 	quit(1 if failed else 0)

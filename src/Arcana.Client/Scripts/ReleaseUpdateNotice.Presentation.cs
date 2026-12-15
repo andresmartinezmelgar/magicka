@@ -98,11 +98,9 @@ public partial class ReleaseUpdateNotice
         var top = new HBoxContainer();
         top.AddThemeConstantOverride("separation", 12);
         body.AddChild(top);
-        top.AddChild(Ui.Label("✦", Ui.IsMobile ? 34 : 30, Ui.Gold));
         var topCopy = new VBoxContainer();
         topCopy.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         top.AddChild(topCopy);
-        AddText(topCopy, Ui.Label("ARCANA ARENA", 15, Ui.Gold));
         _headline = Ui.Label(_activePlan?.Preview == true ? "Versión de prueba disponible" : "Actualización disponible", Ui.IsMobile ? 24 : 25, Ui.Text);
         AddText(topCopy, _headline);
 
@@ -122,12 +120,14 @@ public partial class ReleaseUpdateNotice
         available.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
         versions.AddChild(available);
 
-        AddText(body, Ui.Label("NOVEDADES DE ESTA VERSIÓN", 17, Ui.Gold));
         _changes = Ui.Label(_activePlan?.Changes is { Length: > 0 } changes
             ? string.Join("\n", changes.Select(c => "• " + c))
             : "Esta publicación no incluye un resumen de cambios.", 16, Ui.Text);
         _changes.Name = "ReleaseChangeSummary";
-        AddText(body, _changes);
+        _changes.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        if (_activePlan?.Changes is { Length: > 0 })
+            Ui.Disclosure(body, _changes, "Novedades", "ReleaseChangesToggle");
+        else { body.AddChild(_changes); _changes.Hide(); }
 
         var rule = new HSeparator();
         body.AddChild(rule);

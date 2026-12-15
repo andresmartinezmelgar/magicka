@@ -32,11 +32,12 @@ public partial class DefensePanel
         UpdateCollectedBonuses();
         _summary.Size = new(_summary.Size.X, 0);
         if (!shopOpen) return; // Las tarjetas ocultas se preparan al abrir su vista.
+        _botTab.Visible = snapshot.Players.Any(w => w.Bot && w.Team == _wizard.Team);
         int earned = Math.Min(4, (int)(p.ActiveSeconds / DefenseRules.RewardInterval));
         UpdateShopWalletAndPowers();
         _shopStatus.Text = snapshot.MatchEnded ? "PARTIDA TERMINADA" : defense.Paused
-            ? "PARTIDA EN PAUSA · el combate y el tiempo se reanudan al cerrar la tienda."
-            : defense.HumanCount > 1 ? "SUPERVIVENCIA MÁXIMA · Tu mago mantiene el escudo y se aleja de los enemigos. Atacar es secundario; puede recibir daño."
+            ? "En pausa. Pulsa Continuar para reanudar la partida."
+            : defense.HumanCount > 1 ? "El combate continúa. Tu mago se protege y se aleja, pero puede recibir daño."
             : "El menú, la clasificación y el inventario pausan la partida cuando eres el único humano.";
         _equipmentSummary.Text = $"{p.Items.Count(i => i.Equipped)}/{Enum.GetValues<EquipmentSlot>().Length} ranuras equipadas · {p.Items.Length}/{DefenseRules.InventoryLimit} piezas temporales";
         bool bossAlive = defense.Minions.Any(m => m.Kind == MinionKind.Boss);
@@ -48,7 +49,7 @@ public partial class DefensePanel
                 : !rewardsAvailable ? "Los premios requieren una cuenta verificada. Los hitos registrados se guardan como pendientes hasta poder entregarlos."
                 : $"Hitos: {earned}/4 · tiempo activo: {DefenseRules.Clock(p.ActiveSeconds)}. " +
                     (earned < 4 ? $"Siguiente objeto a los {(earned + 1) * 5} minutos activos." : "Límite de cuatro objetos alcanzado.")) +
-            (snapshot.RewardStatus.Length > 0 ? "\n" + snapshot.RewardStatus : "");
+            (snapshot.RewardStatus.Length > 0 ? "\n" + Ui.RewardText(snapshot.RewardStatus) : "");
         _restart.Visible = snapshot.MatchEnded; _restart.Disabled = !_canRestart;
         _restart.TooltipText = _canRestart ? "Reinicia toda la progresión temporal." : "Solo el anfitrión puede iniciar otra partida.";
         if (_sectionIndex == BotEquipmentSection) UpdateBotInventories();
@@ -87,24 +88,23 @@ public partial class DefensePanel
             int level = p.Auras[i]; var aura = (DefenseAura)i;
             string next = aura == DefenseAura.Regeneration ? $"{10 * (level + 1)} vida/s"
                 : $"{DefenseRules.AuraDamage(aura, level + 1):0} daño/s base";
-            _auraHints[i].Text = DefenseRules.AuraName(aura) + $" · nivel {level}/{DefenseRules.MaxAuraLevel}\n" +
+            _auraHints[i].Text = DefenseRules.AuraName(aura) + $" · {level}/{DefenseRules.MaxAuraLevel}\n" +
                 DefenseRules.AuraDescription(aura, Math.Max(1, level)) +
                 $" Radio {DefenseRules.AuraRadius(Math.Max(1, level)):0.#} m" + (level == 0 ? " al comprar." : ".") +
                 (level is > 0 and < DefenseRules.MaxAuraLevel ? $"\nSiguiente nivel: {next} · radio {DefenseRules.AuraRadius(level + 1):0.#} m." : "");
             int cost = DefenseRules.AuraCost(level);
-            _auras[i].Text = PriceLabel(cost, p.Gold, level >= DefenseRules.MaxAuraLevel);
-            _auras[i].Disabled = !buying || level >= DefenseRules.MaxAuraLevel || p.Gold < cost;
+            ShowPrice(_auras[i], level, DefenseRules.MaxAuraLevel, cost, p.Gold, buying);
         }
         for (int i = 0; i < _passives.Count; i++)
         {
             int level = p.Passives[i]; var passive = (DefensePassive)i;
-            string status = level == 0 ? "Sin comprar" : i == 1 && p.BerserkerRemaining > 0 ? $"ACTIVO: {p.BerserkerRemaining:0.#} s" :
-                p.PassiveCooldowns[i] > 0 ? $"Recarga: {p.PassiveCooldowns[i]:0.#} s" : "Listo para el combate";
-            _passiveHints[i].Text = DefenseRules.PassiveName(passive) + $" · nivel {level}/{DefenseRules.MaxPassiveLevel} · {status}\n" +
+            string status = level == 0 ? "" : i == 1 && p.BerserkerRemaining > 0 ? $"ACTIVO: {p.BerserkerRemaining:0.#} s" :
+                p.PassiveCooldowns[i] > 0 ? $"Recarga: {p.PassiveCooldowns[i]:0.#} s" : "Listo";
+            _passiveHints[i].Text = DefenseRules.PassiveName(passive) + $" · {level}/{DefenseRules.MaxPassiveLevel}\n" +
+                (status.Length > 0 ? status + " · " : "") +
                 DefenseRules.PassiveDescription(passive, Math.Min(DefenseRules.MaxPassiveLevel, level + 1)) + (level > 0 && level < DefenseRules.MaxPassiveLevel ? " (siguiente nivel)" : "");
             int cost = DefenseRules.PassiveCost(level);
-            _passives[i].Text = PriceLabel(cost, p.Gold, level >= DefenseRules.MaxPassiveLevel);
-            _passives[i].Disabled = !buying || level >= DefenseRules.MaxPassiveLevel || p.Gold < cost;
+            ShowPrice(_passives[i], level, DefenseRules.MaxPassiveLevel, cost, p.Gold, buying);
         }
     }
 

@@ -38,7 +38,16 @@ public partial class Main
         _music?.Tick(_connection?.Latest ?? _snapshot, _localId, _playing, quiet, delta);
     }
 
-    internal void BuildAudioControls(VBoxContainer parent)
+    internal VBoxContainer BuildSettingsGroup(VBoxContainer parent, string name)
+    {
+        var settings = new VBoxContainer { Name = name + "Content", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        settings.AddThemeConstantOverride("separation", 10);
+        Ui.Disclosure(parent, settings, "Ajustes", name);
+        BuildAudioControls(settings);
+        return settings;
+    }
+
+    private void BuildAudioControls(VBoxContainer parent)
     {
         var box = new VBoxContainer { Name = "AudioSettings", SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
         box.AddThemeConstantOverride("separation", 5); parent.AddChild(box);

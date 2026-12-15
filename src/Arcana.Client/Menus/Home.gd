@@ -11,9 +11,10 @@ func _ready() -> void:
 	visibility_changed.connect(_reset_scroll)
 	_layout()
 
-func set_modes(online: bool, local: bool) -> void:
+func set_modes(online: bool, local: bool, survival := true) -> void:
 	%HomePvp.visible = online
 	%HomeAi.visible = local
+	%HomeSurvival.visible = survival
 	_layout()
 
 func _reset_scroll() -> void:
@@ -34,9 +35,8 @@ func _layout() -> void:
 	for side in ["top", "bottom"]:
 		%Gutters.add_theme_constant_override("margin_" + side, gap)
 	%Column.add_theme_constant_override("separation", gap)
-	# Si solo hay un modo permitido, las tres opciones ocupan una misma fila.
-	var three_choices: bool = %HomePvp.visible != %HomeAi.visible
-	var columns := 3 if three_choices and size.x >= 640 else 2
+	var count := 1 + int(%HomePvp.visible) + int(%HomeAi.visible) + int(%HomeSurvival.visible)
+	var columns := 3 if count == 3 and size.x >= 640 else mini(count, 2)
 	%OptionAHomeCards.columns = 1 if size.x < 555 else columns
 	%OptionAHomeCards.add_theme_constant_override("h_separation", gap)
 	%OptionAHomeCards.add_theme_constant_override("v_separation", gap)
@@ -52,12 +52,12 @@ func _flourish() -> void:
 	var center := heading.size / 2
 	var width := Style.DISPLAY.get_string_size(heading.text, HORIZONTAL_ALIGNMENT_LEFT, -1,
 		heading.get_theme_font_size("font_size")).x
-	var span := minf(170, center.x - width * 0.5 - 36)
+	var span := minf(100, center.x - width * 0.5 - 36)
 	if span < 22:
 		return
 	for side: int in [-1, 1]:
 		var origin := center + Vector2(side * (width * 0.5 + 24), 1)
-		Style.star(heading, origin, 9, Style.GOLD)
+		Style.star(heading, origin, 5, Style.GOLD)
 		var gold := Color(Style.GOLD, 0.85)
 		var clear := Color(Style.GOLD, 0.0)
 		var start := origin.x + 12 if side > 0 else origin.x - span

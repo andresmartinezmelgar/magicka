@@ -11,10 +11,10 @@ public partial class Launcher
 {
     private ArcanaMenuChrome? _optionAChrome;
     private Container? _optionAPrimaryActions;
-    private VBoxContainer? _optionAMagic;
+    private PanelContainer? _connectionSettings;
     private ElementTextLabel? _optionAHeading;
     private ElementTextLabel? _optionAPasswordLabel;
-    private GridContainer? _optionASettingsGrid, _optionAPracticeGrid, _optionAElements;
+    private GridContainer? _optionASettingsGrid, _optionAPracticeGrid;
 
     private void ApplyOptionALayout(MarginContainer margin, HBoxContainer columns,
         VBoxContainer rightColumn, ScrollContainer scroll,
@@ -40,23 +40,9 @@ public partial class Launcher
         form.SizeFlagsVertical = SizeFlags.ExpandFill;
         form.AddThemeConstantOverride("separation", Ui.IsMobile ? 6 : 10);
 
-        var hero = new PanelContainer { Name = "OptionAHero" };
-        var heroStyle = Ui.Panel(new Color("0b2541"), 9, new Color("2c719a"));
-        heroStyle.ContentMarginTop = heroStyle.ContentMarginBottom = 10;
-        hero.AddThemeStyleboxOverride("panel", heroStyle);
-        form.AddChild(hero);
-        form.MoveChild(hero, 0);
-        var heroRow = new HBoxContainer();
-        heroRow.AddThemeConstantOverride("separation", 16);
-        hero.AddChild(heroRow);
-        var titles = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
-        titles.AddThemeConstantOverride("separation", 0);
-        heroRow.AddChild(titles);
-        _optionAHeading = Ui.TextBlock("ELIGE TU AVENTURA", Ui.IsMobile ? 21 : 26, Ui.Gold);
-        titles.AddChild(_optionAHeading);
-        var subtitle = Ui.Label("Hechizos, estrategia y duelos elementales", Ui.IsMobile ? 14 : 16, Ui.Muted);
-        subtitle.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        titles.AddChild(subtitle);
+        _optionAHeading = Ui.TextBlock("", Ui.IsMobile ? 21 : 26, Ui.Gold);
+        form.AddChild(_optionAHeading);
+        form.MoveChild(_optionAHeading, 0);
 
         // Los paneles se apilan cuando no cabe una segunda columna legible.
         _playBody.SizeFlagsHorizontal = SizeFlags.ExpandFill;
@@ -76,11 +62,10 @@ public partial class Launcher
         };
         settingsCard.AddThemeStyleboxOverride("panel", CompactCard());
         controls.AddChild(settingsCard);
+        _connectionSettings = settingsCard;
         var settings = new VBoxContainer();
         settings.AddThemeConstantOverride("separation", Ui.IsMobile ? 7 : 9);
         settingsCard.AddChild(settings);
-        var settingLabel = Ui.TextBlock("EQUIPO Y CONEXIÓN", Ui.IsMobile ? 18 : 20, Ui.Gold);
-        settings.AddChild(settingLabel);
         identity.Reparent(settings);
         _optionAPasswordLabel = form.GetChildren().OfType<ElementTextLabel>()
             .FirstOrDefault(label => label.Text == "Contraseña del servidor (si tiene)");
@@ -107,20 +92,6 @@ public partial class Launcher
         CompactPracticeTab();
 
 
-        _optionAMagic = new VBoxContainer { Visible = false };
-        _optionAMagic.AddThemeConstantOverride("separation", 12);
-        settings.AddChild(_optionAMagic);
-        _optionAMagic.AddChild(Ui.Label("LOS OCHO ELEMENTOS", 18, Ui.Gold));
-        var elementGrid = new GridContainer { Columns = 4 };
-        _optionAElements = elementGrid;
-        elementGrid.AddThemeConstantOverride("h_separation", 5);
-        elementGrid.AddThemeConstantOverride("v_separation", 5);
-        _optionAMagic.AddChild(elementGrid);
-        foreach (var element in Enum.GetValues<Element>()) elementGrid.AddChild(Ui.ElementTile(element, true));
-        var aiHint = Ui.Label("Configura los bots y el mapa sin servidor. Tu equipación se conservará.", 15, Ui.Muted);
-        aiHint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        _optionAMagic.AddChild(aiHint);
-
         // Acción primaria y Volver juntos, anclados al mismo lugar en PvP y contra IA.
         var actions = new GridContainer
         {
@@ -146,11 +117,11 @@ public partial class Launcher
         _homeMenu = GD.Load<PackedScene>("res://Menus/Home.tscn").Instantiate<Control>();
         _optionAChrome.ContentHost.AddChild(_homeMenu);
         _homeMenu.GetNode<Button>("%HomePvp").Pressed += OpenPvp;
-        _homeMenu.GetNode<Button>("%HomeAi").Pressed += () => OpenPage(2);
+        _homeMenu.GetNode<Button>("%HomeAi").Pressed += () => OpenLocal(false);
         var profile = _homeMenu.GetNode<Button>("%HomeProfile");
         profile.Pressed += _main.OpenAccountProfile;
         profile.Call("set_wizard", (int)SelectedWizardType);
-        _homeMenu.GetNode<Button>("%HomeHelp").Pressed += _main.ToggleHelp;
+        _homeMenu.GetNode<Button>("%HomeSurvival").Pressed += () => OpenLocal(true);
         _homeMenu.GetNode<Button>("%TutorialMode").Pressed += _main.OpenTutorial;
         GetViewport().SizeChanged += UpdateResponsiveMenu;
         UpdateResponsiveMenu();

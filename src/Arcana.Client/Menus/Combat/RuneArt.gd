@@ -21,6 +21,8 @@ static func box(c: Control, state: String, fill: Color, edge: Color, radius := 6
 	var style := old.duplicate() as StyleBoxFlat
 	style.bg_color = fill
 	style.border_color = edge
+	if state == "panel":
+		style.set_border_width_all(0)
 	style.set_corner_radius_all(radius)
 	c.add_theme_stylebox_override(state, style)
 
@@ -35,7 +37,6 @@ static func trim(c: Control, ink: Color) -> void:
 		return
 	Style.fade(c, Rect2(4, 3, s.x - 8, minf(s.y - 6, 90)), Color(ink, 0.12), Color(ink, 0), true)
 	Decor.corners(c, ink, minf(18, s.y * 0.28), 3)
-	rail(c, Vector2(s.x / 2, 1.8), minf(s.x * 0.28, 146), ink)
 
 static func rail(c: CanvasItem, at: Vector2, width: float, ink: Color) -> void:
 	Style.fade(c, Rect2(at - Vector2(width, 0), Vector2(width, 1)), Color(ink, 0), ink)
@@ -79,12 +80,7 @@ static func button(b: Button, ink: Color) -> void:
 	for state in ["normal", "hover", "pressed", "disabled"]:
 		var intensity := 0.09 if state == "normal" else (0.03 if state == "disabled" else 0.23)
 		box(b, state, INK.lerp(ink, intensity), Color(ink, 0.55 if state == "normal" else 0.85))
-	b.draw.connect(button_edge.bind(b, ink))
 	b.queue_redraw()
-
-static func button_edge(b: Button, ink: Color) -> void:
-	if not b.disabled:
-		Decor.corners(b, GOLD if b.is_hovered() or b.has_focus() else ink, 12, 3)
 
 static func cell(item: Control) -> void:
 	if not is_instance_valid(item) or not item.is_inside_tree() or not item.has_theme_stylebox_override("normal"):

@@ -193,7 +193,7 @@ public partial class RoomWaitingPanel : Control
             !enough ? "Esperando a que todos estén preparados." :
             host ? "Todos preparados: puedes comenzar." : "Esperando a que el anfitrión inicie la partida.";
         _prizes.Text = !string.IsNullOrWhiteSpace(snapshot.RewardStatus)
-            ? snapshot.RewardStatus
+            ? Ui.RewardText(snapshot.RewardStatus)
             : awardsConfigured
                 ? "Al finalizar la serie: 50 oro al ganar, 25 al perder, más los bonos de oro equipados. Botín para el ganador. Requiere Google, equipos humanos equilibrados y actividad suficiente."
                 : "SIN RECOMPENSAS: este servidor no tiene habilitado el servicio de cuentas Firebase.";

@@ -39,15 +39,13 @@ public partial class ItemShopPanel
     private void ShowUnavailable(string status)
     {
         ClearOffers(); _wallet.Text = "Oro de cuenta: —";
-        for (int i = 1; i <= 6; i++)
+        if (!_main.Accounts.SignedIn)
         {
-            var card = new PanelContainer { Name = "ShopUnavailable_" + i, SizeFlagsHorizontal = SizeFlags.ExpandFill };
-            card.AddThemeStyleboxOverride("panel", Ui.Panel(ArcanaMenuChrome.SurfaceRaised, 8, ArcanaMenuChrome.Border)); _offers.AddChild(card);
-            var box = new VBoxContainer(); box.AddThemeConstantOverride("separation", 7); card.AddChild(box);
-            Wrapped(box, "Oferta " + i, 19, Ui.Muted);
-            Wrapped(box, "Sin objetos disponibles", 16, Ui.Muted);
-            var unavailable = Ui.Button("No disponible", () => { }); unavailable.Disabled = true;
-            unavailable.CustomMinimumSize = new(0, 50); box.AddChild(unavailable);
+            var profile = Ui.Button("Iniciar sesión en Mi perfil", () => _main.NavigateOptionAMenu(3), true);
+            profile.Name = "ShopProfileLogin";
+            profile.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+            profile.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            _offers.AddChild(profile);
         }
         SetBusy(false, status); ResizeOffers();
     }
