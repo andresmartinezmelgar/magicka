@@ -1,6 +1,6 @@
 name: Publicar APK de pruebas solicitada
 
-# Publicar la prueba de los biomas y del equipo visible sobre los cinco magos.
+# Prueba solicitada de la interfaz simplificada y las manos del mago.
 on:
   push:
     branches: [pruebas/interfaz-flex-arcana]
