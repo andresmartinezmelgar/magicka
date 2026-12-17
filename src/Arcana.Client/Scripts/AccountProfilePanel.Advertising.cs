@@ -14,9 +14,13 @@ public partial class AccountProfilePanel
 
     private bool AdvertisingAdmin => _main.Accounts.SignedIn && _main.Accounts.Profile?.Access.IsAdmin == true;
 
+    private void UpdateAdvertisingAction() =>
+        _advertisingToggle.Visible = _advertisingStatus.Visible = AdvertisingAdmin &&
+            _managementSettings == null && !_managementBusy;
+
     private void RenderAdvertising()
     {
-        _advertisingToggle.Visible = _advertisingStatus.Visible = AdvertisingAdmin;
+        UpdateAdvertisingAction();
         if (!AdvertisingAdmin)
         {
             _advertisingAccount = null; _advertisingState = null; _advertisingBusy = false;

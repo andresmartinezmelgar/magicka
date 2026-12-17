@@ -74,6 +74,9 @@ public partial class AccountProfilePanel : Control
             content.AddChild(replayTutorial);
         }
         BuildWizardSettings(content);
+        // Los avisos de cuenta y de actualización cambian de altura al terminar una consulta.
+        // Mantener los ajustes encima evita que desplacen la acción que se está pulsando.
+        var settings = main.BuildSettingsGroup(content, "ProfileSettings");
         _heading = Ui.TextBlock("", Ui.IsMobile ? 27 : 25, Ui.Text);
         _heading.HorizontalAlignment = HorizontalAlignment.Center;
         _heading.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -112,7 +115,12 @@ public partial class AccountProfilePanel : Control
             button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
             button.AddThemeFontSizeOverride("font_size", Ui.IsMobile ? 18 : 19);
             Ui.TouchTarget(button, 76);
-            _profileActions.AddChild(button);
+            if (button == _touchControls)
+            {
+                settings.AddChild(button);
+                settings.MoveChild(button, 0);
+            }
+            else _profileActions.AddChild(button);
         }
         _updateStatus = Ui.TextBlock("", Ui.IsMobile ? 17 : 16, Ui.Muted);
         _updateStatus.Name = "ProfileUpdateStatus";
@@ -122,8 +130,6 @@ public partial class AccountProfilePanel : Control
         _advertisingStatus.Name = "ProfileAdvertisingStatus";
         _advertisingStatus.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         content.AddChild(_advertisingStatus);
-        var settings = main.BuildSettingsGroup(content, "ProfileSettings");
-        _touchControls.Reparent(settings);
         BuildManagement(content);
         _advertisingToggle.Reparent(_managementBox);
         _advertisingStatus.Reparent(_managementBox);

@@ -31,13 +31,14 @@ public partial class AccountProfilePanel
                 ? "Firestore: error 403. Google está conectado, pero faltan permisos de lectura en Firebase."
                 : "Google está conectado, pero no se ha podido sincronizar Firestore. " + _message
             : _main.Accounts.SignedIn
-                ? "Cuenta e inventario sincronizados con Firebase."
+                ? "Perfil e inventario sincronizados."
                 : google ? "Google autenticado. Esperando datos de Firebase."
                 : _message.StartsWith("Error", StringComparison.OrdinalIgnoreCase) ||
                   _message.Contains("configur", StringComparison.OrdinalIgnoreCase) ||
                   _message.Contains("JSON OAuth", StringComparison.OrdinalIgnoreCase)
                     ? _message
-                    : "Inicia sesión para sincronizar tu perfil.";
+                    : "";
+        _status.Visible = _status.Text.Length > 0 || _deletionMessage.Length > 0;
         _login.Visible = !google;
         _login.Text = _main.DesktopGoogleNeedsConfiguration ? "Configurar y entrar con Google" : "Entrar con Google";
         _logout.Visible = google;

@@ -9,7 +9,7 @@ public partial class RoomWaitingPanel : Control
     private PanelContainer _panel = null!;
     private GridContainer _teams = null!, _actions = null!;
     private VBoxContainer _blue = null!, _red = null!;
-    private ElementTextLabel _headline = null!, _details = null!, _status = null!, _prizes = null!;
+    private ElementTextLabel _headline = null!, _status = null!, _prizes = null!;
     private ElementTextLabel _blueCount = null!, _redCount = null!, _blueEmpty = null!, _redEmpty = null!;
     private Button _blueJoin = null!, _redJoin = null!, _ready = null!, _start = null!, _exit = null!;
     private readonly Dictionary<int, RoomWaitingPlayerCard> _players = [];
@@ -44,10 +44,6 @@ public partial class RoomWaitingPanel : Control
         _headline = Ui.TextBlock("SALA DE ESPERA", 24, Ui.Gold);
         _headline.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _headline.HorizontalAlignment = HorizontalAlignment.Center; body.AddChild(_headline);
-        _details = Ui.TextBlock("Elige equipo y confirma que estás preparado.", 16, Ui.Muted);
-        _details.HorizontalAlignment = HorizontalAlignment.Center;
-        _details.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        body.AddChild(_details);
         _teams = new GridContainer { Name = "WaitingRoomTeams", Columns = 2,
             SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _teams.AddThemeConstantOverride("h_separation", 12);
@@ -191,12 +187,12 @@ public partial class RoomWaitingPanel : Control
         _status.Text = snapshot.Players.Length < 2 ? "Falta otro jugador para comenzar." :
             !teams ? "Debe haber jugadores en los dos equipos." :
             !enough ? "Esperando a que todos estén preparados." :
-            host ? "Todos preparados: puedes comenzar." : "Esperando a que el anfitrión inicie la partida.";
+            host ? "Todos preparados. Puedes comenzar." : "Esperando a que el anfitrión inicie la partida.";
         _prizes.Text = !string.IsNullOrWhiteSpace(snapshot.RewardStatus)
             ? Ui.RewardText(snapshot.RewardStatus)
             : awardsConfigured
-                ? "Al finalizar la serie: 50 oro al ganar, 25 al perder, más los bonos de oro equipados. Botín para el ganador. Requiere Google, equipos humanos equilibrados y actividad suficiente."
-                : "SIN RECOMPENSAS: este servidor no tiene habilitado el servicio de cuentas Firebase.";
+                ? "50 de oro por victoria y 25 por derrota, más bonos. Botín para el ganador. Requiere Google, equipos humanos equilibrados y actividad suficiente."
+                : "Esta partida no concede recompensas.";
     }
 
     private void Reflow()
@@ -206,7 +202,6 @@ public partial class RoomWaitingPanel : Control
         float width = Math.Max(0, Math.Min(950, size.X - 28));
         float height = Math.Max(0, Math.Min(650, size.Y - 28));
         _panel.CustomMinimumSize = new(width, height);
-        _details.Visible = size.Y >= 540;
         _teams.Columns = width < 600 ? 1 : 2;
         _actions.Columns = ActionColumns(width);
     }

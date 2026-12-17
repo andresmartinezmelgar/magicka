@@ -331,8 +331,8 @@ public partial class Main
             {
                 var action = (Button)_accountProfilePanel!.FindChild("ProfileTouchControls", true, false);
                 var scroll = (ScrollContainer)_accountProfilePanel.FindChild("ProfileContentScroll", true, false);
-                if (!scroll.GetGlobalRect().Grow(1).Encloses(action.GetGlobalRect()))
-                    throw new InvalidOperationException("Los ajustes táctiles no son accesibles desde Mi perfil.");
+                if (!action.IsVisibleInTree() || !scroll.GetGlobalRect().Grow(1).Encloses(action.GetGlobalRect()))
+                    throw new InvalidOperationException($"Los ajustes táctiles quedan fuera del perfil. Botón {action.GetGlobalRect()}, área {scroll.GetGlobalRect()}.");
                 action.EmitSignal(Button.SignalName.Pressed);
             }
             if (frame == 120)

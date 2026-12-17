@@ -20,7 +20,6 @@ public partial class AccountProfilePanel
     {
         _managementBox = new VBoxContainer { Name = "GameManagement", Visible = false, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _managementBox.AddThemeConstantOverride("separation", 10); content.AddChild(_managementBox);
-        _managementBox.AddChild(Ui.TextBlock("GESTIÓN DEL JUEGO", 22, Ui.Gold));
         var help = Ui.TextBlock("Las opciones desactivadas desaparecen para los jugadores y dejan de admitir nuevas partidas. Las partidas en curso continúan.", 16, Ui.Muted);
         help.AutowrapMode = TextServer.AutowrapMode.WordSmart; _managementBox.AddChild(help);
         _managementStatus = Ui.TextBlock("", 16, Ui.Muted); _managementStatus.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -65,6 +64,9 @@ public partial class AccountProfilePanel
     private void ManagementState(GameAvailability? settings)
     {
         _managementSettings = settings;
+        // La consulta de anuncios por separado sirve de alternativa si falla la configuración general.
+        _managedAds.Visible = settings != null;
+        UpdateAdvertisingAction();
         foreach (var check in _managementOptions.GetChildren().OfType<CheckBox>()) check.Disabled = settings == null || _managementBusy;
         _managementSave.Disabled = settings == null || _managementBusy;
         _managementReload.Disabled = _managementBusy;

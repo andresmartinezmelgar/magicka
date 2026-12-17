@@ -88,6 +88,9 @@ func _table(defense: Control) -> void:
 		_check(not defense.get_node("DefenseSummary").visible, "Resumen oculto durante la consulta")
 	await _shot("02-clasificacion" if defense else "09-tabla-compacta")
 	var close := panel.find_child("CloseMatchScore", true, false) as Button
+	var exits := panel.find_children("*", "Button", true, false).filter(
+		func(b: Button) -> bool: return b.is_visible_in_tree() and b.text == "Cerrar")
+	_check(exits.size() == 1 and exits[0] == close, "Un solo cierre de la clasificación")
 	if _check(close != null and close.is_visible_in_tree(), "Salida táctil de la tabla"):
 		close.pressed.emit()
 	else:
@@ -134,8 +137,12 @@ func _options() -> void:
 	main.call("TogglePause")
 	await _wait(6)
 	var pause := main.find_child("PauseMenu", true, false)
+	var settings := pause.find_child("PauseSettings", true, false) as Button
+	if _check(settings != null and not settings.button_pressed, "Ajustes de pausa plegados"):
+		settings.button_pressed = true
+		await _wait(4)
 	var select := pause.find_child("InterfaceParticles", true, false) as OptionButton
-	if _check(select != null and select.item_count == 4, "Cuatro niveles de partículas"):
+	if _check(select != null and select.is_visible_in_tree() and select.item_count == 4, "Cuatro niveles de partículas"):
 		var scroll := select.get_parent()
 		while scroll and not scroll is ScrollContainer:
 			scroll = scroll.get_parent()

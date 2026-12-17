@@ -64,7 +64,6 @@ public partial class Hud : Control
     internal bool RoundAnnouncementVisibleForSmoke => _banner.IsVisibleInTree() && _bannerBackdrop.IsVisibleInTree();
     public event Action? EquipmentRequested;
     public event Action? PersonalDamageRequested;
-    public event Action? ScoreClosed;
     public event Action? AutoMeteorRequested;
     internal bool RewardNoticeContains(Vector2 point) => _rewardBackdrop.IsVisibleInTree() && _rewardBackdrop.GetGlobalRect().HasPoint(point);
     public bool PointerOverPanel => _scorePanel.Visible && _scorePanel.GetGlobalRect().HasPoint(GetGlobalMousePosition()) ||
@@ -271,8 +270,6 @@ public partial class Hud : Control
         equipmentButton.Name = "InspectEquipmentButton"; equipmentButton.SizeFlagsHorizontal = SizeFlags.ExpandFill; scoreActions.AddChild(equipmentButton);
         var damageButton = Ui.Button("Mi daño", () => PersonalDamageRequested?.Invoke());
         damageButton.Name = "PersonalDamageButton"; damageButton.SizeFlagsHorizontal = SizeFlags.ExpandFill; scoreActions.AddChild(damageButton);
-        if (MobileLayout)
-            scoreActions.AddChild(Ui.ExitButton("Cerrar", () => { ScoreOpen = false; ScoreClosed?.Invoke(); }, "ScoreClose"));
         if (MobileLayout)
         {
             _server.Visible = _status.Visible = _affinity.Visible = false;
