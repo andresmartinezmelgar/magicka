@@ -84,7 +84,7 @@ public partial class Main
                 17 => "02-derrota-3-de-5",
                 21 => "03-inicio",
                 36 => "04-pvp",
-                56 => "05-versus-ia",
+                61 => "05-supervivencia-online",
                 76 => "06-lista-salas",
                 96 => "07-crear-sala",
                 116 => "08-perfil",
@@ -205,12 +205,12 @@ public partial class Main
                 if (fullPanel == null || choices == null ||
                     fullPanel.Size.X < GetViewport().GetVisibleRect().Size.X * 0.75f ||
                     choices.Size.X < GetViewport().GetVisibleRect().Size.X * 0.65f)
-                    throw new InvalidOperationException("INICIO: las cuatro tarjetas han quedado encogidas.");
-                if (choices is not GridContainer home || home.Columns != 2)
-                    throw new InvalidOperationException("INICIO: las cuatro tarjetas deben organizarse 2×2.");
+                    throw new InvalidOperationException("INICIO: las tarjetas online han quedado encogidas.");
+                if (choices is not GridContainer home || home.Columns != 3)
+                    throw new InvalidOperationException("INICIO: las tres tarjetas online deben compartir una fila.");
                 var cards = choices.GetChildren().OfType<Button>().ToArray();
-                if (cards.Length != 4)
-                    throw new InvalidOperationException("INICIO: faltan tarjetas principales.");
+                if (!cards.Select(card => card.Name.ToString()).SequenceEqual(new[] { "HomePvp", "HomeSurvival", "HomeProfile" }))
+                    throw new InvalidOperationException("INICIO: las tarjetas deben ser Online, Supervivencia y Perfil, sin juego local.");
                 foreach (Button card in cards)
                     if (card.Size.X < 170 || card.GetGlobalRect().Position.X < 0 ||
                         card.GetGlobalRect().End.X > GetViewport().GetVisibleRect().End.X)
@@ -265,6 +265,20 @@ public partial class Main
                     _launcher.FindChild("LanServersScroll", true, false) != null ||
                     _launcher.FindChild("HomeSurvival", true, false) is not Button { Visible: true })
                     throw new InvalidOperationException("Inicio debe ofrecer únicamente partidas online.");
+                _launcher.RefreshRoomsOnBuild = false;
+                ((Button)_launcher.FindChild("HomeSurvival", true, false)).EmitSignal(Button.SignalName.Pressed);
+            }
+            if (frame == 60)
+            {
+                if (_launcher.RoomsForVerification is not RoomLobby { UsesPvpDirectory: true, SurvivalSelected: true } survival)
+                    throw new InvalidOperationException("SUPERVIVENCIA: no abre el formulario de una sala online.");
+                AssertOptionAScreen("SUPERVIVENCIA", survival);
+            }
+            if (frame == 62)
+            {
+                _launcher.CloseRooms();
+                _launcher.OpenMobileSmokePage(0);
+                _launcher.RefreshRoomsOnBuild = true;
             }
             if (frame == 65)
             {

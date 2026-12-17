@@ -647,7 +647,7 @@ jobs:
         run: |
           dotnet build src/Arcana.Client/Arcana.Client.csproj -c Debug --nologo
           "$ARCANA_GODOT" --headless --editor --path src/Arcana.Client --import
-      - name: Verificar cabecera de perfil y tarjetas 2x2 en escritorio (geometría real)
+      - name: Verificar cabecera de perfil y tarjetas online en escritorio (geometría real)
         run: |
           set -o pipefail
           for viewport in 1600x900 1440x900 1280x720 1024x720; do
@@ -655,7 +655,7 @@ jobs:
             grep -q 'DESKTOP_HEADER_LAYOUT_OK' "$RUNNER_TEMP/desktop-header-$viewport.log"
             ! grep -E '^(ERROR:|SCRIPT ERROR:)|SMOKE_FAILED|DESKTOP_HEADER_LAYOUT_FAILED' "$RUNNER_TEMP/desktop-header-$viewport.log"
           done
-      - name: Verificar visibilidad de botones PvP y versus IA en modo móvil
+      - name: Verificar las tarjetas online, Supervivencia y perfil en modo móvil
         run: |
           set -o pipefail
           "$ARCANA_GODOT" --headless --path src/Arcana.Client -- --mobile-menu-smoke 2>&1 | tee "$RUNNER_TEMP/mobile-menu-smoke.log"

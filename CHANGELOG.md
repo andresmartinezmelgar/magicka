@@ -1,5 +1,12 @@
 # Cambios
 
+## 0.29.78
+
+- Observatorio: estado del servidor y telemetría de rendimiento, calidad gráfica y reconexiones; histórico limitado a partidas online.
+- Supervivencia: ajustes de vida y daño de enemigos por dificultad, conservados al crear la sala.
+- Pruebas móviles adaptadas a las tres tarjetas de Inicio y al acceso directo al formulario de Supervivencia online.
+- Incluye los cambios de equipamiento, HUD, menús y sala de espera de 0.29.77.
+
 ## 0.29.77
 
 - Menú unificado conectado al servidor: se retira la opción de juego local y se conservan las partidas online.
