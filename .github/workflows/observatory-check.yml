@@ -1,0 +1,24 @@
+name: Validar actualización del Observatorio
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/observatory-check.yml, 'dashboard/**', 'src/**']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event.head_commit.message == 'Validar actualización del Observatorio'
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9
+        with:
+          dotnet-version: 10.0.404
+      - name: Versión publicada
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release view --json tagName,publishedAt
+      - run: dotnet build ArcanaArena.sln -c Release --nologo
+      - run: dotnet run --project tests/Arcana.Tests -c Release --no-build
+      - run: node --test dashboard/tests/*.test.mjs
