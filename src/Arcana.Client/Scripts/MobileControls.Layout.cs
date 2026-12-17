@@ -173,7 +173,7 @@ public partial class MobileControls
 
     private bool FitControls()
     {
-        for (_fitScale = Settings.LayoutScale; _fitScale >= .45f; _fitScale = _fitScale <= .45f ? 0 : Math.Max(.45f, _fitScale - .05f))
+        for (_fitScale = Settings.LayoutScale; _fitScale >= .45f; _fitScale = _fitScale <= .45f ? 0 : Math.Max(.45f, MathF.Round(_fitScale - .05f, 4)))
         {
             var reserved = Reserved();
             Rect2? map = null;
@@ -186,10 +186,12 @@ public partial class MobileControls
                     local.Position = new Vector2(savedMap.X * Size.X, savedMap.Y * Size.Y) - local.Size / 2;
                 else
                 {
-                    if (!Pack(Wanted(false), new(reserved), out var defaults)) continue;
-                    occupied.AddRange(defaults.Values.Select(TouchHudLayout.Rect));
+                    if (Pack(Wanted(false), new(reserved), out var defaults))
+                        occupied.AddRange(defaults.Values.Select(TouchHudLayout.Rect));
                 }
-                if (!ScreenPlacement.TryPlace(TouchHudLayout.Rect(local), Screen, occupied, out var safeMap)) continue;
+                // En pantallas estrechas reservar primero el minimapa puede evitar encoger todos los botones.
+                if (!ScreenPlacement.TryPlace(TouchHudLayout.Rect(local), Screen, occupied, out var safeMap) &&
+                    !ScreenPlacement.TryPlace(TouchHudLayout.Rect(local), Screen, reserved, out safeMap)) continue;
                 map = TouchHudLayout.Rect(safeMap); if (EditorMode || !Settings.Hidden(MapPosition)) reserved.Add(safeMap);
             }
             if (!Pack(Wanted(true), reserved, out var placed)) continue;

@@ -28,7 +28,7 @@ public sealed partial class GameService
                 r.World.CurrentBossKills, preset = r.Options.SurvivalDifficulty,
                 players = r.World.Players.Values.Select(p => new
                 {
-                    p.Team, p.Bot, p.Alive, p.Kills, p.Deaths, wizardType = (int)p.WizardType,
+                    p.Id, p.Team, p.Bot, p.Alive, lives = r.Options.Mode == GameMode.Defense ? Math.Max(0, DefenseRules.PlayerLives - p.Deaths) : (int?)null, p.Kills, p.Deaths, wizardType = (int)p.WizardType,
                     health = Math.Max(0, (int)Math.Ceiling(p.Health)), maxHealth = (int)Math.Ceiling(p.MaxHealth)
                 }).ToArray()
             }).ToArray();

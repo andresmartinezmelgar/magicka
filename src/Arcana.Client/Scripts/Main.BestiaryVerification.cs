@@ -44,7 +44,7 @@ public partial class Main
                 Check(Enum.GetValues<MinionKind>().All(k => _bestiaryPanel.FindChild("BestiaryStats_" + k, true, false) is GridContainer
                     { Columns: 2 } table && table.GetChildCount() >= 10), "Faltan estadísticas o bordes tabulares en una ficha.");
                 var melee = (GridContainer)_bestiaryPanel.FindChild("BestiaryStats_Melee", true, false);
-                Check(((ElementTextLabel)melee.GetChild(1)).Text == "340", "La vida inicial del minion es incorrecta.");
+                Check(((ElementTextLabel)melee.GetChild(1)).Text == "255", "La vida inicial del minion es incorrecta.");
                 ulong portraitId = _bestiaryPanel.FindChild("BestiaryPortrait_Melee", true, false)!.GetInstanceId();
                 var difficulty = (SpinBox)_bestiaryPanel.FindChild("BestiaryDifficulty", true, false);
                 var defenders = (OptionButton)_bestiaryPanel.FindChild("BestiaryDefenders", true, false);

@@ -94,7 +94,7 @@ internal static class DefenseBalanceTests
             Check(!(defaults with { Survival = new() { Easy = new(0, 100) } }).Valid, "Vida inválida aceptada.");
             Check(!(defaults with { Survival = new() { Hard = new(100, 151) } }).Valid, "Daño inválido aceptado.");
             var world = new GameWorld(new WorldOptions { Mode = GameMode.Defense, Map = ArenaMapId.Bastion,
-                SurvivalMap = SurvivalMapSpec.Legacy, Seed = 37, EnemyTuning = new(80, 110) });
+                SurvivalMap = SurvivalMapSpec.Legacy, MaxPlayers = 4, Seed = 37, EnemyTuning = new(80, 110) });
             var hero = world.AddPlayer("NO_PUBLICAR")!;
             world.Step();
             float enemy = Enemy(world, new(0, 0)).MaxHealth;

@@ -17,7 +17,7 @@ function validKey(group,key){
  if(['element','humanElement','botElement','enemyElementDealt','environmentElement'].includes(group))return key<=8;
  if(group.endsWith('ElementSource'))return key<36;
  if(group==='attack'||group.endsWith('Attack'))return key<34;
- if(group==='recipe'){if(key>728)return false;let last=9;while(key>0){const digit=key%9;if(digit===0||digit>last)return false;last=digit;key=Math.floor(key/9);}return true;}
+ if(['recipe','humanRecipe','botRecipe'].includes(group)){if(key>728)return false;let last=9;while(key>0){const digit=key%9;if(digit===0||digit>last)return false;last=digit;key=Math.floor(key/9);}return true;}
  if(group==='enemy')return key<15;if(group==='enemyElement')return key<135;
  if(group==='difficulty')return key<=1000000;if(group==='equipment')return key<=10;
  if(group==='relic')return key<7;if(group==='performance')return key<=4;return false;

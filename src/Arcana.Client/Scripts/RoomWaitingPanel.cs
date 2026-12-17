@@ -203,7 +203,7 @@ public partial class RoomWaitingPanel : Control
         float height = Math.Max(0, Math.Min(650, size.Y - 28));
         _panel.CustomMinimumSize = new(width, height);
         // El retrato y el estado de cada mago no deben comprimir su nombre en ventanas estrechas.
-        _teams.Columns = width < 800 ? 1 : 2;
+        _teams.Columns = width < 580 ? 1 : 2;
         _actions.Columns = ActionColumns(width);
     }
 

@@ -116,6 +116,14 @@ internal sealed class MatchStatisticsCollector
         if (p.Burning > 0) Actor(p.Id, StatisticMeasure.BurningSeconds, dt);
         if (p.Frozen > 0) Actor(p.Id, StatisticMeasure.FrozenSeconds, dt);
     }
+    private void RecordRecipe(int owner, Element[]? elements, StatisticMeasure measure, double value)
+    {
+        int key = Recipe(elements);
+        Add(StatisticGroup.Recipe, key, measure, value);
+        var role = Role(owner, false);
+        if (role is StatisticGroup.HumanAttack or StatisticGroup.BotAttack)
+            Add(role == StatisticGroup.HumanAttack ? StatisticGroup.HumanRecipe : StatisticGroup.BotRecipe, key, measure, value);
+    }
     public static int Recipe(Element[]? elements)
     {
         int key = 0, count = Math.Min(3, elements?.Length ?? 0);
@@ -170,7 +178,7 @@ internal sealed class MatchStatisticsCollector
     public void Cast(int owner, StatisticAttack attack, Element[]? elements = null)
     {
         Total(StatisticMeasure.Casts); Actor(owner, StatisticMeasure.Casts); Attack(owner, attack, StatisticMeasure.Casts);
-        Add(StatisticGroup.Recipe, Recipe(elements), StatisticMeasure.Casts, 1);
+        RecordRecipe(owner, elements, StatisticMeasure.Casts, 1);
         if (elements != null) foreach (var e in elements) { Add(StatisticGroup.Element, (int)e, StatisticMeasure.Casts, 1); Add(Role(owner, true), (int)e, StatisticMeasure.Casts, 1); }
     }
     public void Immune(int owner, Wizard target, Element[] elements)
@@ -211,7 +219,7 @@ internal sealed class MatchStatisticsCollector
         }
     }
     private void DamageValue(int owner, StatisticAttack attack, Element[]? elements, StatisticMeasure measure, double value)
-    { Total(measure, value); Actor(owner, measure, value); Attack(owner, attack, measure, value); Add(StatisticGroup.Recipe, Recipe(elements), measure, value); }
+    { Total(measure, value); Actor(owner, measure, value); Attack(owner, attack, measure, value); RecordRecipe(owner, elements, measure, value); }
     public void BarrierDamage(int owner, int defender, double value, Element[]? elements, StatisticAttack attack, bool hostile,
         ReadOnlySpan<float> weights)
     {

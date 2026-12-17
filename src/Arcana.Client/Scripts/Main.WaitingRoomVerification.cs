@@ -32,7 +32,7 @@ public partial class Main
         var viewport = GetViewport().GetVisibleRect().Grow(1);
         var visibleRoster = ((ScrollContainer)waiting.FindChild("WaitingRoomScroll", true, false)).GetGlobalRect().Intersection(viewport).Grow(1);
         Check(visibleRoster.Encloses(portrait.GetGlobalRect()) && visibleRoster.Encloses(Portrait(rival.Id).GetGlobalRect()),
-            "los dos retratos iniciales quedan fuera del área visible del listado.");
+            $"retratos recortados: {visibleRoster}, azul {portrait.GetGlobalRect()}, rojo {Portrait(rival.Id).GetGlobalRect()}.");
         ulong instance = portrait.GetInstanceId();
         snapshot = snapshot with { LobbyReadyPlayerIds = [localId, rival.Id] };
         waiting.Update(snapshot, localId, true); await Frames();

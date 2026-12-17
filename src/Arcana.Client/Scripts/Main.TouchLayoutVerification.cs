@@ -159,7 +159,7 @@ public partial class Main
                 Check(ScreenPlacement.Separated(TouchHudLayout.Rect(area.Bounds), TouchHudLayout.Rect(other.Bounds)),
                     area.Name + " tapa " + other.Name + ": " + area.Bounds + " / " + other.Bounds);
         }
-        Check(controls.FittedScale >= .7f, "el ajuste reduce demasiado el tamaño de los controles.");
+        Check(controls.FittedScale >= .7f, $"escala insuficiente {controls.FittedScale}, pantalla {screen}, mapa {controls.MapRectangle}, automático {controls.AutomaticSpells}.");
         var information = controls.HudAreas.Where(a => a.OccupiesSpace(controls.Settings, controls.EditorMode)).ToArray();
         for (int i = 0; i < information.Length; i++)
         {

@@ -7,7 +7,7 @@ using System.Text.RegularExpressions;
 namespace Arcana.Core;
 
 public enum MatchRecordStatus { Playing, Completed, Left, Disconnected, Suspended, Interrupted }
-public enum StatisticGroup { Total, Actor, Element, Attack, Recipe, Enemy, EnemyElement, Difficulty, Equipment, Relic, Performance, HumanElement, BotElement, EnemyElementDealt, HumanAttack, BotAttack, EnemyAttack, EnvironmentElement, EnvironmentAttack, HumanElementSource, BotElementSource, EnemyElementSource, EnvironmentElementSource, ActorShieldSource }
+public enum StatisticGroup { Total, Actor, Element, Attack, Recipe, Enemy, EnemyElement, Difficulty, Equipment, Relic, Performance, HumanElement, BotElement, EnemyElementDealt, HumanAttack, BotAttack, EnemyAttack, EnvironmentElement, EnvironmentAttack, HumanElementSource, BotElementSource, EnemyElementSource, EnvironmentElementSource, ActorShieldSource, HumanRecipe, BotRecipe }
 public enum StatisticMeasure { Damage, ShieldDamage, DamageReceived, ShieldAbsorbed, Overkill, ImmuneHits, Hits, Kills, Deaths, Spawns, Casts, Healing, HealingReceived, ShieldGranted, ShieldRepaired, AliveSeconds, WetSeconds, BurningSeconds, FrozenSeconds, FriendlyDamage, SelfDamage, Revives, Revived, Collected, GoldEarned, GoldSpent, Levels, SpawnHealth, Samples, ValueSum, Distance, Captures, ManualSelectionSeconds, AutomaticSelectionSeconds, UnreportedSelectionSeconds }
 public enum StatisticAttack { Beam, Lightning, Spray, Rock, Shards, Force, Barrier, Melee, Self, Nova, Mine, Meteor, Haste, Teleport, Revive, FireAura, LightningAura, RegenerationAura, AutoMeteor, FrostNova, ChainLightning, Burn, EnemyMelee, EnemyArea, OracleBombardment, Regeneration, RingShield, RingPulse, ShieldLeech, ShieldReflection, ArcaneAura, WaterAura, ArcaneMark, ArcaneEcho }
 public enum StatisticDamageSource { Direct, Area, Aura, Burn }
@@ -113,7 +113,7 @@ public sealed record MatchStatisticsReport(int SchemaVersion, string RunId, long
         StatisticGroup.Element or StatisticGroup.HumanElement or StatisticGroup.BotElement or StatisticGroup.EnemyElementDealt or StatisticGroup.EnvironmentElement => key is >= 0 and <= 8,
         StatisticGroup.HumanElementSource or StatisticGroup.BotElementSource or StatisticGroup.EnemyElementSource or StatisticGroup.EnvironmentElementSource => key >= 0 && Enum.IsDefined((StatisticDamageSource)(key / 9)),
         StatisticGroup.Attack or StatisticGroup.HumanAttack or StatisticGroup.BotAttack or StatisticGroup.EnemyAttack or StatisticGroup.EnvironmentAttack => Enum.IsDefined((StatisticAttack)key),
-        StatisticGroup.Recipe => ValidRecipe(key),
+        StatisticGroup.Recipe or StatisticGroup.HumanRecipe or StatisticGroup.BotRecipe => ValidRecipe(key),
         StatisticGroup.Enemy => Enum.IsDefined((MinionKind)key),
         StatisticGroup.EnemyElement => key >= 0 && key % 9 <= 8 && Enum.IsDefined((MinionKind)(key / 9)),
         StatisticGroup.Difficulty => key is >= 0 and <= 1000000,
