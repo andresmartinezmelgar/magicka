@@ -95,7 +95,10 @@ internal static class DefenseBalanceTests
                 var world = World(); var humans = Enumerable.Range(0, count).Select(n => world.AddPlayer("Humano " + n)!).ToArray();
                 world.Step(); float health = Enemy(world, new(0, 0)).MaxHealth;
                 if (count == 1) solo = health;
-                Check(health is >= 300 and <= 550 && health <= solo * 1.61f, "La vida inicial supera el escalado del grupo activo.");
+                // Normal reduce la vida base a 255; cada defensor activo añade un 20 % de esta base.
+                float expected = 255f * (1f + (count - 1) * .2f);
+                Check(Math.Abs(health - expected) < .002f && health <= solo * 1.61f,
+                    $"Vida inicial incorrecta para {count} defensores: {health} / {expected}.");
                 var bots = World(count - 1); bots.AddPlayer("Humano"); bots.Step();
                 Check(Enemy(bots, new(0, 0)).MaxHealth == health, "El número de bots altera la escala de vida respecto a humanos.");
                 if (count == 4)

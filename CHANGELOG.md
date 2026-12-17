@@ -1,5 +1,13 @@
 # Cambios
 
+## 0.29.77
+
+- Menú unificado conectado al servidor: se retira la opción de juego local y se conservan las partidas online.
+- Las piezas equipadas sustituyen la ropa base; agarre de armas y manos, iconos, botín y HUD revisados.
+- Supervivencia ajusta la vida de los enemigos en Fácil y Normal sin reducir su daño; se conserva el escalado de los defensores activos.
+- Sala de espera PvP: más ancho para los nombres y equipos apilados en pantallas estrechas.
+- Observatorio y estadísticas del servidor actualizados; navegación, sesión y reconexión revisadas.
+
 ## 0.29.76
 
 - Los cinco magos muestran el arma, el gorro, el pecho y las botas equipados. Los anillos mantienen sus efectos sin aparecer sobre el personaje.

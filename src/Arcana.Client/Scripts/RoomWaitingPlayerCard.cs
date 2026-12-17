@@ -29,12 +29,9 @@ public partial class RoomWaitingPlayerCard : PanelContainer
             SizeFlagsVertical = SizeFlags.ShrinkCenter, MouseFilter = MouseFilterEnum.Ignore };
         details.AddThemeConstantOverride("separation", 4);
         row.AddChild(details);
-        var heading = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
-        details.AddChild(heading);
-        _name = Detail(heading, "", 18, Ui.Text);
-        _state = Detail(heading, "", 13, Ui.Muted);
-        _state.SizeFlagsHorizontal = SizeFlags.ShrinkEnd;
-        _state.AutowrapMode = TextServer.AutowrapMode.Off;
+        // El nombre usa toda la columna; la preparación ocupa su propia línea.
+        _name = Detail(details, "", 18, Ui.Text);
+        _state = Detail(details, "", 13, Ui.Muted);
         _type = Detail(details, "", 14, Ui.Muted);
         _role = Detail(details, "", 13, Ui.Gold);
     }
