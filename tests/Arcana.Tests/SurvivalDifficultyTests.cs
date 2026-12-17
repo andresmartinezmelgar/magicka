@@ -22,11 +22,19 @@ internal static class SurvivalDifficultyTests
                 (SurvivalDifficulty.Hard, 1.5f), (SurvivalDifficulty.Infernal, 2f) })
             {
                 var world = World(level); Near(SurvivalDifficulties.Multiplier(level), multiplier);
+                float healthFactor = level switch
+                {
+                    SurvivalDifficulty.Easy => .5625f, SurvivalDifficulty.Normal => .75f,
+                    SurvivalDifficulty.Hard => 1.5f, _ => 2f
+                };
+                Near(SurvivalDifficulties.HealthMultiplier(level), healthFactor);
+                Near(DefenseRules.MinionHealth(MinionKind.Melee, 1, 1, level), 340 * healthFactor);
                 foreach (var kind in Enum.GetValues<MinionKind>())
                 {
                     var minion = Call(world, "SpawnDefenseMinion", kind, new V2(-25, 0));
                     var body = Field<Wizard>(minion, "Body");
-                    Near(body.MaxHealth, DefenseRules.MinionHealth(kind, 1, 1) * multiplier);
+                    Near(body.MaxHealth, DefenseRules.MinionHealth(kind, 1, 1, SurvivalDifficulty.Infernal) / 2 * healthFactor);
+                    Near(body.Health, body.MaxHealth);
                     Near(Field<float>(minion, "Strength"), multiplier);
                     Near(body.Equipment.Power, DefenseRules.EnemySpellPower(kind) * multiplier);
                 }

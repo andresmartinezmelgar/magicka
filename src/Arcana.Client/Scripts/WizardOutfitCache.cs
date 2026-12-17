@@ -19,6 +19,45 @@ internal static class WizardOutfitCache
         internal int Users;
         internal long LastUse;
         internal bool Ready => Texture != null;
+        private WizardDirectionalAtlas.Input? _source;
+        private ImageTexture? _preview;
+        private WizardSprites.AtlasSpec? _previewSpec;
+
+        // Una sola composición por aspecto. Si el giro aún no está listo,
+        // mostrar sus 16 poses fuente con el arma y los anclajes ya cambiados.
+        internal WizardDirectionalAtlas.Input Capture()
+        {
+            if (_source != null) return _source;
+            var parts = WizardOutfitParts.Load();
+            var spec = WizardSprites.LoadSource(Outfit.Type).SourceSpec;
+            using var source = parts.Assemble(spec, Outfit);
+            var anchors = parts.StaffAnchors(Outfit);
+            return _source = WizardDirectionalAtlas.Capture(source, spec, WizardOutfitParts.CastFrames(anchors), anchors);
+        }
+
+        internal (Texture2D, WizardSprites.AtlasSpec) Preview()
+        {
+            if (_preview == null)
+            {
+                var input = Capture();
+                _previewSpec = input.Spec with { CastOrigins = input.CastOrigins };
+                using var image = Image.CreateFromData(input.Spec.Width, input.Spec.Height, false, Image.Format.Rgba8, input.Pixels);
+                _preview = ImageTexture.CreateFromImage(image);
+            }
+            return (_preview, _previewSpec!);
+        }
+        internal void DiscardPreview()
+        {
+            _source = null;
+            _preview?.Dispose(); _preview = null; _previewSpec = null;
+        }
+        internal void Commit(ImageTexture texture, WizardSprites.AtlasSpec spec)
+        {
+            Texture = texture; Spec = spec;
+            // El Sprite conserva la referencia nativa hasta el siguiente dibujo.
+            // Liberar la de la caché evita retener otro atlas por cada mago.
+            _source = null; _preview = null; _previewSpec = null;
+        }
     }
 
     internal sealed class Lease(Entry entry) : IDisposable
@@ -34,25 +73,18 @@ internal static class WizardOutfitCache
                 Value.Job.Cancel();
                 if (Entries.GetValueOrDefault(Value.Outfit) == Value) Entries.Remove(Value.Outfit);
             }
+            if (Value.Users == 0) Value.DiscardPreview();
             Trim();
         }
     }
 
     internal static Lease Acquire(WizardLook outfit)
     {
-        var parts = WizardOutfitParts.Load();
         if (outfit == default) throw new ArgumentException("La apariencia base no necesita una textura propia.", nameof(outfit));
         if (!Entries.TryGetValue(outfit, out var entry))
         {
             entry = new(outfit); Entries.Add(outfit, entry);
-            entry.Job = WizardAtlasJobs.Enqueue(() =>
-            {
-                var atlas = WizardSprites.LoadSource(WizardType.Balanced);
-                using var source = parts.Assemble(atlas.SourceSpec, outfit);
-                var anchors = parts.StaffAnchors(outfit);
-                return WizardDirectionalAtlas.Capture(source, atlas.SourceSpec,
-                    WizardOutfitParts.CastFrames(anchors), anchors);
-            }, (texture, spec) => { entry.Texture = texture; entry.Spec = spec; });
+            entry.Job = WizardAtlasJobs.Enqueue(entry.Capture, entry.Commit);
         }
         entry.Users++; entry.LastUse = ++_lastUse;
         Trim(); return new(entry);
@@ -69,7 +101,7 @@ internal static class WizardOutfitCache
 
     internal static void Clear()
     {
-        foreach (var entry in Entries.Values) { entry.Job.Cancel(); entry.Texture?.Dispose(); }
+        foreach (var entry in Entries.Values) { entry.Job.Cancel(); entry.DiscardPreview(); entry.Texture?.Dispose(); }
         Entries.Clear();
     }
 }

@@ -108,7 +108,7 @@ public partial class RoomLobby
 
     private void ShowCreationObjective(bool favorMap = false)
     {
-        bool available = GameChoiceLists.Apply(_mode, _map, RoomAvailability, true, favorMap);
+        bool available = GameChoiceLists.Apply(_mode, _map, RoomAvailability, favorMap);
         foreach (var button in _matchButtons) button.Visible = available;
         if (!available)
         { _creationObjective.Text = "No hay nuevas partidas disponibles."; ((Control)_survivalDifficulty.GetParent()).Hide(); return; }

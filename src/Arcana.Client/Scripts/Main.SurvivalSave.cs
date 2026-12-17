@@ -189,8 +189,9 @@ public partial class Main
         AutosaveSurvival("interval");
     }
 
-    public void ContinueSurvival()
+    private void ContinueSurvival()
     {
+        if (!AvailabilityVerification) return;
         if (_playing || Loading || !HasSurvivalSave || !CanStartRegularMatch()) return;
         try
         {

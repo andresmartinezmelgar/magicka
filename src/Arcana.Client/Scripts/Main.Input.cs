@@ -78,7 +78,7 @@ public partial class Main
     {
         bool alive = SynchronizeLocalLife() && !TutorialHoldsCombat;
         float x = 0, y = 0;
-        if (alive && !_paused && !_help.Visible && !InspectingEquipment && !ControlsOpen && !ViewingDamageSummary && !DefenseInterfaceOpen)
+        if (alive && !_paused && !_help.Visible && !InspectingEquipment && !ControlsOpen && !ViewingSummary && !DefenseInterfaceOpen)
         {
             if (_touch != null) { x = _touch.Movement.X; y = _touch.Movement.Y; }
             else
@@ -88,7 +88,7 @@ public partial class Main
             }
         }
         if (x != 0 || y != 0) _moveTo = false;
-        return new() { Type = "input", MoveX = x, MoveY = y, MoveTo = alive && _moveTo && !_paused && !_help.Visible && !InspectingEquipment && !ControlsOpen && !ViewingDamageSummary && !DefenseInterfaceOpen,
+        return new() { Type = "input", MoveX = x, MoveY = y, MoveTo = alive && _moveTo && !_paused && !_help.Visible && !InspectingEquipment && !ControlsOpen && !ViewingSummary && !DefenseInterfaceOpen,
             TargetX = _target.X, TargetY = _target.Y, AimX = _aim.X, AimY = _aim.Y };
     }
 
@@ -124,10 +124,10 @@ public partial class Main
         }
         if (input is InputEventKey { Pressed: true, Echo: false } key)
         {
-            if ((ControlsOpen || ViewingDamageSummary) && key.PhysicalKeycode != Key.Escape) { GetViewport().SetInputAsHandled(); return; }
+            if ((ControlsOpen || ViewingSummary) && key.PhysicalKeycode != Key.Escape) { GetViewport().SetInputAsHandled(); return; }
             if (key.PhysicalKeycode == Key.F1) { if (!InspectingEquipment) ToggleHelp(); GetViewport().SetInputAsHandled(); return; }
         }
-        if (!_playing || TutorialHoldsCombat || _paused || _help.Visible || InspectingEquipment || ControlsOpen || ViewingDamageSummary || DefenseInterfaceOpen ||
+        if (!_playing || TutorialHoldsCombat || _paused || _help.Visible || InspectingEquipment || ControlsOpen || ViewingSummary || DefenseInterfaceOpen ||
             _waitingPanel?.Visible == true) return;
         if (input is InputEventKey { Pressed: true, Echo: false } press)
         {

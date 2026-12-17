@@ -9,7 +9,7 @@ internal static partial class DefenseTests
         test("Defensa: tanques progresivos y flujo continuo sin pausas entre grupos", () =>
         {
             var w = World(DefenseFlow.Continuous); var p = w.AddPlayer("Humano")!; p.Position = new(76, 52);
-            var baseline = Enemy(w); Check(baseline.Health == 340, "La primera vida no está ajustada.");
+            var baseline = Enemy(w); Check(baseline.Health == 255, "La primera vida no está ajustada.");
             Set(w, "_defenseDifficulty", 5);
             for (int i = 0; i < 40; i++) Enemy(w);
             var tank = State(w).Minions.First(m => m.Kind == MinionKind.Tank);

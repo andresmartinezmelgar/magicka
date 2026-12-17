@@ -39,8 +39,7 @@ Los bots comparan su conjunto antes de vender descartes. El dinero de cada venta
 
 El modo Defensa ahora es **Supervivencia**, con enemigos continuos. Se han retirado las oleadas, el castillo y sus reparaciones.
 
-- Local: IA / Defensa → Supervivencia, con cero a tres bots aliados.
-- Online: crear sala de Supervivencia, de uno a cuatro defensores incluidos los bots. Todos colaboran y no hay fuego amigo.
+- Abre **Supervivencia** y crea una sala para uno a cuatro defensores, incluidos los bots. Todos colaboran y no hay fuego amigo.
 - Cada jugador tiene **dos vidas**. La primera muerte permite reaparecer a los **4,5 segundos**, en el lugar de la caída; la segunda lo elimina. Las curaciones, la reanimación y reconectar con la misma cuenta no restituyen vidas agotadas.
 - En cooperativo termina cuando todos los humanos han agotado sus vidas. Los bots vivos no prolongan la partida. Si el último humano con vidas sale y quedan humanos eliminados, también termina.
 - El resultado permanece hasta volver al menú o iniciar otra partida. En red reinicia el anfitrión.
@@ -53,17 +52,9 @@ Cada monstruo muestra su imagen, descripción, bajas de la cuenta y una tabla co
 
 Los selectores de dificultad y defensores permiten consultar las cifras del combate para distintos grupos, incluidos los bots. La dificultad aumenta cada 90 segundos. Las cifras de daño se calculan contra un mago equilibrado, seco y sin defensas ni potenciadores temporales. La preparación y canalización se añaden a la pausa indicada entre ataques. Consultar otra dificultad no modifica las bajas ni guarda datos en Firestore.
 
-## Guardar y continuar en local
+## Reconexión y controles
 
-La supervivencia local se autoguarda al activar la partida, cada **20 segundos**, al cambiar de aplicación y al volver al menú. También puedes usar **Guardar partida** o **Guardar y salir**. En **Contra IA / Práctica**, **Continuar supervivencia guardada** recupera el último punto incluso si Android cerró el proceso. Hay una ranura por dispositivo: activar una partida nueva sustituye el punto anterior; cancelar su carga conserva el anterior.
-
-Se conservan el mapa y su semilla, el mago, sus aliados IA, vidas, salud y estados, equipo y afijos, mejoras, auras, habilidades pasivas, reliquias, enemigos, botín y el tiempo de dificultad y jefes. Los controles se sueltan al continuar y el tiempo fuera del juego no avanza la simulación. La escritura es atómica y se conserva una copia válida anterior que se usa si el archivo principal está dañado.
-
-Continuar mantiene disponible el último punto y lo renueva al activar el juego. Así, otro cierre de Android durante la recuperación no obliga a empezar de cero. Agotar las vidas humanas invalida tanto el punto como su respaldo. El formato de guardado v2 incluye el mapa; se siguen leyendo los v1 con el terreno antiguo. Los nuevos guardados requieren esta rama o una versión posterior compatible.
-
-Cambiar de aplicación conserva también una carga en curso: el tiempo en segundo plano no agota su plazo. Al volver a una partida activa, se muestra la pausa y puedes reanudarla. No se avanza la simulación local en segundo plano.
-
-La partida se guarda únicamente en el dispositivo; no se almacena en Firestore. Este guardado se ofrece para supervivencia local, también con bots aliados. Las salas online conservan sus reglas de conexión. Las bajas del bestiario mantienen su identificador de partida y su acumulado al continuar.
+Al volver a la aplicación se comprueba la conexión con la sala. Si se ha interrumpido, el cliente intenta recuperar el mismo personaje y sus controles. El servidor reserva la plaza durante 90 segundos desde la desconexión. Los reintentos automáticos tienen un plazo de 40 segundos en primer plano.
 
 En móvil, toca **Traslación** o **Meteoro**, ajusta dirección y distancia con el joystick derecho y suelta para lanzar. Una marca muestra el destino; el meteoro indica además su área. Tocar otra vez el mismo botón o cancelar el gesto no consume energía. Traslación recorre hasta 7 m sin atravesar muros ni conservar empujes anteriores. Meteoro alcanza 14 m, avisa durante 1,4 s y no daña a los defensores.
 
@@ -202,7 +193,7 @@ Guía conserva porcentajes de drop y las estadísticas del último enemigo de ca
 
 ## Premios permanentes y pendientes
 
-Con cuenta verificada y servidor configurado: un objeto cada **cinco minutos activos**, hasta cuatro por partida. No se conceden premios permanentes en local ni a bots. La pausa y la inactividad no suman participación; tampoco se sigue sumando tras agotar las vidas.
+Con cuenta verificada y servidor configurado: un objeto cada **cinco minutos activos**, hasta cuatro por partida. Los bots no reciben premios permanentes. Al terminar se distinguen los objetos de la cuenta del equipo temporal. La pausa y la inactividad no suman participación; tampoco se sigue sumando tras agotar las vidas.
 
 Cada hito se escribe de forma duradera antes de confirmarse. Si falla Firebase o el servicio de cuentas, queda pendiente y se reintenta cada 15 s. Reiniciar el servidor con el mismo `ARCANA_REWARD_OUTBOX` recupera las entregas, aunque el jugador ya no esté conectado. El recibo por partida, cuenta e hito impide duplicados y conserva el generador PvP habitual.
 
@@ -221,7 +212,7 @@ La auditoría visual real comprueba móvil y escritorio, límites táctiles, inv
 
 El inventario permite combinar filtros de familia elemental, calidad y atributo. Cada pieza no equipada muestra las diferencias de atributos respecto a la equipada; la comparación no incluye los conjuntos. Filtrar no cambia la selección ni escribe en Firestore.
 
-Ante una caída de red, el cliente intenta recuperar la misma conexión durante 30 segundos. Se conservan el personaje, posición, inventario y vidas; el personaje continúa expuesto en el servidor si hay otros jugadores conectados. No se concede invulnerabilidad ni actividad para premios. Salir voluntariamente elimina la plaza inmediatamente. La recuperación utiliza un token aleatorio de la sesión y, con Google, exige la misma identidad verificada. No recupera partidas después de reiniciar el servidor.
+Se conservan el personaje, posición, inventario y vidas; el personaje continúa expuesto en el servidor si hay otros jugadores conectados. No se concede invulnerabilidad ni actividad para premios. Salir voluntariamente elimina la plaza inmediatamente. La recuperación utiliza un token aleatorio de la sesión y, con Google, exige la misma identidad verificada. No recupera partidas después de reiniciar el servidor.
 
 El ajuste gráfico reduce primero partículas decorativas, manteniendo las áreas y avisos de ataque. Las ventanas incorporan el percentil 95 del tiempo por fotograma; los picos persistentes y la carga de simulación del servidor también limitan las apariciones. Los enemigos cercanos y los colosos siguen protegidos frente a la retirada por rendimiento.
 

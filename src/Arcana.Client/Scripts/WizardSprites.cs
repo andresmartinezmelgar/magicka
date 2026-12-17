@@ -42,7 +42,7 @@ internal static class WizardSprites
                 using var pixels = source.SourceTexture.GetImage()
                     ?? throw new InvalidDataException($"No se pudo leer el atlas de {type}.");
                 return WizardDirectionalAtlas.Capture(pixels, source.SourceSpec, source.SourceSpec.CastOrigins!,
-                    type == WizardType.Balanced ? WizardOutfitParts.Load().StaffAnchors(default) : null);
+                    WizardOutfitParts.Load().StaffAnchors(new(type, default, default, default)));
             }, (texture, spec) =>
             {
                 var source = Sources[type];
@@ -56,22 +56,15 @@ internal static class WizardSprites
         if (Sources.TryGetValue(type, out var cached)) return cached;
         _specs ??= JsonSerializer.Deserialize<AtlasSpec[]>(Godot.FileAccess.GetFileAsString("res://Assets/Wizards/atlases.json"))
             ?? throw new InvalidDataException("Falta el índice de sprites de magos.");
-        var spec = _specs.Single(s => s.Type == type);
+        // La última pieza desequipada restaura el vestuario de la clase sin
+        // sustituir el esqueleto por una ilustración de proporciones diferentes.
+        var parts = WizardOutfitParts.Load();
+        var empty = new WizardLook(type, default, default, default);
+        var spec = _specs.Single(s => s.Type == WizardType.Balanced) with
+        { Type = type, CastOrigins = parts.CastOrigins(empty) };
         ValidateSource(spec);
-        Texture2D original;
-        if (type == WizardType.Balanced)
-        {
-            var parts = WizardOutfitParts.Load();
-            spec = spec with { CastOrigins = parts.CastOrigins(default) };
-            using var pixels = parts.Assemble(spec, default);
-            original = ImageTexture.CreateFromImage(pixels);
-        }
-        else
-        {
-            var source = ResourceLoader.Load<Texture2D>(spec.Texture)
-                ?? throw new InvalidDataException($"No se pudo cargar {spec.Texture}.");
-            original = source;
-        }
+        using var pixels = parts.Assemble(spec, empty);
+        var original = ImageTexture.CreateFromImage(pixels);
         cached = new(original, spec, spec, original); Sources.Add(type, cached);
         return cached;
     }

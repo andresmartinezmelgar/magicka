@@ -123,7 +123,7 @@ function showDetail(id) {
     ${hasSelectionData(t.selection) ? `<section class="detail-players"><h3>Selección de elementos · total humano</h3>${selectionDetails(t.selection)}</section>` : ''}
     ${playerDetails(report, players)}
     ${elementBars(t)}
-    <p class="help">${report.continuation ? 'Registro continuado tras recuperar una partida. ' : ''}${report.network ? 'Partida en red.' : 'Partida local.'} ${report.droppedBuckets ? 'Hay métricas de detalle omitidas en origen.' : ''}</p>`;
+    <p class="help">${report.continuation ? 'Registro continuado tras recuperar una partida. ' : ''}Partida online. ${report.droppedBuckets ? 'Hay métricas de detalle omitidas en origen.' : ''}</p>`;
   $('#detail').showModal();
 }
 

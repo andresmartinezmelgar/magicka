@@ -42,7 +42,7 @@ public partial class Main
             // La navegación se comprueba sin consultar el servidor de producción.
             _launcher.RefreshRoomsOnBuild = false;
             await Frames();
-            foreach (int page in new[] { 0, 2 })
+            foreach (int page in new[] { 0, 1 })
             {
                 _launcher.OpenMobileSmokePage(page); OpenAccountProfile(); await Frames();
                 if (Ui.IsMobile) _Notification((int)NotificationWMGoBackRequest);

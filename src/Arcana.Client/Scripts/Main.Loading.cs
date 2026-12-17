@@ -10,6 +10,7 @@ public partial class Main
     private int _loadingIndex;
     private long _drawnFrames, _loadingDrawMarker, _loadingStartedAt;
     private int _loadingCreatedFrame;
+    private bool _resumingConnection;
     private bool _loadingAwaitDraw, _loadingReadySent, _loadingFinalFrame, _loadingAudio;
     private readonly List<WizardOutfitCache.Lease> _loadingOutfits = [];
     internal bool Loading => _loadingSteps != null;
@@ -18,6 +19,7 @@ public partial class Main
     private void StartGame(WorldSnapshot snapshot, bool resume = false)
     {
         CancelGameLoading();
+        _resumingConnection = resume;
         _playing = false; _paused = false; _moveTo = false; _snapshot = snapshot;
         _aimMarker.Hide();
         _launcher.Visible = false; _launcher.CloseRooms(); _help.Visible = _pause.Visible = false;
@@ -28,7 +30,20 @@ public partial class Main
         foreach (var type in Enum.GetValues<WizardType>()) WizardSprites.Request(type);
         foreach (var outfit in snapshot.Players.Select(p => WizardLook.From(p.WizardType, p.Equipment)).Distinct())
             if (outfit != default) _loadingOutfits.Add(WizardOutfitCache.Acquire(outfit));
-        _loadingSteps.Add(("Preparando los controles…", () => PrepareGameControls(snapshot)));
+        // El HUD vivo ya tiene sus tamaños definitivos. Reconstruirlo capturaba
+        // mínimos provisionales de los Container y perdía la selección del editor.
+        if (!resume || _hud == null)
+            _loadingSteps.Add(("Preparando los controles…", () => PrepareGameControls(snapshot)));
+        else
+            _loadingSteps.Add(("Restaurando los controles…", () =>
+            {
+                ResetDefenseSample();
+                _hud!.ScoreOpen = false;
+                _touch?.Reset();
+                _touch?.Update(snapshot.Players.FirstOrDefault(p => p.Id == _localId), snapshot);
+                _defensePanel?.Update(snapshot, _localId, true, _connection?.Server?.RewardsAvailable == true);
+                UpdateTouchLayout();
+            }));
         _loadingSteps.Add(("Preparando la vista de la partida…", () =>
             _renderer.Render(_connection?.Latest ?? _practice?.Snapshot() ?? snapshot, _localId, 1 / 60.0, true)));
         _loadingIndex = 0; _loadingReadySent = _loadingFinalFrame = false;
@@ -45,7 +60,13 @@ public partial class Main
         {
             if (_loadingSteps == null || _loadingScreen == null) return;
             if (_connection != null && !_connection.Connected)
-            { ReturnToLauncher("La conexión se cerró mientras se preparaba la partida."); return; }
+            {
+                // Fail marca la conexión como cerrada antes de encolar Disconnected.
+                // Tras confirmar la carga ya puede haber una reserva en el servidor.
+                if (!_resumingConnection && !_loadingReadySent && !_connection.Ready)
+                    ReturnToLauncher("La conexión se cerró mientras se preparaba la partida.");
+                return;
+            }
             if (System.Environment.TickCount64 - _loadingStartedAt > Protocol.LoadingTimeoutSeconds * 1000L)
             { ReturnToLauncher("No se pudo terminar la preparación de la partida a tiempo."); return; }
             // Primero dibuja la barra; cada trabajo posterior espera su fotograma real.
@@ -78,7 +99,15 @@ public partial class Main
                 if (_connection != null)
                 {
                     if (!_loadingReadySent)
-                    { if (!_connection.CompleteLoading()) { ReturnToLauncher("No se pudo confirmar la carga al servidor."); return; } _loadingReadySent = true; }
+                    {
+                        if (!_connection.CompleteLoading())
+                        {
+                            if (_resumingConnection) _connection.ReconnectAfterStall();
+                            else ReturnToLauncher("No se pudo confirmar la carga al servidor.");
+                            return;
+                        }
+                        _loadingReadySent = true;
+                    }
                     if (!_connection.Ready || _connection.PreparingPlayers > 0)
                     { _loadingScreen.UpdateProgress(98, "Esperando a que los jugadores terminen de cargar…"); return; }
                 }

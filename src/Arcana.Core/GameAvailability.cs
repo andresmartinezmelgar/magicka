@@ -7,7 +7,8 @@ public sealed record GameAvailability
 {
     public long Revision { get; init; }
     public bool OnlineEnabled { get; init; } = true;
-    public bool LocalEnabled { get; init; } = true;
+    // Campos heredados del documento de configuración de clientes anteriores.
+    public bool LocalEnabled { get; init; }
     public bool PracticeEnabled { get; init; } = true;
     public GameMode[] DisabledModes { get; init; } = [];
     public ArenaMapId[] DisabledMaps { get; init; } = [];

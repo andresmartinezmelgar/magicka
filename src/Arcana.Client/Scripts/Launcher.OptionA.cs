@@ -5,7 +5,7 @@ namespace Arcana.Client;
 
 /// <summary>
 /// Opción A: composición panorámica del launcher sobre sus controles originales.
-/// Navegación común, acceso directo a PvP y selección de modos locales.
+/// Navegación común y acceso al directorio de salas.
 /// </summary>
 public partial class Launcher
 {
@@ -13,8 +13,7 @@ public partial class Launcher
     private Container? _optionAPrimaryActions;
     private PanelContainer? _connectionSettings;
     private ElementTextLabel? _optionAHeading;
-    private ElementTextLabel? _optionAPasswordLabel;
-    private GridContainer? _optionASettingsGrid, _optionAPracticeGrid;
+    private GridContainer? _optionASettingsGrid;
 
     private void ApplyOptionALayout(MarginContainer margin, HBoxContainer columns,
         VBoxContainer rightColumn, ScrollContainer scroll,
@@ -67,10 +66,6 @@ public partial class Launcher
         settings.AddThemeConstantOverride("separation", Ui.IsMobile ? 7 : 9);
         settingsCard.AddChild(settings);
         identity.Reparent(settings);
-        _optionAPasswordLabel = form.GetChildren().OfType<ElementTextLabel>()
-            .FirstOrDefault(label => label.Text == "Contraseña del servidor (si tiene)");
-        _optionAPasswordLabel?.Reparent(settings);
-        _password.Reparent(settings);
         _status.Reparent(settings);
         _status.CustomMinimumSize = Vector2.Zero;
         var tabCard = new PanelContainer
@@ -89,10 +84,7 @@ public partial class Launcher
         _tabs.AddThemeStyleboxOverride("panel", Ui.Panel(new Color("0b1e34"), 7, new Color("2a5676")));
         _tabs.AddThemeStyleboxOverride("tab_selected", Ui.Panel(new Color("144c7c"), 7, Ui.Blue));
         _tabs.AddThemeStyleboxOverride("tab_unselected", Ui.Panel(new Color("122943"), 7, new Color("244968")));
-        CompactPracticeTab();
 
-
-        // Acción primaria y Volver juntos, anclados al mismo lugar en PvP y contra IA.
         var actions = new GridContainer
         {
             Name = "OptionAPrimaryActions",
@@ -116,13 +108,11 @@ public partial class Launcher
             "Inicio", 0, NavigateOptionA);
         _homeMenu = GD.Load<PackedScene>("res://Menus/Home.tscn").Instantiate<Control>();
         _optionAChrome.ContentHost.AddChild(_homeMenu);
-        _homeMenu.GetNode<Button>("%HomePvp").Pressed += OpenPvp;
-        _homeMenu.GetNode<Button>("%HomeAi").Pressed += () => OpenLocal(false);
+        _homeMenu.GetNode<Button>("%HomePvp").Pressed += () => OpenOnline();
+        _homeMenu.GetNode<Button>("%HomeSurvival").Pressed += () => OpenOnline(survival: true);
         var profile = _homeMenu.GetNode<Button>("%HomeProfile");
         profile.Pressed += _main.OpenAccountProfile;
         profile.Call("set_wizard", (int)SelectedWizardType);
-        _homeMenu.GetNode<Button>("%HomeSurvival").Pressed += () => OpenLocal(true);
-        _homeMenu.GetNode<Button>("%TutorialMode").Pressed += _main.OpenTutorial;
         GetViewport().SizeChanged += UpdateResponsiveMenu;
         UpdateResponsiveMenu();
     }

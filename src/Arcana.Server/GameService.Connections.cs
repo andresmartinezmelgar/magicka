@@ -53,8 +53,10 @@ public sealed partial class GameService
                 Diagnostics.Log.ProtectSecret(hello.AccountToken);
                 identity = await accounts.AuthenticateGame(hello.AccountToken, handshake.Token);
                 if (identity == null) { await RejectLogged("La sesión de cuenta ha caducado. Inicia sesión de nuevo con Google.", handshake.Token); return; }
-                var profile = await accounts.ProfileGame(identity, handshake.Token);
-                equipment = PublicEquipment.Prepare(profile);
+                // Se autentica el mismo UID en cada intento. Una reserva ya contiene
+                // el equipo original y no depende de volver a descargar el inventario.
+                if (hello.ResumeToken == "")
+                    equipment = PublicEquipment.Prepare(await accounts.ProfileGame(identity, handshake.Token));
             }
             if (hello.ResumeToken == null || hello.ResumeToken.Length is not (0 or 64) || hello.ResumeToken.Any(c => !Uri.IsHexDigit(c)))
             { await RejectLogged("Identificador de reconexión inválido.", handshake.Token); return; }
@@ -75,7 +77,7 @@ public sealed partial class GameService
                     if (!AcceptingNewGames && !(room.Started && !Completed(room) && (resume || active != null))) error = UpdatingMessage;
                     else if (!resume && active == null && !NewGameAllowed(room.Options.Mode, room.Options.Map)) error = "Esta opción no admite nuevas partidas.";
                     else if (active != null) { active.Socket.Abort(); error = "Cerrando la conexión anterior. Reintentando…"; }
-                    else if (hello.ResumeToken.Length > 0 && !resume) error = "Ha terminado el plazo para recuperar esta partida.";
+                    else if (hello.ResumeToken.Length > 0 && !resume) error = Protocol.ResumeExpired;
                     else if (identity != null && _sessions.Values.Any(s => s.Account?.Uid == identity.Uid)) error = "Tu cuenta ya está jugando en este servidor.";
                     else if (!resume && identity != null && _rooms.Values.Any(r => r.Reservations.Values.Any(v => v.Account?.Uid == identity.Uid)))
                         error = "Tu cuenta tiene una partida reservada para reconexión. Recupera esa partida o espera a que termine el plazo.";
@@ -198,7 +200,7 @@ public sealed partial class GameService
                     {
                         session.Room.World.SuspendPlayer(session.Id);
                         session.Room.Reservations[session.ResumeToken] = new(session.Id, session.Account, session.Equipment,
-                            session.LastActivityTick, session.Ready ? Environment.TickCount64 + 30000 : session.ReconnectUntil, session.LobbyReady);
+                            session.LastActivityTick, session.Ready ? Environment.TickCount64 + Protocol.ReservationSeconds * 1000L : session.ReconnectUntil, session.LobbyReady);
                     }
                     else RemovePlayerFromRoom(session.Room, session.Id);
                 }

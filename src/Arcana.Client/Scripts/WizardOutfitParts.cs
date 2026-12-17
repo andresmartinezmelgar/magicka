@@ -116,9 +116,13 @@ internal sealed class WizardOutfitTexture : IDisposable
         {
             _displayed?.Dispose(); _displayed = _pending; _pending = null;
         }
-        // Mientras se genera, conservar un conjunto coherente de arte, pies, ojos y báculo.
-        return _displayed != null ? Display(_displayed.Value.Texture!, _displayed.Value.Spec!)
-            : Display(atlas.Texture, atlas.Spec);
+        if (_pending != null)
+        {
+            var (texture, spec) = _pending.Value.Preview();
+            _displayed?.Dispose(); _displayed = null;
+            return Display(texture, spec);
+        }
+        return Display(_displayed!.Value.Texture!, _displayed.Value.Spec!);
     }
 
     private Texture2D Display(Texture2D texture, WizardSprites.AtlasSpec spec)

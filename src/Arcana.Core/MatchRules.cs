@@ -18,7 +18,7 @@ public static class MatchRules
     public static string Details(GameMode mode, ArenaMapId map = ArenaMapId.Classic) => mode == GameMode.Defense
         ? "Mapa nuevo de salas, pasillos y portales en cada partida. Los enemigos te buscan por todo el mapa y aparecen al menos a 16 m de cada defensor. Algunos aceleran brevemente; los colosos tienen mucha más vida y llegan a intervalos variables.\n" +
           "Dos vidas por jugador. La partida termina cuando todos los humanos las agotan. Oro, equipo, reliquias, auras y habilidades se conservan al morir, hasta empezar otra partida. La tienda pausa si eres el único humano.\n" +
-          "Premios permanentes: un objeto cada 5 minutos activos, hasta cuatro, con cuenta verificada y servidor configurado. Las entregas fallidas quedan pendientes; las partidas locales no conceden estos premios."
+          "Premios permanentes: un objeto cada 5 minutos activos, hasta cuatro, con cuenta verificada y servidor configurado. Las entregas fallidas quedan pendientes."
         : map == ArenaMapId.Practice
         ? "Los objetivos reciben daño y curación reales y reaparecen en su estación al morir. Sus estados duran hasta neutralizarlos con hechizos o restablecer la estación, que también recupera su escudo inicial.\n" +
           "Las estaciones indican sus combinaciones de barreras y minas; se reconstruyen 2 segundos después de destruirlas.\n" +

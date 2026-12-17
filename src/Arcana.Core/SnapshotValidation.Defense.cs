@@ -77,6 +77,7 @@ public static partial class SnapshotValidation
                 !Enum.IsDefined(drop.Buff) || drop.OwnerId != 0 && !state.Players.Any(p => p.Id == drop.OwnerId) ||
                 drop.Gold < 0 || drop.Gold > (drop.SpecialReward ? DefenseRules.MaximumDropGold : 208) ||
                 drop.SpecialReward && (drop.Kind != DefenseDropKind.Gold || drop.Gold % DefenseRules.SpecialGoldMultiplier != 0) || !Tier(drop.Tier) || drop.Slot.HasValue && !Enum.IsDefined(drop.Slot.Value) ||
+                drop.Family is { } family && (drop.Kind != DefenseDropKind.Equipment || !Enum.IsDefined(family)) ||
                 drop.Kind == DefenseDropKind.Equipment && (!drop.Slot.HasValue || !drop.Tier.HasValue)) Invalid();
     }
 }

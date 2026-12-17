@@ -73,10 +73,11 @@ public static partial class DefenseRules
     public static float AttackDelay(int stage) => Math.Max(0.4f, 1.35f - Math.Max(0, stage - 1) * 0.035f);
     public static float AttackPause(MinionKind kind, int stage) => kind switch
     { MinionKind.Boss => Math.Max(0.3f, AttackDelay(stage) * 0.65f), MinionKind.Oracle => Math.Max(3.2f, AttackDelay(stage) * 3.5f), _ => AttackDelay(stage) };
-    public static float MinionHealth(MinionKind kind, int stage, int party) => (kind switch
+    public static float MinionHealth(MinionKind kind, int stage, int party,
+        SurvivalDifficulty difficulty = SurvivalDifficulty.Normal) => (kind switch
     { MinionKind.Boss => 4200, MinionKind.Tank => 1200, MinionKind.Captain => 700, MinionKind.Mage => 380, MinionKind.Archer => 260,
         MinionKind.Runner => 200, MinionKind.Brute => 1500, MinionKind.Bomber => 240, MinionKind.Shaman => 540, MinionKind.Sentinel => 1900, MinionKind.Warlock => 920, MinionKind.Cryomancer => 760, MinionKind.Prism => 640, MinionKind.Oracle => 1400, _ => 340 })
-        * EnemyStrength(stage) * PartyHealthMultiplier(kind, party);
+        * EnemyStrength(stage) * PartyHealthMultiplier(kind, party) * SurvivalDifficulties.HealthMultiplier(difficulty);
     public static int PassiveCost(int level) => SurvivalPowerCost(level, SurvivalPassivePrices);
     public static float BerserkerDuration(int level) => 4 + level * 0.5f;
     public static float BerserkerPower(int level) => 1.4f + level * 0.1f;
@@ -224,6 +225,8 @@ public sealed record DefenseDropSnapshot(int Id, int OwnerId, V2 Position, Defen
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool SpecialReward { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public EquipmentFamily? Family { get; init; }
 }
 public sealed record DefenseItemSnapshot(EquipmentItem Item, int Upgrades, bool Equipped);
 public sealed record DefensePlayerSnapshot(int PlayerId, int Level, int Experience, int NextLevelExperience, int Gold,

@@ -1,12 +1,12 @@
 # Estadísticas de balance — 0.29.12
 
-Duelo, Arena, Guerra y Supervivencia generan un informe acumulado por ronda, tanto en local con IA como en red. El laboratorio también usa el motor instrumentado; se distingue por su mapa. Cada reinicio empieza otro identificador. El servidor recoge las partidas en red y envía el informe a los clientes; todos utilizan el mismo identificador aleatorio y las revisiones se sustituyen, no se suman.
+Duelo, Arena, Guerra y Supervivencia generan un informe acumulado por ronda en el servidor. El panel muestra las partidas online. Cada reinicio empieza otro identificador. El servidor recoge las partidas en red y envía el informe a los clientes; todos utilizan el mismo identificador aleatorio y las revisiones se sustituyen, no se suman.
 
 ## Datos registrados
 
 | Dimensión | Contenido |
 |---|---|
-| Partida | Versión del contrato y del juego, día UTC, modo, mapa, local/red, duración activa, máximos de humanos/bots, dificultad, marcador, equipo ganador y estado de cierre |
+| Partida | Versión del contrato y del juego, día UTC, modo, mapa, origen, duración activa, máximos de humanos/bots, dificultad, marcador, equipo ganador y estado de cierre |
 | Combate | Daño efectivo a vida, daño absorbido por escudos, exceso de daño, impactos, lanzamientos, bajas, muertes, daño propio y fuego amigo |
 | Participantes | Número dentro de la partida, clase, equipo, tipo humano o bot, daño efectivo a vida y escudo, bajas y muertes registradas |
 | Elementos y ataques | Aportación de cada elemento, combinación y forma de ataque; humanos, bots y monstruos separados; quemadura, auras, meteoritos, minas, pasivas y bombardeos |
@@ -26,7 +26,7 @@ Las clases y equipos son grupos agregados: no representan jugadores identificabl
 
 Desde 0.29.9 las estadísticas tienen como almacenamiento persistente exclusivamente Firestore, en la base Standard existente `(default)` de `arcana-arena-f2997` (europe-southwest1). Android y Windows envían directamente por HTTPS, sin relé ni servidor de cuentas. El contenido del envío no incluye ID token, cookies ni UID y funciona también sin iniciar sesión con Google.
 
-Durante el combate los contadores se acumulan en memoria. Al terminar, abandonar, reiniciar o desconectar una partida se captura el informe cerrado y comienza el primer envío inmediatamente. Guardar supervivencia sin salir solo crea el punto de continuación del juego; no publica estadísticas de una partida en curso. Guardar y salir cierra el tramo como abandonado. El servidor transmite sus capturas por la conexión de juego y solo encola informes cerrados para la ruta de compatibilidad.
+Durante el combate los contadores se acumulan en memoria. Al terminar, abandonar, reiniciar o desconectar una partida se captura el informe cerrado y comienza el primer envío inmediatamente. El servidor transmite sus capturas por la conexión de juego y solo encola informes cerrados para la ruta de compatibilidad.
 
 El informe cerrado puede incluir hasta 64 participantes en `participants`, dentro del mismo `payload`. Las filas conservan las contribuciones de quienes salieron durante la partida y mantienen los contadores al reconectar. `participantsPartial` indica que se alcanzó el límite. Las partidas antiguas siguen siendo legibles y los mensajes periódicos mantienen su formato.
 
@@ -35,8 +35,6 @@ El informe cerrado puede incluir hasta 64 participantes en `participants`, dentr
 Los clientes crean documentos inmutables en `matchStatistics/<runId>-<revision>-<status>`, con diez campos: `schemaVersion`, `runId`, `revision`, `status`, `day`, `mode`, `map`, `gameVersion`, `complete` y el JSON `payload`. El ID determinista confirma los reintentos con `ALREADY_EXISTS`. Una revisión tardía tiene otro documento y no sobrescribe el final. Los documentos antiguos del servidor en `matchStatistics/<runId>` siguen siendo legibles. Al agregar, agrupar siempre por `runId` y conservar la revisión más reciente según `MatchStatisticsReport.IsNewer`, que prioriza el resultado completo.
 
 Las reglas publicadas admiten la creación anónima de estas estadísticas con cabecera, tipos, ID y tamaño acotados. Solo permiten repetir un documento idéntico, sin cambios ni borrados. El JSON de un informe remoto se valida al leerlo; los documentos corruptos o todavía en curso se omiten sin bloquear las páginas siguientes. Las cifras son telemetría no autoritativa para balance y no conceden premios ni modifican perfiles o inventario.
-
-Desde 0.29.10 el punto local de supervivencia conserva solo el estado necesario para continuar la partida y omite el informe `Statistics` y sus métricas. Los puntos antiguos con ese campo siguen abriendo, pero su telemetría no se restaura ni se vuelve a guardar. Al activar una continuación se abre siempre un tramo con identificador nuevo, contadores nuevos y `continuation: true`. Así un punto anterior a una partida ya terminada no vuelve a contar el mismo acumulado y no hace falta consultar un historial local para detectar rebobinados. Los tramos miden lo jugado efectivamente en cada sesión. El visor agrupa las revisiones de cada identificador antes de calcular cifras.
 
 Las verificaciones visuales, perfiles de rendimiento y modos de prueba desactivan el envío de producción. El visor de QA recibe páginas simuladas en memoria; no escribe informes ni consulta Firestore real.
 

@@ -20,7 +20,7 @@ Las partidas iniciadas y sus reconexiones permanecen en su generación original.
    la generación incluida en el identificador de su sala. La serie completa
    cuenta como una partida; una pausa entre rondas no permite cerrar el proceso.
 6. Cada cinco segundos se revisa la generación anterior. Las reservas de
-   reconexión conservan la partida durante su plazo habitual de 30 segundos.
+   reconexión conservan la partida durante su plazo de 90 segundos.
    Cuando no quedan partidas ni escrituras pendientes, se dejan diez segundos
    para entregar el resultado y se detiene y elimina únicamente ese contenedor.
    No se borran volúmenes.

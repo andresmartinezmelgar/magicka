@@ -1,5 +1,6 @@
 extends SceneTree
 ## Verifica el mismo compositor usado por WizardOutfitParts. No requiere .NET.
+const Ground = preload("res://Menus/Equipment/GroundItem.gd")
 const Wardrobe = preload("res://Menus/Equipment/WornGear.gd")
 const Weapons = preload("res://Menus/Equipment/RelicWeapons.gd")
 const Art = preload("res://Menus/Equipment/Relics.gd")
@@ -117,6 +118,17 @@ func _initialize() -> void:
 		return
 	var reference := w.compose(0,Vector4i.ZERO,Vector4i.ZERO,Vector4i.ZERO)
 	_casting(reference)
+	# Si se pinta una pieza predeterminada debajo, alterar su atlas cambia
+	# la imagen equipada. Comparar la hoja completa, incluidas las 16 poses.
+	var dressed := w.compose(0,Vector4i.ONE*4,Vector4i.ONE*3,Vector4i.ZERO)
+	for key in [Vector2i(0,0),Vector2i(0,3),Vector2i(1,0),Vector2i(2,0),Vector2i(3,0)]:
+		var original: Dictionary = w._pieces[key]
+		var empty := original.duplicate(true)
+		empty.Frames.fill(null)
+		w._pieces[key] = empty
+		var changed := w.compose(0,Vector4i.ONE*4,Vector4i.ONE*3,Vector4i.ZERO)
+		check(dressed.get_data()==changed.get_data(),"Pieza de fondo visible "+str(key))
+		w._pieces[key] = original
 	var plain := reference.get_region(Rect2i(0,0,313,313)).get_data()
 	var forms := {}
 	for t in 5:
@@ -126,6 +138,10 @@ func _initialize() -> void:
 				_mounts(t,f,stage)
 			for c in 9:
 				_grip(0,c,t+1,f,4 if c%2 else 0)
+			var drop := Ground.new()
+			drop.present(3,t,f)
+			check(drop.texture==Art.icon(Vector4i(3,t,f,0)),"Modelo del suelo distinto %d/%d" % [t,f])
+			drop.free()
 			var icon := Art.icon(Vector4i(3,t,f,0)).get_image()
 			var bounds := icon.get_used_rect()
 			check(Rect2i(1,1,158,158).encloses(bounds),"Icono recortado %d/%d" % [t,f])

@@ -4,7 +4,7 @@ El perfil incorpora un catálogo de los 15 enemigos de supervivencia. Cada entra
 
 El servidor acumula las bajas por cuenta y partida. Conserva una cola en disco, la vacía al recuperar el servicio de cuentas y guarda el último acumulado en users/{uid}/bestiaryRuns/{runId}. Una transacción añade únicamente la diferencia positiva a users/{uid}.bestiary. Los reintentos, las peticiones antiguas y las reconexiones no vuelven a contar lo ya confirmado. El bestiario no modifica oro, victorias, inventario ni premios.
 
-Las partidas locales con perfil guardado conservan su registro pendiente cada 10 segundos, al salir, al reiniciar y al suspender la aplicación. Se sincronizan con el servidor HTTPS ya configurado para operaciones protegidas de la cuenta. Si no hay servidor de cuentas disponible, permanecen pendientes en el dispositivo y la pantalla lo indica. El inicio de sesión y la lectura de los contadores desde Firestore siguen siendo independientes del servidor de juego. Los invitados no registran bajas en una cuenta ajena al iniciar sesión después.
+El inicio de sesión y la lectura de los contadores desde Firestore siguen siendo independientes del servidor de juego. Los invitados no registran bajas en una cuenta ajena al iniciar sesión después.
 
 No se cambian las reglas de Firestore: el propietario ya puede leer su cabecera, y las escrituras de contadores permanecen en el SDK Admin del servidor. No hay migración obligatoria: los perfiles anteriores comienzan con un mapa vacío. Los contadores históricos anteriores a esta versión no se pueden reconstruir.
 

@@ -30,7 +30,7 @@ export function selectionSummary(reports) {
 }
 export const utcDay = (now=new Date()) => now.toISOString().slice(0,10);
 export function dayRange(days, now=new Date()) {const end=utcDay(now); const d=new Date(end+'T00:00:00Z');d.setUTCDate(d.getUTCDate()-days+1);return {start:utcDay(d),end};}
-export function deduplicate(raw){const map=new Map();let invalid=0,duplicates=0,conflicts=0;for(const v of raw){try{const r=parseReport(v),p=map.get(r.runId);if(!p)map.set(r.runId,r);else{duplicates++;if(isNewer(r,p))map.set(r.runId,r);else if(['mode','map','day','gameVersion'].some(k=>p[k]!==r[k]))conflicts++;}}catch{invalid++;}}return {reports:[...map.values()],invalid,duplicates,conflicts};}
+export function deduplicate(raw,{onlineOnly=false}={}){const map=new Map();let invalid=0,duplicates=0,conflicts=0;for(const v of raw){try{const r=parseReport(v);if(onlineOnly&&!r.network)continue;const p=map.get(r.runId);if(!p)map.set(r.runId,r);else{duplicates++;if(isNewer(r,p))map.set(r.runId,r);else if(['mode','map','day','gameVersion'].some(k=>p[k]!==r[k]))conflicts++;}}catch{invalid++;}}return {reports:[...map.values()],invalid,duplicates,conflicts};}
 const metricIndexes=new WeakMap();
 export function metric(r,group,key,measure){let index=metricIndexes.get(r);if(!index){index=new Map(r.metrics.map(m=>[m.group+':'+m.key+':'+m.measure,m.value]));metricIndexes.set(r,index);}return index.get(group+':'+key+':'+measure)??0;}
 export function filterReports(reports,f){return reports.filter(r=>r.day>=f.start&&r.day<=f.end&&(!f.mode||r.mode===f.mode)&&(!f.version||r.gameVersion===f.version)&&(f.status==='all'||r.status===f.status));}

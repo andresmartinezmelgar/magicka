@@ -1,11 +1,11 @@
 # Gestión y dificultad de Supervivencia
 
-La dificultad se elige antes de empezar, en una partida local o al crear una sala.
+La dificultad se elige al crear una sala de Supervivencia.
 
 | Nivel | Vida enemiga | Daño enemigo |
 |---|---|---|
-| Fácil | ×0,75 | ×0,75 |
-| Normal | ×1 | ×1 |
+| Fácil | ×0,5625 | ×0,75 |
+| Normal | ×0,75 | ×1 |
 | Difícil | ×1,5 | ×1,5 |
 | Infernal | ×2 | ×2 |
 
@@ -16,8 +16,7 @@ potencia del atacante, incluso después de morir. Las fisuras, el bombardeo y
 la detonación usan esa misma potencia, sin duplicar el multiplicador.
 
 El nivel elegido forma parte de `WorldOptions`, de la sala y del estado de
-Supervivencia. El guardado local pasa a versión 4. Los guardados anteriores se
-abren en Normal; los nuevos conservan el nivel al continuar y al reiniciar.
+Supervivencia. Se mantiene al reconectar y al reiniciar la sala.
 
 ## Gestión desde Mi perfil
 
@@ -26,8 +25,7 @@ el rol `isAdmin`, el permiso de administración existente en Firebase. No se
 incluyen cuentas ni UID privilegiados en el cliente. El servidor vuelve a leer
 el rol dentro de la transacción que guarda cada modificación.
 
-La gestión permite activar o desactivar partidas multijugador, partidas locales,
-el laboratorio, cada modo, cada mapa y los anuncios. `gameConfig/availability`
+La gestión permite activar o desactivar las salas online, cada modo, cada mapa disponible y los anuncios. `gameConfig/availability`
 conserva la disponibilidad y `gameConfig/advertising` sigue siendo la fuente
 de publicidad. Las escrituras de ambos documentos son atómicas; la revisión
 de ambos evita sobrescribir cambios de otro administrador o del control de
@@ -46,10 +44,7 @@ periódicamente para detener nuevos reinicios. Las partidas ya iniciadas y sus
 reconexiones continúan. Un modo desactivado no concede nuevas partidas por
 reiniciar Supervivencia o terminar la serie.
 
-Los menús consultan la configuración al arrancar y cada 30 segundos; la creación
-local vuelve a consultarla. Sin conexión, el modo local utiliza la última
-configuración guardada en el dispositivo. Una modificación remota no puede
-llegar a un dispositivo mientras permanece desconectado.
+Los menús consultan la configuración al arrancar y cada 30 segundos. Las preferencias de los controles táctiles se guardan en el dispositivo.
 
 Los especiales conservan el cuerpo oscuro y la electricidad bajo congelación,
 quemadura y otros estados. El hielo del mago mantiene su indicador con menor

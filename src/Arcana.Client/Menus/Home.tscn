@@ -1,9 +1,7 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://Menus/Home.gd" id="1_home"]
 [ext_resource type="Script" path="res://Menus/Choice.gd" id="2_card"]
-[ext_resource type="Texture2D" path="res://Assets/UI/tutorial-glove.svg" id="4_hint"]
-[ext_resource type="Script" path="res://Menus/Tutorial.gd" id="5_tutorial"]
 
 [node name="Home" type="Control"]
 anchors_preset = 15
@@ -57,8 +55,8 @@ layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 script = ExtResource("2_card")
-title = "Arena PvP"
-detail = "Duelos entre jugadores"
+title = "Jugar online"
+detail = "Explora o crea una sala"
 
 [node name="HomeSurvival" type="Button" parent="HomeScroll/Gutters/Column/OptionAHomeCards"]
 unique_name_in_owner = true
@@ -68,17 +66,7 @@ size_flags_vertical = 3
 script = ExtResource("2_card")
 kind = 3
 title = "Supervivencia"
-detail = "Oleadas y colosos"
-
-[node name="HomeAi" type="Button" parent="HomeScroll/Gutters/Column/OptionAHomeCards"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
-script = ExtResource("2_card")
-kind = 1
-title = "Contra la IA"
-detail = "Entrena con bots"
+detail = "Crea una sala de oleadas"
 
 [node name="HomeProfile" type="Button" parent="HomeScroll/Gutters/Column/OptionAHomeCards"]
 unique_name_in_owner = true
@@ -89,48 +77,3 @@ script = ExtResource("2_card")
 kind = 2
 title = "Mi perfil"
 detail = "Personaje y estadísticas"
-
-[node name="TutorialMode" type="Button" parent="HomeScroll/Gutters/Column"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_horizontal = 4
-script = ExtResource("5_tutorial")
-
-[node name="Prompt" type="HBoxContainer" parent="HomeScroll/Gutters/Column/TutorialMode"]
-unique_name_in_owner = true
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_filter = 2
-theme_override_constants/separation = 12
-alignment = 1
-
-[node name="TutorialPointer" type="TextureRect" parent="HomeScroll/Gutters/Column/TutorialMode/Prompt"]
-unique_name_in_owner = true
-layout_mode = 2
-size_flags_vertical = 0
-mouse_filter = 2
-texture = ExtResource("4_hint")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="Start" type="Label" parent="HomeScroll/Gutters/Column/TutorialMode/Prompt"]
-unique_name_in_owner = true
-layout_mode = 2
-text = "Tutorial"
-
-[node name="Divider" type="ColorRect" parent="HomeScroll/Gutters/Column/TutorialMode/Prompt"]
-custom_minimum_size = Vector2(1, 18)
-layout_mode = 2
-size_flags_vertical = 4
-mouse_filter = 2
-color = Color(0.92, 0.725, 0.418, 0.56)
-
-[node name="TutorialRecommendation" type="Label" parent="HomeScroll/Gutters/Column/TutorialMode/Prompt"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.86, 0.57, 1)
-text = "Recomendado"

@@ -114,6 +114,8 @@ public sealed partial class GameService(ServerSettings settings, ILogger<GameSer
             BestOf = room.BestOf,
             SeriesWins = room.SeriesWins.ToArray(),
             RewardStatus = room.RewardStatus,
+            RewardRunId = (room.World.IsDefense ? room.Sessions.Values.Any(s => s.Account != null)
+                : room.SeriesFinished && room.PendingRewardWrites.ContainsKey(room.MatchId)) ? room.MatchId : null,
             AwaitingRematch = room.AwaitingRematch
         },
         PreparingPlayers = room.Started ? 0 : room.Sessions.Values.Count(s => !s.Ready),

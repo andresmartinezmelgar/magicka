@@ -25,7 +25,7 @@ public partial class Main
             if (_playing)
             {
                 StopInput();
-                if (!_paused && !_help.Visible) TogglePause();
+                if (!_paused && !_help.Visible && !ViewingLoot) TogglePause();
                 SynchronizeDefenseInterface();
                 AutosaveSurvival("background"); CaptureLocalBestiary();
             }
@@ -36,6 +36,8 @@ public partial class Main
             // El tiempo en otra app no cuenta como un fallo al preparar recursos.
             if (Loading) _loadingStartedAt += Math.Max(0, System.Environment.TickCount64 - _applicationSuspendedAt);
             _snapshotAge = 0; _lastHealthSnapshot = null; _inputTime = 0;
+            _sessionCheckTimer = 15;
+            ProbeAfterWake();
             _ignoreLeftUntilRelease = true; _moveTo = false; _touch?.Reset();
         }
     }
@@ -84,13 +86,13 @@ public partial class Main
         _touch.AutoMeteorRequested += CastMeteorOnLargestGroup;
         _touch.ActionRequested += message =>
         {
-            if (!_playing || TutorialHoldsCombat || _paused || _help.Visible || InspectingEquipment || ControlsOpen || ViewingDamageSummary || DefenseInterfaceOpen || _waitingPanel?.Visible == true) return;
+            if (!_playing || TutorialHoldsCombat || _paused || _help.Visible || InspectingEquipment || ControlsOpen || ViewingSummary || DefenseInterfaceOpen || _waitingPanel?.Visible == true) return;
             if (message.Type is "element" or "clear") { Submit(message); return; }
             UpdateTouchAim();
             if (message.Type == "magick") UseMagick(message.Slot);
             else { Submit(InputMessage()); Submit(message); }
         };
-        _touch.AimChanged += () => { if (_playing && !_paused && !_help.Visible && !InspectingEquipment && !ControlsOpen && !ViewingDamageSummary && !DefenseInterfaceOpen && _waitingPanel?.Visible != true) { UpdateTouchAim(); Submit(InputMessage()); } };
+        _touch.AimChanged += () => { if (_playing && !_paused && !_help.Visible && !InspectingEquipment && !ControlsOpen && !ViewingSummary && !DefenseInterfaceOpen && _waitingPanel?.Visible != true) { UpdateTouchAim(); Submit(InputMessage()); } };
         _touch.HelpRequested += ToggleHelp;
         _touch.MenuRequested += TogglePause;
         _touch.ScoreRequested += () => { if (_hud != null) { StopInput(); _hud.ScoreOpen = !_hud.ScoreOpen; SynchronizeDefenseInterface(); } };
@@ -108,7 +110,7 @@ public partial class Main
     {
         UpdateGameplayHudVisibility();
         if (_touch == null) return;
-        bool visible = _playing && _tutorialInventory == null && !_paused && !_help.Visible && !InspectingEquipment && !ControlsOpen && !ViewingDamageSummary && _waitingPanel?.Visible != true;
+        bool visible = _playing && _tutorialInventory == null && !_paused && !_help.Visible && !InspectingEquipment && !ControlsOpen && !ViewingSummary && _waitingPanel?.Visible != true;
         if (_touch.Visible && !visible) _touch.Reset();
         _touch.Visible = visible;
     }
@@ -116,7 +118,7 @@ public partial class Main
     private void UpdateGameplayHudVisibility()
     {
         bool visible = _playing && _tutorialInventory == null && !_paused && !_help.Visible &&
-            !InspectingEquipment && !ControlsOpen && !ViewingDamageSummary && _defensePanel?.ShopOpen != true &&
+            !InspectingEquipment && !ControlsOpen && !ViewingSummary && _defensePanel?.ShopOpen != true &&
             _hud?.ScoreOpen != true && !Input.IsPhysicalKeyPressed(Key.Tab) &&
             _relicWindow?.Visible != true && _waitingPanel?.Visible != true;
         if (_defensePanel?.EquippedHud is { } equipment) equipment.Visible = visible;

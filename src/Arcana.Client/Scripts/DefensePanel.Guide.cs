@@ -87,7 +87,7 @@ public partial class DefensePanel
         if (_state is not { } state) return;
         _guideStatus.Text = $"Dificultad {state.Difficulty} · {state.Minions.Length}/{state.MinionLimit} enemigos · {state.TotalKills} bajas · {state.Defenders.Length} defensores\n" +
             $"Especiales: {state.Minions.Count(m => m.SpecialAbility != DefenseSpecialAbility.None)}/{DefenseRules.SpecialLimit(state.Difficulty)} · " +
-            $"Tope por rendimiento: {state.PerformanceLimit}. En local se ajusta a los FPS; online lo decide la simulación del servidor.";
+            $"Tope por rendimiento: {state.PerformanceLimit}. Lo ajusta el servidor durante la partida.";
         string stamp = string.Join('|', state.Bestiary.Select(e => e.ToString()));
         // La primera ficha vacía también se construye, sin revelar nombres aún no descubiertos.
         if (stamp == _bestiaryStamp && _enemyCards.GetChildCount() > 0) return;

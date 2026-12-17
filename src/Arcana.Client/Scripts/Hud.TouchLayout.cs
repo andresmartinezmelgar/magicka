@@ -89,10 +89,13 @@ public partial class Hud
         // Se reserva la altura de avisos y bonos aunque estén vacíos para evitar saltos durante el combate.
         foreach (Control control in new Control[] { _playerPanel, _topScore, _spellsPanel, _actionNotice, _buffs })
         {
+            if (MobileLayout && control == _buffs && !control.Visible) continue;
             var widget = control == _topScore ? (Control)_topScore.GetParent() : control;
             areas.Add(new(control.Name, widget.GetGlobalRect(), widget));
         }
         areas.Add(new("HudLootNotice", _rewardBackdrop.GetGlobalRect(), _rewardBackdrop, Floating: !RewardNoticePending));
+        // El HUD táctil nunca presenta los rótulos exclusivos de escritorio.
+        if (MobileLayout) return;
         areas.Add(new("HudEventFeed", _feed.GetGlobalRect(), _feed, Floating: true));
         areas.Add(new("HudServerInfo", _server.GetGlobalRect(), _server, Floating: true));
         areas.Add(new("HudControlHints", _controls.GetGlobalRect(), _controls, Floating: true));

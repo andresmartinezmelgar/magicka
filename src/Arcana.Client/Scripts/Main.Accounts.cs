@@ -31,7 +31,7 @@ public partial class Main
             var profile = Protocol.Deserialize<AccountProfile>(System.IO.File.ReadAllText(AccountCache));
             if (profile != null) Accounts.RestoreOfflineProfile(profile);
         }
-        catch (Exception error) { Diagnostics.Warn("account.cache_invalid", "No se pudo recuperar el inventario para práctica.", error); }
+        catch (Exception error) { Diagnostics.Warn("account.cache_invalid", "No se pudo recuperar la copia del inventario.", error); }
     }
     public bool SaveAccountCache()
     {
@@ -44,7 +44,7 @@ public partial class Main
             return true;
         }
         catch (Exception error) when (error is System.IO.IOException or UnauthorizedAccessException)
-        { Diagnostics.Warn("account.cache_failed", "No se pudo guardar el inventario para práctica.", error); return false; }
+        { Diagnostics.Warn("account.cache_failed", "No se pudo guardar la copia del inventario.", error); return false; }
     }
     public void OpenAccountProfile()
     {
@@ -114,7 +114,7 @@ public partial class Main
         if (GodotObject.IsInstanceValid(_playerEquipmentPanel)) _playerEquipmentPanel!.Close();
         _playerEquipmentPanel = null;
     }
-    private async Task RefreshRewardAccount(string message)
+    private async Task RefreshRewardAccount(ArenaConnection origin, string message)
     {
         if (!Accounts.SignedIn) return;
         try
@@ -124,11 +124,16 @@ public partial class Main
             var after = Accounts.Profile;
             if (before != null && after != null)
             {
-                var added = after.Items.FirstOrDefault(i => before.Items.All(old => old.Id != i.Id));
-                if (added != null) message = "Recompensa PvP: " + EquipmentCatalogue.ItemName(added);
-                else if (after.Gold > before.Gold) message = "Recompensa PvP: +" + (after.Gold - before.Gold) + " de oro.";
+                var ids = before.Items.Select(item => item.Id).ToHashSet(StringComparer.Ordinal);
+                var added = after.Items.Where(item => !ids.Contains(item.Id)).ToArray();
+                if (added.Length > 0) message = "Recompensa · " + string.Join(", ", added.Select(EquipmentCatalogue.ItemName));
+                else if (after.Gold > before.Gold) message = "Recompensa · +" + (after.Gold - before.Gold) + " de oro.";
             }
-            Post(() => { SaveAccountCache(); _hud?.RewardNotice(message); });
+            Post(() =>
+            {
+                SaveAccountCache();
+                if (_connection == origin && !ViewingLoot) _hud?.RewardNotice(message);
+            });
         }
         catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
         catch (Exception error) { Diagnostics.Warn("account.reward_refresh_failed", "La recompensa está guardada; no se pudo actualizar el inventario del cliente.", error); }

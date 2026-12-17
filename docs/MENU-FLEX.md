@@ -1,10 +1,11 @@
 # Menús de Arcana Arena
 
-![Menú principal con acceso directo a Supervivencia](images/menu/Arcana-Arena-1280x720.png)
+## Navegación
 
-## Navegación simplificada
+Inicio ofrece **Jugar online**, **Supervivencia** y **Mi perfil**. Ambas entradas de juego usan el directorio del servidor. Supervivencia preselecciona la creación de una sala de oleadas. La ayuda sigue en la barra inferior.
 
-Inicio ofrece Arena PvP, Supervivencia local, Contra la IA y Mi perfil. Ayuda se mantiene en la barra inferior. La configuración de las partidas muestra los campos pertinentes para el modo y mapa elegidos.
+- En el editor táctil, arrastra un control hacia el centro de otro para alinear una columna o fila. Las guías desaparecen al soltar. Se conservan 8 píxeles de margen y 48 entre el borde de la pantalla y los joysticks. La adaptación de la imagen al recuperar el foco conserva las posiciones guardadas.
+- Al acabar, **Botín de la partida** permite consultar cada pieza y sus mejoras. El inventario permanente incluye exclusivamente entregas verificadas de esa serie o de sus hitos de Supervivencia.
 
 - En Mi perfil, Ajustes agrupa sonido, partículas y controles táctiles.
 - En Inventario, la estrella protege una pieza. Detalles despliega sus atributos y la comparación. Opciones agrupa la venta automática por ranura. Solo afecta al botín nuevo de calidad inferior al límite.
@@ -19,7 +20,7 @@ El [vídeo del recorrido](images/ambiente/Arcana-Arena.mp4) muestra nueve pantal
 
 | Pantallas | Capturas del cliente |
 | --- | --- |
-| Selección de partida | [Inicio](images/ambiente/01-inicio.png) · [Entrenamiento](images/ambiente/02-entrenamiento.png) · [Configuración PvP](images/ambiente/03-pvp.png) |
+| Selección de partida | [Inicio](images/ambiente/01-inicio.png) · [Configuración PvP](images/ambiente/03-pvp.png) |
 | Cuenta | [Mi perfil](images/ambiente/04-perfil.png) · [Controles táctiles](images/ambiente/05-controles.png) · [Bestiario](images/ambiente/06-bestiario.png) |
 | Navegación inferior | [Ayuda](images/ambiente/07-ayuda.png) · [Tienda](images/ambiente/08-tienda.png) · [Inventario](images/ambiente/09-inventario.png) |
 
@@ -48,20 +49,9 @@ Para comprobar la integridad del vídeo y de los nueve PNG publicados, ejecuta
 (cd docs/images/ambiente && sha256sum -c SHA256SUMS.txt)
 ```
 
-## Capturas de Inicio simplificado
-
-Godot 4.5.2 guardó estos PNG directamente desde el viewport durante la prueba aislada de las escenas de Inicio. Se usó un invitado con el primer mago del juego. La prueba cambia la disponibilidad de los modos en memoria y deja intacta la configuración del servidor.
-
-| Resolución | Estado de Inicio |
-| --- | --- |
-| [1440 × 900](images/menu/Arcana-Arena-1440x900.png) | PvP, Supervivencia, IA y tutorial disponibles |
-| [1600 × 720](images/menu/Arcana-Arena-1600x720.png) | El mismo menú en formato panorámico |
-| [640 × 450](images/menu/Arcana-Arena-640x450.png) | Vista compacta con etiquetas abreviadas |
-| [1280 × 720](images/menu/Arcana-Arena-1280x720-local.png) | Solo juego local, con el tutorial oculto |
-
 ## Diseño adaptable
 
-[Home.tscn](../src/Arcana.Client/Menus/Home.tscn) distribuye el espacio entre el título, las tarjetas y el tutorial con los contenedores nativos de Godot. Las cuatro tarjetas forman una cuadrícula de 2 × 2. Si quedan tres tarjetas y el ancho alcanza 640 píxeles, ocupan una fila. Por debajo de 555 píxeles se usa una columna.
+[Home.tscn](../src/Arcana.Client/Menus/Home.tscn) distribuye el título y las tarjetas con los contenedores nativos de Godot. Las tres tarjetas ocupan una fila a partir de 640 píxeles de ancho. Con menos de 555 píxeles se usa una columna. Entre ambos límites se usan hasta dos columnas.
 
 Las ilustraciones utilizan los magos y los círculos mágicos del juego. Mi perfil muestra el mago seleccionado. Los títulos usan Cormorant Garamond, con su [licencia OFL](../src/Arcana.Client/Menus/Art/OFL.txt).
 
@@ -83,7 +73,7 @@ GODOT=/ruta/al/ejecutable/de/Godot xvfb-run -a bash scripts/check-flex-menu.sh a
 
 El [script](../scripts/check-flex-menu.sh) copia las escenas, los recursos y los ajustes de pantalla del cliente a un proyecto temporal. La [prueba](../scripts/check-flex-menu.gd) comprueba los límites de los botones, el espacio para los textos, los solapamientos, los cambios de modo y las señales de pulsación. También verifica la posición y duración de los destellos, su límite y la suspensión de las partículas al cubrir u ocultar el menú. Guarda las imágenes en `artifacts/menu` por defecto.
 
-La ejecución de referencia terminó con `MENU_OK 12 tamaños, 8 combinaciones de modos, 126 pulsaciones`. Se ejecutó en Linux con Mesa y Xorg. La prueba aísla la interfaz y deja fuera la compilación del cliente C#, la conexión a servicios, el inicio de partidas y las pruebas en dispositivos Android.
+La ejecución de referencia terminó con `MENU_OK 12 tamaños, 4 combinaciones de modos, 102 pulsaciones`. La comprobación se ejecutó en Linux sin ventana. La prueba aísla la interfaz y deja fuera la compilación del cliente C#, la conexión a servicios, el inicio de partidas y las pruebas en dispositivos Android.
 
 Las [sumas SHA-256](images/menu/SHA256SUMS.txt) permiten comprobar la integridad de los PNG publicados. Una ejecución en otra GPU o con otra versión del motor puede producir diferencias en los píxeles.
 

@@ -22,14 +22,9 @@ public partial class ClientVerification
     }
     private void CheckMaps(WorldSnapshot snapshot)
     {
-        var choice = (OptionButton)_runtime.Launcher.FindChild("PracticeMapChoice", true, false);
         var objective = (ElementTextLabel)_runtime.Hud!.FindChild("MatchObjective", true, false);
         var map = ArenaMap.Get(snapshot);
-        var selectedMode = _runtime.Launcher.PracticeModeForVerification;
-        var policy = _runtime.Launcher.PolicyForVerification;
-        var expectedMaps = Enum.GetValues<ArenaMapId>().Where(id => selectedMode.HasValue && policy.Allows(selectedMode.Value, id));
-        var shownMaps = Enumerable.Range(0, choice.ItemCount).Select(i => (ArenaMapId)choice.GetItemId(i));
-        bool valid = shownMaps.SequenceEqual(expectedMaps) && _runtime.Renderer.CurrentMap == snapshot.Map && _runtime.Renderer.Points.Count == map.ControlPoints.Count &&
+        bool valid = _runtime.Renderer.CurrentMap == snapshot.Map && _runtime.Renderer.Points.Count == map.ControlPoints.Count &&
             _runtime.Renderer.SceneryDrawMeshes < _runtime.Renderer.ScenerySourceMeshes &&
             _runtime.Renderer.ScenerySourceVertices > 0 && _runtime.Renderer.ScenerySourceVertices == _runtime.Renderer.SceneryBatchedVertices &&
             _runtime.Renderer.SceneryTheme == map.Theme && (map.Theme == ArenaTheme.City ? _runtime.Renderer.SceneryBuildings >= 12 : _runtime.Renderer.SceneryTrees >= 20) &&
@@ -296,14 +291,14 @@ public partial class ClientVerification
             int uploaded = WizardAtlasJobs.Uploaded;
             var lastOrigin = visual.CastingOrigin;
             Draw(gear with { MythicOutfit = SwapFire.With(EquipmentSlot.Weapon, EquipmentFamily.Arcane) });
-            valid &= ReferenceEquals(painted, sprite.Texture) && lastOrigin == visual.CastingOrigin &&
+            valid &= !ReferenceEquals(painted, sprite.Texture) && visual.CastingOrigin.HasValue && lastOrigin != visual.CastingOrigin &&
                 uploaded == WizardAtlasJobs.Uploaded && enqueued + 1 == WizardAtlasJobs.Enqueued;
             WizardOutfitCache.Entry pendingEntry;
             using (var pending = WizardOutfitCache.Acquire(WizardLook.Preview(SwapFire.With(EquipmentSlot.Weapon, EquipmentFamily.Arcane))))
             {
                 pendingEntry = pending.Value;
                 valid &= pending.Value.Users == 2 && !pending.Value.Ready && enqueued + 1 == WizardAtlasJobs.Enqueued;
-                Draw(null); // Cancelar el equipo en preparación libera un usuario, sin subirlo a la GPU.
+                Draw(null); // Se libera un usuario antes de que termine el giro.
                 valid &= pending.Value.Users == 1 && !pending.Value.Job.Finished && uploaded == WizardAtlasJobs.Uploaded;
             }
             valid &= pendingEntry.Users == 0 && pendingEntry.Job.Cancellation.IsCancellationRequested;

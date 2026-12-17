@@ -44,10 +44,10 @@ internal static class EquipmentIcons
         }
     }
 
-    internal static Sprite3D GroundItem(EquipmentSlot slot, ItemTier tier)
+    internal static Sprite3D GroundItem(EquipmentSlot slot, ItemTier tier, EquipmentFamily? family)
     {
         var icon = (_groundScene ??= GD.Load<PackedScene>("res://Menus/Equipment/GroundItem.tscn")).Instantiate<Sprite3D>();
-        icon.Call("present", (int)slot, (int)tier);
+        icon.Call("present", (int)slot, (int)tier, family.HasValue ? (int)family.Value : -1);
         return icon;
     }
 

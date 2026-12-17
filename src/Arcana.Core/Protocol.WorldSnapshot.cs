@@ -53,6 +53,8 @@ public sealed record WorldSnapshot(long Tick, double Time, GameMode Mode, bool M
     int BestOf = 1, int[]? SeriesWins = null, string RewardStatus = "", bool AwaitingRematch = false, DefenseSnapshot? Defense = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SurvivalMapSpec? SurvivalMap = null)
 {
+    // Identificador opaco común a la serie o a los hitos de Supervivencia. Nunca incluye la cuenta.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? RewardRunId { get; init; }
     // Metadato opcional: evita unir el informe de una ronda con jugadores de la siguiente.
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? StatisticsRunId { get; init; }
 }

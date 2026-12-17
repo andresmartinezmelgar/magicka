@@ -133,7 +133,6 @@ public partial class HelpPanel : Control
             _title.Text = section.Title;
             Text(_body, section.Summary, Ui.Muted);
             if (topic == HelpTopic.Modes && _match.Length > 0) Note("Objetivo de esta partida", _match);
-            if (topic == HelpTopic.Start && !_inGame) TutorialCard();
             if (topic == HelpTopic.Spells) BuildSpellLab();
             if (topic == HelpTopic.Elements) BuildElementKeys();
             if (topic == HelpTopic.Controls) BuildControls();
@@ -172,7 +171,6 @@ public partial class HelpPanel : Control
                 var button = ActionCard(section.Title, section.Summary, () => OpenTopic(section.Id));
                 button.Name = "HelpTopic" + section.Id; topics.AddChild(button);
             }
-            if (!_inGame) _body.AddChild(CompactButton("Abrir tutorial paso a paso", _main.OpenTutorial, "HelpTutorial"));
         }
         UpdateLayout();
         Callable.From(UpdateLayout).CallDeferred();
@@ -187,16 +185,6 @@ public partial class HelpPanel : Control
         if (!GodotObject.IsInstanceValid(this) || IsQueuedForDeletion()) return;
         if (_body.GetNodeOrNull<Control>("HelpArticle_" + id) is { } article)
             _scroll.ScrollVertical = (int)article.Position.Y;
-    }
-
-    private void TutorialCard()
-    {
-        var card = Card(Ui.Gold); _body.AddChild(card);
-        var row = new VBoxContainer(); row.AddThemeConstantOverride("separation", 8); card.AddChild(row);
-        Text(row, "¿Es tu primera partida?", Ui.Gold, 20);
-        Text(row, "Empieza por el tutorial: movimiento, hechizos y equipo, paso a paso.");
-        row.AddChild(CompactButton("Abrir tutorial", _main.OpenTutorial, "HelpTutorial"));
-        row.AddChild(CompactButton("Primera oleada guiada", _main.OpenFirstWaveTutorial, "HelpFirstWaveTutorial"));
     }
 
     private void BuildSpellLab()

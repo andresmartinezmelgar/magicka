@@ -2,7 +2,7 @@
 
 Descargar el [código de main](https://github.com/andresmartinezmelgar/magicka/archive/refs/heads/main.zip), extraerlo y abrir **`Compilar-APK.cmd`** desde Windows. Instalar `artifacts/android/ArcanaArena-v0.15.0-Android-arm64.apk` cuando termine. Android puede pedir autorización a la aplicación usada para abrir la APK. Requiere Android 8 o posterior y procesador ARM64. En el móvil no hace falta instalar Godot ni .NET. Si Android rechaza actualizar una APK de desarrollo anterior porque tiene otra firma, desinstalar la anterior antes de instalar esta versión.
 
-El juego se abre en horizontal. **Práctica** funciona sin conexión y permite elegir mapa, modo y tipo de mago, o entrar en el laboratorio de estados, barreras y hechizos. La APK incluye el motor, los sprites, los sonidos y el runtime C#.
+El juego se abre en horizontal. **Jugar online** muestra las salas disponibles. **Supervivencia** abre la creación de una sala con ese modo seleccionado. La APK incluye el motor, los sprites, los sonidos y el runtime C#.
 
 En v0.12.14, los puntos de control usan seis círculos mágicos transparentes con sus colores originales y progreso luminoso. La compilación comprueba todas las licencias del mismo SDK antes de continuar.
 
@@ -36,11 +36,9 @@ El láser ofensivo empieza con el 30 % del daño original. Mantener el joystick 
 
 Las barreras combinadas muestran sus elementos: roca con llamas, cascadas de agua, arcos eléctricos, hielo o vapor. El meteorito tiene roca incandescente, estela y un aviso que marca su radio de impacto de 4 m; al caer proyecta fragmentos, humo y ondas breves.
 
-## Partidas con PC
+## Salas online
 
-Iniciar el servidor en Windows o Docker. Conectar el móvil a la misma red y usar **Por IP** con la dirección del PC, por ejemplo `192.168.1.20:27015`. **LAN** busca servidores por UDP 27016; si la red bloquea descubrimiento, sigue disponible la dirección IP.
-
-La APK puede consultar, crear y entrar en las salas del servidor. Usa protocolo 12; cliente y servidor deben actualizarse juntos a v0.13.0 o posterior. Permite elegir Azul, Rojo o Automático al crear o entrar en una sala. Una barra muestra la preparación del mapa y los efectos antes de habilitar los controles; las salas nuevas esperan a sus jugadores. La ayuda incluye la tabla de ventajas y debilidades elementales. El escudo básico deja pasar los hechizos de su propietario. El alojamiento del proceso de servidor se mantiene en PC y Docker; el móvil ejecuta las prácticas localmente.
+Android y PC comparten las salas del servidor. Al crear o entrar en una partida puedes elegir equipo cuando el modo lo permite. La barra de carga indica el progreso de preparación del mapa, el equipo y los efectos. Si minimizas la aplicación, al volver se comprueba la conexión y se intenta recuperar tu plaza con la misma identidad.
 
 ## Compilación y comprobaciones
 
@@ -91,4 +89,4 @@ bash scripts/package-android.sh /ruta/al/godot-mono
 
 La integración continua prueba controles y ciclo de vida con Godot, captura launcher, partida y catálogo en OpenGL, verifica la APK ARM64 y ejecuta la misma app exportada en un emulador Android 15 x86_64. Solo publica la versión cuando pasan también Linux, Docker y Windows.
 
-El inventario y el acceso Google se abren desde el launcher y la sala. Los objetos también se utilizan contra IA con la caché local. La venta por oro requiere sesión en el servidor central. El acceso utiliza el navegador del sistema; el servidor debe tener Firebase y HTTPS configurados. [Cuentas y progresión](PROGRESSION.md).
+El inventario y el acceso Google se abren desde el launcher y la sala. La venta por oro requiere sesión en el servidor central. El acceso utiliza el navegador del sistema; el servidor debe tener Firebase y HTTPS configurados. [Cuentas y progresión](PROGRESSION.md).

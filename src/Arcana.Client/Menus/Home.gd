@@ -11,9 +11,8 @@ func _ready() -> void:
 	visibility_changed.connect(_reset_scroll)
 	_layout()
 
-func set_modes(online: bool, local: bool, survival := true) -> void:
+func set_modes(online: bool, survival: bool) -> void:
 	%HomePvp.visible = online
-	%HomeAi.visible = local
 	%HomeSurvival.visible = survival
 	_layout()
 
@@ -26,7 +25,7 @@ func _layout() -> void:
 		return
 	var small := size.y <= 480 or size.x < 800
 	var gap := roundi(clampf(minf(size.x * 0.016, size.y * 0.033), 8, 24))
-	# Flex: el título y el tutorial conservan su alto. El resto se reparte entre las filas.
+	# Flex: el título conserva su alto. El resto se reparte entre las filas.
 	var max_width := maxf(1390, size.x * 0.72)
 	var width := minf(size.x * (0.93 if small else 0.84), max_width)
 	var padding := maxi(gap, roundi((size.x - width) / 2))
@@ -35,7 +34,7 @@ func _layout() -> void:
 	for side in ["top", "bottom"]:
 		%Gutters.add_theme_constant_override("margin_" + side, gap)
 	%Column.add_theme_constant_override("separation", gap)
-	var count := 1 + int(%HomePvp.visible) + int(%HomeAi.visible) + int(%HomeSurvival.visible)
+	var count := 1 + int(%HomePvp.visible) + int(%HomeSurvival.visible)
 	var columns := 3 if count == 3 and size.x >= 640 else mini(count, 2)
 	%OptionAHomeCards.columns = 1 if size.x < 555 else columns
 	%OptionAHomeCards.add_theme_constant_override("h_separation", gap)
@@ -43,7 +42,6 @@ func _layout() -> void:
 	var font_size := roundi(clampf(minf(size.y * 0.095, size.x * 0.05), 27, 68))
 	%Heading.add_theme_font_size_override("font_size", font_size)
 	%Heading.queue_redraw()
-	%TutorialMode.call("fit", small)
 	for card: Button in %OptionAHomeCards.get_children():
 		card.custom_minimum_size.y = 96
 

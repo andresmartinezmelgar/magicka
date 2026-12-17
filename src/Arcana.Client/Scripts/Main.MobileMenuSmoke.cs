@@ -257,22 +257,14 @@ public partial class Main
                     .Any(field => field.IsVisibleInTree() && !field.Secret))
                     throw new InvalidOperationException("PVP: todavía se pide introducir la dirección del servidor.");
             }
-            if (frame == 45) _launcher.OpenMobileSmokePage(2);
+            if (frame == 45) _launcher.OpenMobileSmokePage(0);
             if (frame == 55)
             {
-                if (_launcher.FindChild("PracticeLaboratoryButton", true, false) != null)
-                    throw new InvalidOperationException("El acceso redundante al laboratorio sigue visible.");
-                foreach (string nodeName in new[] { "OptionAFullWidthPanel", "OptionASettingsColumns",
-                    "OptionAPrimaryActions", "LauncherSettingsScroll", "OptionAHomeCards", "OptionAIaSettingsColumns" })
-                {
-                    if (_launcher.FindChild(nodeName, true, false) is Control part)
-                        GD.Print($"RESPONSIVE_DEBUG:{nodeName}: minimum={part.GetCombinedMinimumSize()} size={part.Size} rect={part.GetGlobalRect()}");
-                }
-                foreach (TabContainer tab in _launcher.FindChildren("*", "TabContainer", true, false).OfType<TabContainer>())
-                    GD.Print($"RESPONSIVE_DEBUG:TABS: minimum={tab.GetCombinedMinimumSize()} size={tab.Size} rect={tab.GetGlobalRect()}");
-                AssertMobileActions("VERSUS_IA", _launcher.MobilePrimaryButtons, 2);
-                AssertOptionAScreen("VERSUS_IA", _launcher);
-                AssertTouchScroll(_launcher, "LauncherSettingsScroll", "VERSUS_IA");
+                if (_launcher.FindChild("HomeAi", true, false) != null ||
+                    _launcher.FindChild("PracticeMapChoice", true, false) != null ||
+                    _launcher.FindChild("LanServersScroll", true, false) != null ||
+                    _launcher.FindChild("HomeSurvival", true, false) is not Button { Visible: true })
+                    throw new InvalidOperationException("Inicio debe ofrecer únicamente partidas online.");
             }
             if (frame == 65)
             {
@@ -491,7 +483,7 @@ public partial class Main
             AssertScrollFixture();
             _googleIdentityKnown = false;
             _mobileMenuSmoke = false;
-            CompleteMenuSmoke("MOBILE_MENU_LAYOUT_OK: PvP, IA, salas, perfil, ajustes, ayuda y equipación; navegación común y contenido accesible; limpieza final verificada.");
+            CompleteMenuSmoke("MOBILE_MENU_LAYOUT_OK: PvP, Supervivencia, salas, perfil, ajustes, ayuda y equipación; navegación común y contenido accesible; limpieza final verificada.");
             return true;
         }
         catch (Exception error)

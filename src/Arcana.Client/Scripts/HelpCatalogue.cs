@@ -19,7 +19,7 @@ internal static class HelpCatalogue
         new(HelpTopic.Controls, "Controles", "Qué hace cada botón en tu dispositivo."),
         new(HelpTopic.Spells, "Crear hechizos", "Combina elementos y prueba el resultado."),
         new(HelpTopic.Elements, "Elementos y defensas", "Ventajas, estados y protecciones."),
-        new(HelpTopic.Modes, "Modos de juego", "Objetivos, supervivencia y prácticas."),
+        new(HelpTopic.Modes, "Modos de juego", "Objetivos, salas y supervivencia."),
         new(HelpTopic.Equipment, "Equipo y mejoras", "Atributos, anillos y efectos especiales."),
         new(HelpTopic.Relics, "Reliquias", "Qué recoges y cuánto duran sus efectos."),
         new(HelpTopic.Wizards, "Tipos de mago", "Elige afinidad y conoce su debilidad.")
@@ -35,8 +35,8 @@ internal static class HelpCatalogue
         Add(HelpTopic.Start, "protect", "2. Cúrate y protégete",
             mobile ? "Selecciona Vida y pulsa «Sobre mí» para curarte. Con Escudo y «Sobre mí» creas una protección personal. Vacía la mezcla anterior antes de preparar otra."
                 : "Pulsa W y el botón central para curarte. Pulsa E y el botón central para crear un escudo personal. Retroceso vacía la mezcla anterior.");
-        Add(HelpTopic.Start, "next-step", "3. Practica antes de entrar en combate",
-            "El tutorial te guía con objetivos cortos. En Prácticas puedes probar daño, curación y barreras. Después, entra en Versus IA o PvP y consulta el objetivo de la partida antes de empezar.");
+        Add(HelpTopic.Start, "next-step", "3. Entra en una sala",
+            "En Jugar online puedes crear una sala o entrar en una disponible. Supervivencia abre la creación de una sala de oleadas. Consulta el objetivo antes de empezar.");
 
         Add(HelpTopic.Controls, "move", "Moverse y apuntar", mobile
             ? "Joystick izquierdo: arrastra para moverte; soltar detiene al mago.\nJoystick derecho: apunta y lanza mientras mantienes el dedo.\nToca una zona libre de la mitad correspondiente para fijar el origen. Si hay espacio, será el punto que pulses. Cerca del borde se ajusta hacia dentro: todo el círculo conserva 48 píxeles de margen para permitir el recorrido completo. El origen se mantiene durante el gesto. Funciona en todos los modos y respeta la configuración para zurdos."
@@ -81,8 +81,6 @@ internal static class HelpCatalogue
         foreach (var mode in new[] { GameMode.Defense, GameMode.Duel, GameMode.Arena, GameMode.Warfare })
             Add(HelpTopic.Modes, "mode-" + mode, Ui.ModeName(mode),
                 MatchRules.Objective(mode, 15, 75) + "\n\n" + MatchRules.Details(mode));
-        Add(HelpTopic.Modes, "practice", "Prácticas", MatchRules.Objective(GameMode.Warfare, 15, 75, ArenaMapId.Practice) +
-            "\n\n" + MatchRules.Details(GameMode.Warfare, ArenaMapId.Practice));
         foreach (var (map, name) in new[] { (ArenaMapId.Citadel, "Ciudadela de los Pasillos"),
             (ArenaMapId.Frontline, "Frente de batalla"), (ArenaMapId.Relics, "Santuario de las Reliquias"),
             (ArenaMapId.Ascension, "Coliseo de la Ascensión") })
@@ -91,8 +89,6 @@ internal static class HelpCatalogue
         Add(HelpTopic.Modes, "survival-guide", "Guía de Supervivencia",
             SurvivalBasics + "\n" + SurvivalMapTips +
             "\nAbre Partida para consultar el botín y los enemigos descubiertos. En Equipo, abre Opciones para configurar el equipo automático. En Poderes puedes comprar auras y habilidades. Estadísticas incluye tu daño y los premios.");
-        Add(HelpTopic.Modes, "survival-save", "Guardar una Supervivencia local",
-            "La partida local se autoguarda cada 20 segundos y al cambiar de aplicación. En el menú puedes usar «Guardar partida» o «Guardar y salir». «Continuar» recupera el último punto guardado en este dispositivo.");
         Add(HelpTopic.Modes, "online-menu", "Abrir menús durante una partida",
             "En Supervivencia con un solo humano, los menús pausan la simulación. Con otros humanos la partida continúa: tu mago se protege mientras consultas el inventario. Cierra la pantalla para recuperar los controles.");
 

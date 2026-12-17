@@ -76,7 +76,7 @@ public partial class Main : Node
         RestoreAccountCache();
         var arguments = OS.GetCmdlineUserArgs();
         InitializeShopPreload(arguments);
-        InitializeTutorial();
+        if (AvailabilityVerification) InitializeTutorial();
         var layer = new CanvasLayer(); AddChild(layer);
         _ui = new Control { MouseFilter = Control.MouseFilterEnum.Ignore }; layer.AddChild(_ui); Ui.Full(_ui);
         _aimMarker = new AimMarker(); _ui.AddChild(_aimMarker);
@@ -128,9 +128,8 @@ public partial class Main : Node
             if (arg == "--equipment-elements-smoke") { _equipmentElementsSmoke = true; EquipmentFixture(false, EquipmentFamily.Water); }
             if (arg == "--equipment-restore-smoke") { _equipmentRestoreSmoke = true; OpenEquipment("wss://servidor-central.example"); }
             if (arg is "--equipment-public-smoke" or "--preview-public-equipment") PublicEquipmentFixture(arg == "--equipment-public-smoke");
-            if (arg.StartsWith("--server=")) _launcher.BrowseAddress(arg[9..]);
-            if (arg.StartsWith("--create-room=")) _launcher.BrowseAddress(arg[14..], true);
-            if (arg.StartsWith("--tab=") && int.TryParse(arg[6..], out int tab)) _launcher.ShowTab(tab);
+            if (AvailabilityVerification && arg.StartsWith("--server=")) _launcher.BrowseAddress(arg[9..]);
+            if (AvailabilityVerification && arg.StartsWith("--create-room=")) _launcher.BrowseAddress(arg[14..], true);
         }
         if (ClientVerification.Requested(arguments))
         {

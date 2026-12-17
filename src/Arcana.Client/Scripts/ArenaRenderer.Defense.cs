@@ -34,14 +34,14 @@ public partial class ArenaRenderer
     internal int DefenseMinionBuilds { get; private set; }
     internal int PreparedMinionCapacity => _minionCreated.Sum();
     private readonly Dictionary<int, DefenseLootVisual> _defenseLootVisuals = [];
-    private readonly Dictionary<(DefenseDropKind, BuffKind, EquipmentSlot?, ItemTier?), Stack<DefenseLootVisual>> _freeLoot = [];
-    private readonly Dictionary<int, (DefenseDropKind, BuffKind, EquipmentSlot?, ItemTier?)> _lootKeys = [];
+    private readonly Dictionary<(DefenseDropKind, BuffKind, EquipmentSlot?, ItemTier?, EquipmentFamily?), Stack<DefenseLootVisual>> _freeLoot = [];
+    private readonly Dictionary<int, (DefenseDropKind, BuffKind, EquipmentSlot?, ItemTier?, EquipmentFamily?)> _lootKeys = [];
     private readonly HashSet<int> _visibleLootIds = [];
     private readonly List<int> _missingLootIds = [];
     private int _freeLootCount;
     internal int DefenseLootBuilds { get; private set; }
     private static readonly float[] MinionCooldowns = [0, 0, 0, 0];
-    private static (DefenseDropKind, BuffKind, EquipmentSlot?, ItemTier?) LootKey(DefenseDropSnapshot d) => (d.Kind, d.Buff, d.Slot, d.Tier);
+    private static (DefenseDropKind, BuffKind, EquipmentSlot?, ItemTier?, EquipmentFamily?) LootKey(DefenseDropSnapshot d) => (d.Kind, d.Kind == DefenseDropKind.Relic ? d.Buff : default, d.Slot, d.Tier, d.Family);
     private void ReturnLoot(int id)
     {
         var visual = _defenseLootVisuals[id]; visual.Visible = false;
@@ -180,9 +180,10 @@ public partial class ArenaRenderer
         {
             if (!NearSurvival(drop.Position) || drop.OwnerId != 0 && drop.OwnerId != localId) continue;
             _visibleLootIds.Add(drop.Id);
+            var key = LootKey(drop);
+            if (_lootKeys.TryGetValue(drop.Id, out var previousKey) && previousKey != key) ReturnLoot(drop.Id);
             if (!_defenseLootVisuals.TryGetValue(drop.Id, out var visual))
             {
-                var key = LootKey(drop);
                 if (_freeLoot.TryGetValue(key, out var pool) && pool.Count > 0)
                 { visual = pool.Pop(); _freeLootCount--; visual.Reset(drop); }
                 else

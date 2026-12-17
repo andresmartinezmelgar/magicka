@@ -36,6 +36,19 @@ internal static class GoldEquipmentTests
 
     public static void Run(Action<string, Action> test)
     {
+        test("Botín: identifica la serie y los cuatro hitos propios sin duplicados ni compras", () =>
+        {
+            string run = Guid.NewGuid().ToString("N");
+            EquipmentItem Drop(string source) => EquipmentCatalogue.Generate(new(31), source);
+            var milestones = Enumerable.Range(1, DefenseRules.RewardLimit)
+                .Select(i => Drop(RewardRules.DefenseReceiptId(run, "gold-test", i))).ToArray();
+            var victory = Drop(run);
+            var profile = Profile([victory, .. milestones, milestones[0], Drop(""),
+                Drop(RewardRules.DefenseReceiptId(run, "otro", 1)), Drop(Guid.NewGuid().ToString("N"))]);
+            Check(RewardRules.MatchItems(profile, run, true).SequenceEqual(milestones), "Faltan hitos o se mezclan cuentas.");
+            Check(RewardRules.MatchItems(profile, run, false).SequenceEqual([victory]), "Botín ajeno en PvP.");
+            Check(RewardRules.MatchItems(profile, "", false).Length == 0, "Una compra se considera recompensa.");
+        });
         test("Oro: el anillo progresa de una moneda extra cada once a una por moneda", () =>
         {
             var item = Item(EquipmentSlot.GoldRing, ItemAffixKind.CoinDividend);

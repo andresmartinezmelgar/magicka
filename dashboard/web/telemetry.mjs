@@ -2,8 +2,8 @@ import {parseTelemetry} from './report-validation.mjs';
 import {isNewer} from './record-order.mjs';
 
 // Parsing and revision selection depend on the dataset; liveness depends on the clock.
-export function indexLiveStreams(raw) {
- const streams=[];let invalid=0;for(const v of raw){try{streams.push(parseTelemetry(v));}catch{invalid++;}}
+export function indexLiveStreams(raw,{onlineOnly=false}={}) {
+ const streams=[];let invalid=0;for(const v of raw){try{const record=parseTelemetry(v);if(!onlineOnly||record.network)streams.push(record);}catch{invalid++;}}
  const map=new Map();for(const r of streams){const p=map.get(r.runId);if(p&&['mode','map','gameVersion','day'].some(k=>r[k]!==p[k])){invalid++;continue;}if(!p||isNewer(r,p)||r.revision===p.revision&&r.status===p.status&&r.updatedAt>p.updatedAt)map.set(r.runId,r);}
  return {runs:[...map.values()],streams,invalid};
 }

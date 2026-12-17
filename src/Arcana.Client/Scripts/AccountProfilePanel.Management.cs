@@ -14,7 +14,7 @@ public partial class AccountProfilePanel
     private long _managementSession;
     private readonly Dictionary<GameMode, CheckBox> _managedModes = [];
     private readonly Dictionary<ArenaMapId, CheckBox> _managedMaps = [];
-    private CheckBox _managedOnline = null!, _managedLocal = null!, _managedPractice = null!, _managedAds = null!;
+    private CheckBox _managedOnline = null!, _managedAds = null!;
 
     private void BuildManagement(VBoxContainer content)
     {
@@ -30,12 +30,12 @@ public partial class AccountProfilePanel
             var check = new CheckBox { Text = text, AutowrapMode = TextServer.AutowrapMode.WordSmart, SizeFlagsHorizontal = SizeFlags.ExpandFill };
             Ui.TouchTarget(check, 48); _managementOptions.AddChild(check); return check;
         }
-        _managedOnline = Toggle("Partidas multijugador"); _managedLocal = Toggle("Partidas locales contra IA");
-        _managedPractice = Toggle("Laboratorio de práctica"); _managedAds = Toggle("Anuncios");
+        _managedOnline = Toggle("Partidas multijugador");
+        _managedAds = Toggle("Anuncios");
         _managementOptions.AddChild(Ui.TextBlock("MODOS", 18, Ui.Gold));
         foreach (var mode in Enum.GetValues<GameMode>()) _managedModes.Add(mode, Toggle(Ui.ModeName(mode)));
         _managementOptions.AddChild(Ui.TextBlock("MAPAS", 18, Ui.Gold));
-        foreach (var map in Enum.GetValues<ArenaMapId>()) _managedMaps.Add(map, Toggle(ArenaMap.Get(map).Name));
+        foreach (var map in Enum.GetValues<ArenaMapId>().Where(m => !ArenaMap.Get(m).IsPractice)) _managedMaps.Add(map, Toggle(ArenaMap.Get(map).Name));
         var actions = new HBoxContainer(); _managementBox.AddChild(actions);
         _managementReload = Ui.Button("Recargar", () => _ = LoadManagement());
         _managementSave = Ui.Button("Guardar cambios", () => _ = SaveManagement(), true);
@@ -71,8 +71,8 @@ public partial class AccountProfilePanel
         _managementSave.Disabled = settings == null || _managementBusy;
         _managementReload.Disabled = _managementBusy;
         if (settings == null) return;
-        _managedOnline.ButtonPressed = settings.OnlineEnabled; _managedLocal.ButtonPressed = settings.LocalEnabled;
-        _managedPractice.ButtonPressed = settings.PracticeEnabled; _managedAds.ButtonPressed = settings.Advertising.Enabled;
+        _managedOnline.ButtonPressed = settings.OnlineEnabled;
+        _managedAds.ButtonPressed = settings.Advertising.Enabled;
         foreach (var pair in _managedModes) pair.Value.ButtonPressed = !settings.DisabledModes.Contains(pair.Key);
         foreach (var pair in _managedMaps) pair.Value.ButtonPressed = !settings.DisabledMaps.Contains(pair.Key);
     }
@@ -80,8 +80,8 @@ public partial class AccountProfilePanel
     private Task SaveManagement()
     {
         if (_managementSettings == null) return Task.CompletedTask;
-        return Manage(_managementSettings with { OnlineEnabled = _managedOnline.ButtonPressed, LocalEnabled = _managedLocal.ButtonPressed,
-            PracticeEnabled = _managedPractice.ButtonPressed, Advertising = _managementSettings.Advertising with { Enabled = _managedAds.ButtonPressed },
+        return Manage(_managementSettings with { OnlineEnabled = _managedOnline.ButtonPressed, LocalEnabled = false,
+            PracticeEnabled = false, Advertising = _managementSettings.Advertising with { Enabled = _managedAds.ButtonPressed },
             DisabledModes = _managedModes.Where(p => !p.Value.ButtonPressed).Select(p => p.Key).ToArray(),
             DisabledMaps = _managedMaps.Where(p => !p.Value.ButtonPressed).Select(p => p.Key).ToArray() });
     }

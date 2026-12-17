@@ -1,10 +1,6 @@
 # Servidor y conexiones
 
-## Alojar desde Windows
-
-Abrir el paquete con doble clic y elegir **Alojar**. Introducir nombre, TCP, UDP y contraseña; pulsar **Iniciar servidor y ver salas**. El proceso incluido es autónomo y no abre consola. **Permitir LAN** abre el permiso UAC y añade reglas de entrada únicamente para este ejecutable, los puertos elegidos y el perfil de red privado. **Ver registros** abre la carpeta de logs dentro de los datos de usuario del juego. **Diagnóstico** exporta un ZIP con los registros de cliente y servidor.
-
-El anfitrión puede entrar en una sala mientras el servidor continúa atendiendo las demás. Cerrar el juego o pulsar **Detener servidor** detiene el proceso y pierde las salas. Los informes de estadísticas y sus envíos pendientes se conservan en disco. Para un servidor que permanezca activo sin el cliente, usar Docker o ejecutar el servidor dedicado aparte.
+El cliente utiliza el directorio online para localizar el servidor dedicado. El servidor se ejecuta como proceso independiente o en Docker.
 
 ## Salas
 
@@ -16,9 +12,9 @@ Hay hasta 16 salas, cada una con 2–16 plazas, incluidas las de bots. Duelo uti
 
 | Variable | Predeterminado | Valores |
 |---|---|---|
-| `SERVER_NAME` | Arcana Arena | Nombre visible en LAN |
+| `SERVER_NAME` | Arcana Arena | Nombre del servidor |
 | `GAME_MODE` | warfare | `duel`, `arena`, `warfare`, `defense` |
-| `ARENA_MAP` | Classic; Bastion en Defensa | Identificador del mapa compatible con el modo; el laboratorio es local |
+| `ARENA_MAP` | Classic; Bastion en Defensa | Identificador del mapa compatible con el modo |
 | `GAME_PORT` | 27015 | Puerto TCP entre 1024 y 65535 |
 | `DISCOVERY_PORT` | 27016 | Puerto UDP entre 1024 y 65535 |
 | `MAX_PLAYERS` | 8; 4 en Defensa | 2–16; en duelo siempre 2; Defensa 1–4. Vacío utiliza el valor del modo |
@@ -38,19 +34,9 @@ Los ajustes se leen al iniciar el proceso. Después de editar `.env`, recrear el
 docker compose up -d --build --force-recreate
 ```
 
-## IP directa
+## Conexión segura
 
-En el launcher son válidas `192.168.1.20`, `192.168.1.20:27015`, `juego.example.com:27015`, `[::1]:27015` y `wss://juego.example.com/play`.
-
-Una dirección sin esquema utiliza `ws://`, puerto 27015 y ruta `/play`. Una dirección `wss://` utiliza el puerto TLS de su URL, habitualmente 443. El contenedor por defecto atiende HTTP/WebSocket sin TLS; WSS requiere terminar TLS en un proxy del servidor. La contraseña viaja en el saludo y no se guarda en el launcher.
-
-## LAN
-
-El launcher envía `ARCANA_DISCOVER_V8` y un nonce por UDP al puerto de búsqueda. El servidor responde con nombre, IP de origen, puerto TCP, modo, ocupación y si necesita contraseña. El cliente obtiene la IP de la respuesta, no de datos declarados por un tercero.
-
-La búsqueda dura dos segundos y también pregunta a loopback, para encontrar un servidor ejecutado en el mismo equipo. Las subredes de Wi-Fi invitado, el aislamiento entre clientes y los cortafuegos pueden impedir broadcast. En ese caso, la misma partida LAN es accesible introduciendo su IP en **Por IP**.
-
-En Linux, `compose.lan.yaml` utiliza `network_mode: host` para recibir broadcast directamente. No declara publicación de puertos porque el proceso usa la red del host. La variante `compose.yaml` publica TCP y UDP y permite conectar por IP; en Docker Desktop el broadcast no se garantiza.
+El directorio publica la dirección WSS del servicio, por ejemplo `wss://juego.example.com/play`. El contenedor atiende HTTP y WebSocket. El proxy termina TLS y reenvía las conexiones. El cliente verifica la instancia anunciada antes de enviar credenciales de cuenta.
 
 ## Internet
 

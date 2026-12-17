@@ -17,6 +17,9 @@ public partial class Main
             throw new InvalidOperationException("Falta una de las seis zonas del mago o queda fuera de su panel.");
         for (int i = 0; i < zones.Length; i++) for (int j = i + 1; j < zones.Length; j++)
             if (zones[i].GetGlobalRect().Intersects(zones[j].GetGlobalRect())) throw new InvalidOperationException("Dos zonas de equipo se superponen.");
+        var avatar = (EquipmentAvatar)panel.FindChild("EquipmentWizardAvatar", true, false);
+        if (zones.Any(b => b.GetRect().Grow(7.9f).Intersects(avatar.SpriteBounds())))
+            throw new InvalidOperationException("Una ficha invade el área reservada al mago.");
         if (panel.FindChild("EquipmentFilters", true, false) != null || panel.FindChild("EquipmentSort", true, false) != null)
             throw new InvalidOperationException("El inventario conserva filtros.");
         var stats = (Button)panel.FindChild("EquipmentTotalsTab", true, false);
@@ -81,10 +84,10 @@ public partial class Main
             account.Size.X < 140 || account.Size.Y > 56 || account.Position.Y < head.Position.Y ||
             account.End.Y > head.End.Y || account.End.X > screen.End.X)
             throw new InvalidOperationException($"{mode}: perfil inválido: rect={account}, header={head}, visible={summary.IsVisibleInTree()}, wrap={summary.AutowrapMode}, screen={screen}");
-        if (home.Columns != 2 || buttons.Length != 4 ||
+        if (home.Columns != 3 || buttons.Length != 3 ||
             cards.Position.Y < head.End.Y || cards.Position.X < 0 ||
             cards.End.X > screen.End.X || cards.Position.Y > screen.End.Y - 80)
-            throw new InvalidOperationException($"{mode}: tarjetas 2×2 fuera del área central: {cards}, header={head}");
+            throw new InvalidOperationException($"{mode}: tarjetas online fuera del área central: {cards}, header={head}");
         foreach (var button in buttons)
         {
             var rect = button.GetGlobalRect();
@@ -127,7 +130,7 @@ public partial class Main
             throw new InvalidOperationException($"{stage}: las barras comunes tapan el contenido o salen de pantalla.");
         foreach (int page in new[] { 1, 2, 3 })
             if (root.FindChild("OptionANav" + page, true, false) != null)
-                throw new InvalidOperationException($"{stage}: PvP, IA o Perfil siguen duplicados en la barra inferior.");
+                throw new InvalidOperationException($"{stage}: Online, Supervivencia o Perfil siguen duplicados en la barra inferior.");
         foreach (int page in new[] { 0, 4, 7, 5, 6 })
         {
             var navigation = (Button)root.FindChild("OptionANav" + page, true, false);

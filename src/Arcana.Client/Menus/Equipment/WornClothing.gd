@@ -136,34 +136,51 @@ static func shoulder(family: int, tier: int, stage: int) -> String:
 		art += _spot(1+5*i,0,2.4,GOLD,VOID,1)
 	return art
 
-static func boot(family: int, tier: int, stage: int) -> String:
-	var art := ""
+# Caña, talón, suela y puntera forman una bota completa. Vista 1 frontal,
+# 2 lateral y 3 trasera. El pie contrario se refleja al rasterizar.
+static func boot(family: int, tier: int, stage: int, view: int) -> String:
+	var art := _p("M-17 -37H12L10 -13 14 2 -16 3 -13 -14Z",CLOTH,VOID,3.4)
+	art += _p("M-16 -23 -3 -20 11 -23 12 -16 -3 -12 -15 -15Z",EDGE,VOID,2)
+	art += _line("M-11 -18 -3 -16 8 -19","@t0",1.6)
+	if view == 2:
+		art += _p("M-16 -10 -4 -14 11 -8Q29 -6 27 5L20 11H-17Z","@e3",VOID,3)
+		art += _p("M-17 1 -13 -12 6 -13 13 -8Q25 -7 26 2L17 6 -5 5Z",MET,VOID,2.4)
+		art += _line("M-14 6H14L23 4","@t2",2)
+	elif view == 3:
+		art += _p("M-16 -11Q-2 -18 15 -11L17 7Q0 15 -17 7Z","@e3",VOID,3)
+		art += _p("M-16 -10Q0 -15 15 -10L17 3Q0 9 -17 3Z",MET)
+		art += _line("M-12 5Q0 9 13 5","@t1",2)
+	else:
+		art += _p("M-17 -3Q-14 -14 0 -16Q17 -15 19 -3L19 6Q4 16 -18 7Z","@e3",VOID,3.3)
+		art += _p("M-18 2Q-17 -13 -2 -14Q16 -14 20 1Q7 10 -18 3Z",MET,VOID,2.3)
+		art += _line("M-14 6Q0 12 16 6","@t1",1.8)
+	var trim := ""
 	match family:
-		Family.LIFE: art = _p("M3 -1Q8 -22 24 -23L18 -13 26 -15Q21 -1 3 -1Z",CLOTH)
-		Family.SHIELD: art = _p("M-14 -13H14L21 2 15 9H-10Z",EDGE)
-		Family.FIRE: art = _p("M3 -6 9 -21 14 -12 27 -20 20 -6 25 -9 18 2Z",CLOTH)
-		Family.WATER: art = _p("M-4 -1Q13 -15 28 -8Q21 5 -1 5Z",CLOTH)
-		Family.COLD: art = _p("M-15 2 17 0 25 -8 21 6 -15 8Z",MET)
-		Family.LIGHTNING: art = _p("M2 -1 12 -20 11 -12 28 -19 17 -6 25 -8 12 3Z",CLOTH)
-		Family.ARCANE: art = _p("M-8 0Q10 1 14 -9Q15 -23 26 -14Q32 0 11 6L1 7Z",CLOTH)
-		Family.EARTH: art = _p("M-14 3 -12 -13 1 -17 17 -12 22 3 15 9H-12Z",CLOTH)
+		Family.LIFE: trim = _p("M3 -1Q8 -22 24 -23L18 -13 26 -15Q21 -1 3 -1Z",CLOTH)
+		Family.SHIELD: trim = _p("M-14 -13H14L21 2 15 9H-10Z",EDGE)
+		Family.FIRE: trim = _p("M3 -6 9 -21 14 -12 27 -20 20 -6 25 -9 18 2Z",CLOTH)
+		Family.WATER: trim = _p("M-4 -1Q13 -15 28 -8Q21 5 -1 5Z",CLOTH)
+		Family.COLD: trim = _p("M-15 2 17 0 25 -8 21 6 -15 8Z",MET)
+		Family.LIGHTNING: trim = _p("M2 -1 12 -20 11 -12 28 -19 17 -6 25 -8 12 3Z",CLOTH)
+		Family.ARCANE: trim = _p("M-8 0Q10 1 14 -9Q15 -23 26 -14Q32 0 11 6L1 7Z",CLOTH)
+		Family.EARTH: trim = _p("M-14 3 -12 -13 1 -17 17 -12 22 3 15 9H-12Z",CLOTH)
 		_:
 			if tier > 0:
-				art = _p("M4 -2 14 -14 24 -10 14 2Z",EDGE)
-	art += _p("M-14 4 -10 -6 2 -11 14 -6 17 4Q1 11 -14 4Z",CLOTH)
-	art += _line("M-12 3Q1 7 15 2","@t1",3)
+				trim = _p("M4 -2 14 -14 24 -10 14 2Z",EDGE)
+	trim += _p("M-14 4 -10 -6 2 -11 14 -6 17 4Q1 11 -14 4Z",CLOTH)
+	trim += _line("M-12 3Q1 7 15 2","@t1",3)
 	if tier >= Tier.PLATINUM or stage > 0:
-		art += _p("M-7 -3 0 -11 8 -5 1 1Z",MET,VOID,1.6)
+		trim += _p("M-7 -3 0 -11 8 -5 1 1Z",MET,VOID,1.6)
 	if stage >= 1:
-		art += _spot(1,-6,3.8,GOLD,VOID,1.4)
+		trim += _spot(1,-6,3.8,GOLD,VOID,1.4)
 	if stage >= 2:
-		art += _p("M5 0 25 -17 34 -16 21 1Z",GOLD)
-		art += _line("M-12 -3 -5 -9 3 -12 12 -6","@t0",2.5)
+		trim += _p("M5 0 25 -17 34 -16 21 1Z",GOLD)
+		trim += _line("M-12 -3 -5 -9 3 -12 12 -6","@t0",2.5)
 	if stage >= 3:
-		art += _p("M-6 -6 -15 -19 -4 -16 2 -10Z",EDGE,VOID,2)
+		trim += _p("M-6 -6 -15 -19 -4 -16 2 -10Z",EDGE,VOID,2)
 	if stage == 4:
-		art += _flare(2,-6,8)
-	return art
+		trim += _flare(2,-6,8)
+	return art+_at(trim,4 if view==2 else 0,-1,0.94)
 
 # Remate central del peto. En el perfil queda debajo del brazo.
 static func clasp(family: int, tier: int, stage: int) -> String:

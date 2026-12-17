@@ -46,7 +46,7 @@ public partial class DefenseLootVisual : Node3D
             }
         }
         else if (drop.Kind == DefenseDropKind.Equipment && drop.Slot is { } slot && drop.Tier is { } tier)
-            _body.AddChild(EquipmentIcons.GroundItem(slot, tier));
+            _body.AddChild(EquipmentIcons.GroundItem(slot, tier, drop.Family));
         else _body.AddChild(Icon(drop.Kind == DefenseDropKind.Equipment ? 0.0105f : 0.0095f, true));
 
         _haloMesh ??= new TorusMesh { InnerRadius = 0.29f, OuterRadius = 0.34f, Rings = 24, RingSegments = 4 };

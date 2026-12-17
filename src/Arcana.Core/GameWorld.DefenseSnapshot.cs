@@ -15,7 +15,7 @@ public sealed partial class GameWorld
                     ArcaneMarked = m.Body.ArcaneMarkRank > 0,
                     Stunned = m.Body.StunTime > 0, WaterSlowed = WaterSlowMultiplier(m.Body) < 1,
                     FocusTargetId = _players.TryGetValue(m.FocusTargetId, out var focused) && focused.Alive ? focused.Id : 0 }).ToArray(),
-            _defenseDrops.Select(d => new DefenseDropSnapshot(d.Id, d.OwnerId, d.Position, d.Kind, d.Gold, d.Buff, d.Item?.Slot, d.Item?.Tier) { SpecialReward = d.SpecialReward }).ToArray(),
+            _defenseDrops.Select(d => new DefenseDropSnapshot(d.Id, d.OwnerId, d.Position, d.Kind, d.Gold, d.Buff, d.Item?.Slot, d.Item?.Tier) { SpecialReward = d.SpecialReward, Family = d.Item?.Family }).ToArray(),
             _players.Values.Select(p =>
             {
                 var s = _defenders[p.Id];

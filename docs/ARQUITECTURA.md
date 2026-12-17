@@ -2,7 +2,7 @@
 
 ## Separación de responsabilidades
 
-`Arcana.Core` no importa Godot ni ASP.NET. Recibe intenciones, avanza a pasos fijos y produce una copia del estado. Se utiliza tanto en el proceso dedicado como en la práctica local.
+`Arcana.Core` no importa Godot ni ASP.NET. Recibe intenciones, avanza a pasos fijos y produce una copia del estado. Lo utilizan el proceso dedicado y las pruebas de simulación.
 
 El cliente envía selección de elemento, inicio/fin de lanzamiento, objetivo de movimiento y apuntado. No envía el daño, la vida o una nueva posición válida. `GameWorld.ApplyMessage` comprueba secuencias y coordenadas; `GameWorld.Step` decide movimiento, colisiones y efectos.
 
@@ -20,13 +20,13 @@ El cliente envía selección de elemento, inicio/fin de lanzamiento, objetivo de
 
 El saludo es JSON sobre WebSocket: versión del protocolo, nombre, preferencia de equipo, contraseña de servidor, ID de sala y contraseña de sala. La respuesta contiene el identificador del jugador y el primer estado. Después viajan intenciones del cliente y estados del servidor. Se aceptan como máximo 4096 bytes por mensaje de entrada y 180 mensajes por segundo por conexión; las colas de entrada son acotadas.
 
-El cliente utiliza `ClientWebSocket`, incluido en .NET. El servidor utiliza WebSocket de ASP.NET Core. Se reutiliza el mismo formato JSON en los tres proyectos. La búsqueda LAN es un canal UDP independiente y solo sirve para encontrar la dirección de conexión.
+El cliente utiliza `ClientWebSocket`, incluido en .NET. El servidor utiliza WebSocket de ASP.NET Core. Se reutiliza el mismo formato JSON en los tres proyectos.
 
-La frecuencia de simulación es 60 Hz; la de envío es 20 Hz. `WizardMotion` interpola entre posiciones confirmadas con 75 ms de margen en red y un paso de simulación en práctica. Los pasos dependen de la distancia recorrida. No extrapola a través de obstáculos; muerte, reaparición, congelación y saltos ajustan la posición inmediatamente. El servidor conserva la intensidad del joystick y limita los vectores diagonales a la velocidad máxima.
+La frecuencia de simulación es 60 Hz; la de envío es 20 Hz. `WizardMotion` interpola entre posiciones confirmadas con 75 ms de margen en red. Los pasos dependen de la distancia recorrida. No extrapola a través de obstáculos; muerte, reaparición, congelación y saltos ajustan la posición inmediatamente. El servidor conserva la intensidad del joystick y limita los vectores diagonales a la velocidad máxima.
 
 ## Launcher y distribución
 
-`RoomBrowser` usa HTTP para consultar y crear salas. `RoomLobby` construye las pantallas de selección y creación; `Launcher` administra IP, LAN, práctica y alojamiento. `LocalServerHost` inicia solo el servidor que acompaña al paquete, pasa la configuración en el entorno de ese proceso verifica un identificador único del proceso y guarda sus mensajes en logs JSONL con rotación. El inicio y el cierre se coordinan para cancelar operaciones pendientes. No usa shell para iniciar el servidor. La contraseña no se guarda en disco ni se muestra en la lista de salas.
+`Launcher` consulta el directorio online. `RoomBrowser` usa HTTP para consultar y crear salas. `RoomLobby` construye las pantallas de selección y creación. La contraseña no se guarda en disco ni se muestra en la lista de salas.
 
 El cliente exportado incluye Godot y el runtime .NET. El servidor se publica para `win-x64` con `--self-contained true`. `package-windows.ps1` conserva todos los archivos exportados y verifica que existen ambos runtimes. La CI ejecuta ese paquete antes de publicar el ZIP. `ParentLifetimeService` cierra el servidor alojado si desaparece el proceso del juego; un servidor dedicado no recibe esa variable.
 

@@ -12,6 +12,23 @@ public static class ScreenPlacement
     public const float MinimumGap = 8;
     public const float JoystickEdgeMargin = 48;
 
+    public static ScreenRect SnapCenters(ScreenRect wanted, IReadOnlyList<ScreenRect> targets, float tolerance = 8)
+    {
+        float dx = float.PositiveInfinity, dy = float.PositiveInfinity;
+        foreach (var target in targets)
+        {
+            float x = target.X - wanted.X + (target.Width - wanted.Width) / 2;
+            float y = target.Y - wanted.Y + (target.Height - wanted.Height) / 2;
+            if (Math.Abs(x) < Math.Abs(dx)) dx = x;
+            if (Math.Abs(y) < Math.Abs(dy)) dy = y;
+        }
+        return wanted with
+        {
+            X = wanted.X + (Math.Abs(dx) <= tolerance ? dx : 0),
+            Y = wanted.Y + (Math.Abs(dy) <= tolerance ? dy : 0)
+        };
+    }
+
     /// <summary>Margen fijo para el círculo completo; conserva la separación ordinaria con el HUD.</summary>
     public static bool TryPlaceJoystick(ScreenRect wanted, ScreenRect screen, IReadOnlyList<ScreenRect> occupied,
         out ScreenRect result)

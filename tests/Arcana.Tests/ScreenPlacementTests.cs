@@ -4,6 +4,20 @@ static class ScreenPlacementTests
 {
     public static void Run(Action<string, Action> test)
     {
+        test("Editor: alineación con centros de tamaños distintos, por eje y sin atravesar otros controles", () =>
+        {
+            ScreenRect[] targets = [new(50, 20, 100, 40), new(220, 140, 50, 80)];
+            ScreenRect desired = new(84, 146, 40, 60);
+            var snapped = ScreenPlacement.SnapCenters(desired, targets);
+            if (snapped != new ScreenRect(80, 150, 40, 60) ||
+                ScreenPlacement.SnapCenters(desired with { Y = 130 }, targets) != (snapped with { Y = 130 }) ||
+                ScreenPlacement.SnapCenters(desired with { X = 100 }, targets) != (snapped with { X = 100 }))
+                throw new Exception("No selecciona el eje más próximo dentro de la tolerancia.");
+            var collision = ScreenPlacement.SnapCenters(new(81, 11, 40, 60), targets);
+            if (!ScreenPlacement.TryPlace(collision, new(0, 0, 480, 320), targets, out var safe) ||
+                targets.Any(other => !ScreenPlacement.Separated(other, safe)))
+                throw new Exception("El imán ha anulado el margen mínimo.");
+        });
         test("Joysticks: margen fijo de 48 píxeles para todo el círculo en bordes y esquinas", () =>
         {
             foreach (var screen in new[] { new ScreenRect(0, 0, 640, 450), new(0, 0, 1440, 720), new(30, 20, 1024, 640) })

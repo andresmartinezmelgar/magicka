@@ -100,6 +100,17 @@ public static class RewardRules
         byte[] digest = System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes($"defense:{runId}:{uid}:{checkpoint}"));
         return Convert.ToHexString(digest.AsSpan(0, 16)).ToLowerInvariant();
     }
+    public static EquipmentItem[] MatchItems(AccountProfile profile, string runId, bool survival)
+    {
+        if (!Guid.TryParseExact(runId, "N", out _)) return [];
+        var receipts = new HashSet<string>(StringComparer.Ordinal);
+        if (!survival) receipts.Add(runId);
+        else for (int n = 1; n <= DefenseRules.RewardLimit; n++)
+            receipts.Add(DefenseReceiptId(runId, profile.Uid, n));
+        return profile.Items.Where(item => receipts.Contains(item.SourceMatchId))
+            .DistinctBy(item => item.Id).OrderBy(item => item.CreatedAt).ToArray();
+    }
+
     public static MatchParticipant[] Eligible(RewardMatch match)
     {
         if (!Guid.TryParseExact(match.Id, "N", out _) || ArenaMap.Get(match.Map).IsPractice) return [];

@@ -123,7 +123,7 @@ internal static class WizardDirectionalAtlas
             {
                 int frame = direction * Poses + pose, original = row * Poses + pose;
                 var projection = Projector(spec, direction, pose, castOrigins, staffAnchors);
-                float bottom = spec.Type == WizardType.Balanced ? cellHeight : spec.Frames[original].AnchorY + GroundMargin;
+                float bottom = source.StaffAnchors != null ? cellHeight : spec.Frames[original].AnchorY + GroundMargin;
                 feet[frame] = ToCell(projection.Project(Point(spec.Frames[original])));
                 eyes[frame] = spec.EyeAnchors![original].Select(p => ToCell(projection.Project(Point(p)))).ToArray();
                 if (pose == 3) origins[direction] = ToCell(projection.Project(Point(castOrigins[row])));

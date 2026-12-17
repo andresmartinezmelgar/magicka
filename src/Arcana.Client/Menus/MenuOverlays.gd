@@ -10,11 +10,29 @@ const Quality = preload("res://Menus/Combat/ParticleQuality.gd")
 const SECTIONS = {
 	"PvPWaitingRoom": "Sala de espera", "GameLoadingScreen": "Carga",
 	"PauseMenu": "Pausa", "InGameHelp": "Ayuda", "ReleaseUpdateOverlay": "Actualización",
-	"PlayerEquipmentPanel": "Inventario", "PersonalDamagePanel": "Estadísticas"
+	"PlayerEquipmentPanel": "Inventario", "PersonalDamagePanel": "Estadísticas",
+	"MatchLootPanel": "Botín de la partida"
+}
+# Godot puede renombrar un segundo panel si el anterior espera a queue_free().
+const ROLES = {
+	"Hud": "Hud", "MobileControls": "MobileControls", "DefensePanel": "DefensePanel",
+	"MobileSettingsPanel": "MobileSettings", "LoadingScreen": "GameLoadingScreen",
+	"RoomWaitingPanel": "PvPWaitingRoom", "HelpPanel": "InGameHelp",
+	"PlayerEquipmentPanel": "PlayerEquipmentPanel", "PersonalDamagePanel": "PersonalDamagePanel",
+	"MatchLootPanel": "MatchLootPanel", "AccountProfilePanel": "AccountProfilePanel"
 }
 
 func _ready() -> void:
 	get_parent().child_entered_tree.connect(_main_child)
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN] and is_node_ready():
+		_restore.call_deferred()
+
+func _restore() -> void:
+	for screen in get_tree().get_nodes_in_group(&"arcana_overlay_screens"):
+		if is_instance_valid(screen) and screen is Control and get_parent().is_ancestor_of(screen):
+			_decorate(screen)
 
 func _main_child(node: Node) -> void:
 	if node is CanvasLayer:
@@ -34,6 +52,7 @@ func _screen_added(node: Node) -> void:
 	if node is AcceptDialog and node.name == &"CollectedRelics":
 		Survival.relics.call_deferred(node)
 	if node is Control:
+		node.add_to_group(&"arcana_overlay_screens")
 		# Algunos constructores asignan el nombre del panel después de AddChild.
 		_decorate.call_deferred(node)
 
@@ -41,6 +60,9 @@ func _decorate(screen: Control) -> void:
 	if not is_instance_valid(screen) or not screen.is_inside_tree() or screen.is_queued_for_deletion():
 		return
 	var key := String(screen.name)
+	if screen.get_script():
+		var role := String(screen.get_script().resource_path).get_file().get_basename()
+		key = ROLES.get(role, key)
 	if key == "PersonalDamagePanel":
 		var table := screen.find_child("PersonalDamageTable", true, false)
 		if table:
@@ -48,7 +70,7 @@ func _decorate(screen: Control) -> void:
 				Art.cell(item)
 	if key in ["PauseMenu", "AccountProfilePanel"]:
 		Quality.mount(screen)
-	if key == "MobileControls" or key == "DefensePanel" or screen.has_node("PlayerStatusPanel"):
+	if key in ["Hud", "MobileControls", "DefensePanel"] or screen.has_node("PlayerStatusPanel"):
 		_combat(screen)
 		return
 	if key == "MobileSettings":
@@ -69,7 +91,8 @@ func _decorate(screen: Control) -> void:
 	if not SECTIONS.has(key) or screen.has_node("MenuInterior"):
 		return
 	if key == "InGameHelp" and not screen.is_visible_in_tree():
-		screen.visibility_changed.connect(_decorate.bind(screen), CONNECT_ONE_SHOT | CONNECT_DEFERRED)
+		if not screen.visibility_changed.is_connected(_decorate.bind(screen)):
+			screen.visibility_changed.connect(_decorate.bind(screen), CONNECT_ONE_SHOT | CONNECT_DEFERRED)
 		return
 	var back: ColorRect
 	if key in ["GameLoadingScreen", "PvPWaitingRoom", "InGameHelp"]:

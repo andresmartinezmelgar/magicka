@@ -25,7 +25,6 @@ public partial class Main
         _survivalSaveSmokePath = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "arcana-save-ui-" + Guid.NewGuid().ToString("N"));
         _survivalSaves = new(System.IO.Path.Combine(_survivalSaveSmokePath, "survival.json"));
         Accounts.RestoreOfflineProfile(new("survival-save-ui", "Defensor", 0, 0, 0, new(), []));
-        _launcher.UpdateSurvivalSave();
         StartPractice("Defensor", 0, GameMode.Defense, 1, map: ArenaMapId.Bastion);
         var world = _practice; long loadingStart = _loadingStartedAt;
         HandleApplicationLifecycle(NotificationApplicationFocusOut);
@@ -70,11 +69,8 @@ public partial class Main
                 Check(SaveLocalSurvival(false) && HasSurvivalSave && _survivalSaveStatus!.Text.Contains("Partida guardada"), "No se confirmó el guardado.");
                 Check(SaveLocalSurvival(true) && !_playing && _launcher.Visible && !RetainAndroidSession,
                     "Guardar y salir no volvió al menú o dejó retenida una partida cerrada.");
-                ((Button)_launcher.FindChild("HomeSurvival", true, false)).EmitSignal(Button.SignalName.Pressed);
-                Check(_launcher.PracticeModeForVerification == GameMode.Defense && !_playing,
-                    "El acceso de Inicio no abre la configuración de Supervivencia.");
-                Check(_launcher.FindChild("ContinueSurvival", true, false) is Button { Visible: true, Disabled: false },
-                    "El menú no ofrece continuar la partida guardada.");
+                Check(_launcher.FindChild("ContinueSurvival", true, false) == null,
+                    "Un guardado anterior vuelve a activar el acceso local.");
                 ContinueSurvival();
                 Check(Loading && HasSurvivalSave, "Preparar los recursos consume el archivo antes de activar el juego.");
                 ReturnToLauncher();

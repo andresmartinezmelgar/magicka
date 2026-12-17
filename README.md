@@ -2,7 +2,7 @@
 
 **Juego multijugador de combate mágico en tiempo real para Windows y Android.**
 
-**Estado del repositorio:** versión estable **0.29.36**, Godot **4.5.2 .NET**, **C# / .NET 8** y protocolo de red **45**. El servidor autoritativo está desarrollado con ASP.NET Core. El juego puede practicarse sin conexión, alojarse en un PC o utilizar un servidor dedicado. El acceso Google y la progresión se apoyan en Firebase, cuando están configurados.
+El código de la versión **0.29.76** utiliza Godot **4.5.2 .NET**, **C# / .NET 10** y el protocolo de red **48**. Todas las partidas se juegan en un servidor autoritativo ASP.NET Core. El acceso con Google y la progresión utilizan Firebase.
 
 **Supervivencia en Anillos está integrado en `main`.** Se distribuye junto a los modos PvP en la versión estable. Las cuentas autorizadas conservan el [canal de pruebas](docs/CANALES-ACTUALIZACION.md). [Funcionamiento y reglas de Supervivencia](docs/DEFENSA-OLEADAS.md).
 
@@ -14,15 +14,14 @@ Proyecto inspirado en el combate elemental de *Magicka: Wizard Wars*, con códig
 
 | Funcionalidad | Estado actual |
 | --- | --- |
-| **PvP online** | Salas independientes en un servidor Windows o dedicado; conexión por LAN, IP o WSS seguro. |
-| **Versus IA** | Partidas locales contra bots sin levantar un servidor. |
-| **Laboratorio** | Práctica libre de hechizos, barreras, estados y daños contra objetivos de prueba. |
+| **Jugar online** | Consulta el directorio, entra en una sala o crea una partida en el servidor. |
+| **Supervivencia** | Acceso directo al formulario de una sala online con dificultad configurable. |
 | **Google y perfil** | Inicio de sesión con Firebase Authentication en Windows y Android; perfil e inventario en Firestore. |
-| **Inventario y equipación** | Cuatro piezas equipables, atributos, calidades y bonificaciones por conjuntos; caché para practicar sin conexión. |
+| **Inventario y equipación** | Botas, gorro, peto, arma y dos anillos. Cada ranura visible sustituye a su pieza predeterminada. |
 | **Recompensas PvP** | Implementadas en el servidor, **condicionadas a Firebase configurado y a una partida válida**. |
 | **Actualizaciones** | Comprobación de GitHub Releases, descarga con aceptación del jugador, instalación y parches diferenciales cuando son compatibles. |
 
-El [menú de inicio](docs/MENU-FLEX.md) muestra **Arena PvP, Contra la IA, Mi perfil y Cómo jugar**. Las tarjetas se redistribuyen según los modos habilitados y el tamaño de pantalla. La cabecera indica el nombre del jugador y su estado de Google. La barra inferior permite volver a Inicio, abrir el inventario, la tienda y la ayuda o salir del juego.
+El [menú de inicio](docs/MENU-FLEX.md) ofrece **Jugar online**, **Supervivencia** y **Mi perfil**. La ayuda permanece en la barra inferior.
 
 ### Combate
 
@@ -41,7 +40,6 @@ El [menú de inicio](docs/MENU-FLEX.md) muestra **Arena PvP, Contra la IA, Mi pe
 | **Todos contra todos** | Cada mago compite por alcanzar el límite de bajas. |
 | **Guerra** | Capturar y defender puntos; las condiciones de victoria dependen del mapa. |
 | **Supervivencia** | Resistir con dos vidas por jugador en Anillos, con uno a cuatro humanos o bots aliados y colosos a intervalos variables. |
-| **Laboratorio** | Probar hechizos y estados sin una partida competitiva. |
 
 **Mapas jugables:** Arena clásica, Ciudadela de los pasillos, Coliseo de la ascensión, Santuario de las reliquias, Frente de conquista y Anillos de supervivencia. El laboratorio dispone de su propio escenario de pruebas. Ciudadela requiere mantener el control total; Frente de conquista obliga a capturar cinco puntos en orden y utiliza portales, meteoros y muros destructibles. [Detalles de los escenarios](docs/MAPAS.md) · [Reglas de victoria](docs/COMO-GANAR.md).
 
@@ -62,29 +60,10 @@ Los archivos con `from-vVERSION` o extensión `.delta` son **parches para actual
 
 ## Jugar
 
-### Contra la IA o practicar
-
-Abre **Versus IA**, selecciona mapa, modo y número de bots y comienza. No necesitas Internet, cuenta Google ni un servidor. El **laboratorio de hechizos** también funciona localmente.
-
-### Alojar una sala PvP desde Windows
-
-1. Abre **PvP**, pulsa **Volver** para acceder al selector y elige **Alojar → Iniciar servidor y ver salas**. El servidor incluido se ejecuta en el propio ordenador.
-2. Pulsa **Crear sala**. Elige **Duelo, Guerra o Todos contra todos**, mapa, plazas, bots, opciones y contraseñas opcionales.
-3. En Duelo o Guerra puedes escoger **partida única** o serie **al mejor de 5, 7 o 9**.
-4. En las series se abre una **sala de espera** con equipos azul y rojo: cada jugador elige equipo y pulsa **Estoy preparado**. El anfitrión pulsa **Comenzar partida** cuando corresponde. Hay botón **Salir de la sala**.
-5. Al finalizar una serie puede prepararse una nueva en la sala, con una nueva confirmación de jugadores.
-
-Las contraseñas del **servidor** y de la **sala** son independientes. Crear la sala no implica que los invitados comiencen a jugar inmediatamente.
-
-### Entrar desde otro PC o desde Android
-
-- **PvP:** abre directamente las salas del servidor seguro configurado mediante WSS. No pide introducir una dirección ni la muestra en el listado, la cabecera o los errores de conexión.
-- **LAN:** desde las salas, pulsa **Volver**, elige **LAN** y busca el servidor en la misma red Wi-Fi/LAN.
-- **Servidor online con Google · conexión automática:** acceso alternativo en LAN; el móvil consulta Firestore para localizar la dirección WSS vigente del servidor público anunciado. No requiere copiar manualmente una URL temporal.
-
-**Importante:** si una sala LAN tiene Firebase y exige Google, el cliente intenta utilizar su **misma instancia** mediante WSS verificado antes de enviar credenciales. No transmite el token de Google mediante una conexión LAN `ws://` sin cifrar. En servidores sin Firebase puede haber juego como invitado, pero sin premios persistentes.
-
-El descubrimiento público actual está pensado para **el servidor anunciado en Firebase**, no es un buscador global de múltiples servidores ni un sistema de matchmaking.
+1. Abre **Mi perfil** y conecta la cuenta de Google si el servidor la requiere.
+2. Elige **Jugar online** para ver las salas. Puedes entrar en una existente o crear una con tus propias reglas.
+3. **Supervivencia** abre directamente el formulario de creación con el modo y el mapa seleccionados. Puedes jugar en el servidor con un único humano o en cooperativo.
+4. Si recibes objetos, **Botín de la partida** separa las piezas guardadas en tu cuenta de las temporales. Las entregas pendientes se pueden actualizar sin salir.
 
 ## Google, Firestore e inventario
 
@@ -92,12 +71,12 @@ Se utiliza el proyecto Firebase **`arcana-arena-f2997`**. La autenticación Goog
 
 - **Windows:** OAuth de escritorio mediante el navegador. Si el paquete no trae su configuración pública de cliente OAuth, el juego permite importar el JSON OAuth de tipo «Aplicación de escritorio». La sesión puede recuperarse al volver a abrir el juego.
 - **Android:** inicio de sesión nativo mediante Credential Manager y Firebase Authentication.
-- **Firestore:** almacena el perfil, victorias/derrotas, oro, objetos y selección de equipación. El juego puede utilizar una **copia local del perfil** para prácticas sin conexión.
+- **Firestore:** almacena el perfil, victorias/derrotas, oro, objetos y selección de equipación.
 - Si Google aparece conectado pero Firestore muestra `403 PERMISSION_DENIED`, hay que revisar las **reglas publicadas**: autenticarse no equivale a tener permiso de lectura.
 
 Las recompensas, las victorias y las operaciones que alteran oro u objetos se validan en el servidor. El cliente **no puede asignarse premios** escribiendo directamente en Firestore.
 
-En **Inventario**, pulsa Botas, Gorro, Pecho o Arma para abrir sus objetos en dos o tres columnas, ordenados de mayor a menor calidad, con desplazamiento táctil. La selección y las bonificaciones se previsualizan al instante. Las cuatro posiciones se guardan juntas al salir del inventario; salir sin cambios no escribe en Firestore.
+En **Inventario**, pulsa Botas, Gorro, Pecho o Arma para abrir sus objetos en dos o tres columnas, ordenados de mayor a menor calidad, con desplazamiento táctil. La selección y las bonificaciones se previsualizan al instante. Las seis posiciones se guardan juntas al salir del inventario; salir sin cambios no escribe en Firestore.
 
 ### Recompensas PvP
 
@@ -150,7 +129,7 @@ Windows y Android consultan las **Releases oficiales** de GitHub. Cuando hay una
 - Comprueba hashes SHA-256 y versión antes de instalar.
 - En Windows, el instalador sustituye los archivos del juego, conserva los datos locales compatibles y permite revertir ante fallos.
 - En Android, usa el instalador del sistema; Android puede requerir aprobación del usuario.
-- No instala mientras hay una partida o un servidor local activo.
+- Espera a que termine la partida antes de instalar.
 
 [Funcionamiento y formato de las actualizaciones](docs/actualizaciones-github-releases.md).
 
@@ -161,9 +140,8 @@ El servidor es **autoritativo**: procesa combate, puntuación y resultados; el c
 | Servicio | Puerto predeterminado | Transporte |
 | --- | ---: | --- |
 | Partidas, salas y endpoints `/health`, `/info` y `/rooms` | **27015** | TCP, HTTP y WebSocket |
-| Descubrimiento LAN | **27016** | UDP |
 
-Puedes cambiar los puertos en el alojamiento Windows. `/health` devuelve el estado básico; `/info` informa, entre otros campos, si las recompensas están habilitadas.
+El servidor publica su estado en `/health`. La respuesta de `/info` indica si las recompensas están habilitadas.
 
 ### Servidor dedicado y Docker
 
@@ -173,15 +151,13 @@ No necesitas abrir Godot para ejecutar el servidor .NET. Desde el código fuente
 dotnet run --project src/Arcana.Server -c Release
 ```
 
-También hay un `Dockerfile` y dos opciones de Docker Compose:
+Para ejecutar el servidor con Docker Compose, usa este comando.
 
 ```bash
 docker compose up -d --build
-# En Linux, para permitir descubrimiento por broadcast en LAN:
-docker compose -f compose.lan.yaml up -d --build
 ```
 
-El servidor Docker **no configura automáticamente** el túnel temporal de Firebase para Windows. Para partidas con recompensas en un alojamiento dedicado hay que configurar explícitamente autenticación, credenciales y HTTPS/WSS. El descubrimiento LAN no sustituye a una dirección pública segura.
+El servidor dedicado necesita autenticación, credenciales y HTTPS/WSS para ofrecer partidas con recompensas.
 
 [Documentación del servidor](docs/SERVIDOR.md) · [Arquitectura](docs/ARQUITECTURA.md).
 

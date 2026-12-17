@@ -221,6 +221,8 @@ public partial class DefensePanel : Control
         button.AddThemeColorOverride("font_disabled_color", insufficient ? Ui.Red : Ui.Muted);
     }
 
+    internal Rect2 DefaultSummaryRect(float scale) =>
+        new(new Vector2(22 * scale, 194 * scale + ScreenPlacement.MinimumGap), _summary.Size * scale);
     internal Rect2 SummaryRectForVerification => _summary.GetGlobalRect();
     public bool BlocksTouch(Vector2 point) => _summary.GetGlobalRect().HasPoint(point) || EquippedHud.Contains(point) || ShopOpen;
 

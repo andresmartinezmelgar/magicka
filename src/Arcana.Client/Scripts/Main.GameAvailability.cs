@@ -32,7 +32,7 @@ public partial class Main
             System.IO.File.WriteAllText(AvailabilityCache + ".tmp", Protocol.Serialize(settings));
             System.IO.File.Move(AvailabilityCache + ".tmp", AvailabilityCache, true);
         }
-        catch (Exception error) { Diagnostics.Warn("game.config_save", "No se pudo guardar la configuración para el modo local.", error); }
+        catch (Exception error) { Diagnostics.Warn("game.config_save", "No se pudo guardar la configuración.", error); }
         _launcher.ApplyAvailability();
     }
     internal async Task<GameAvailability> RefreshGameAvailability()
@@ -46,28 +46,9 @@ public partial class Main
         }
         catch (Exception error) when (!_lifetime.IsCancellationRequested)
         {
-            Diagnostics.Warn("game.config_refresh", "Sin conexión a la configuración; se conserva la última para las partidas locales.", error);
+            Diagnostics.Warn("game.config_refresh", "Sin conexión a la configuración; se conserva la última.", error);
             return GameAvailability;
         }
         finally { _availabilityRequest.Release(); }
-    }
-    private bool _startingLocalGame;
-    private async Task StartAvailablePractice(string name, int team, GameMode mode, int bots, WizardType wizardType,
-        ArenaMapId map, DefenseFlow flow, SurvivalDifficulty difficulty)
-    {
-        if (_startingLocalGame) return;
-        _startingLocalGame = true; _launcher.SetBusy(true, "Comprobando opciones de partida…");
-        try
-        {
-            var policy = await RefreshGameAvailability().ConfigureAwait(false);
-            Post(() =>
-            {
-                _startingLocalGame = false; _launcher.SetBusy(false);
-                if (!policy.LocalEnabled || !policy.Allows(mode, map))
-                { _launcher.ShowError("Esta opción ya no está disponible para nuevas partidas."); return; }
-                StartPracticeCore(name, team, mode, bots, wizardType, map, flow, difficulty);
-            });
-        }
-        catch (OperationCanceledException) { _startingLocalGame = false; }
     }
 }

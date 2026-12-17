@@ -42,6 +42,16 @@ public partial class RoomLobby : Control
     private string _startupMessage = "";
     private bool _busy;
     private readonly CancellationTokenSource _lifetime = new();
+    internal void OpenSurvival()
+    {
+        int index = _mode.GetItemIndex((int)GameMode.Defense);
+        if (index < 0 || !RoomAvailability.Allows(GameMode.Defense, ArenaMapId.Bastion)) return;
+        _mode.Select(index);
+        ShowCreationObjective();
+        SwitchPane(true);
+    }
+
+    internal bool SurvivalSelected => _createPane.Visible && _mode.GetSelectedId() == (int)GameMode.Defense;
     internal bool UsesPvpDirectory { get; private set; }
 
     public void Build(Main main, string address, string password, string name, int team, WizardType wizardType,
@@ -76,21 +86,6 @@ public partial class RoomLobby : Control
         _mobileScroll = scroll;
         var box = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }; box.AddThemeConstantOverride("separation", Ui.IsMobile ? 6 : 9); scroll.AddChild(box);
         _heading = Ui.Label("SALAS", 28, Ui.Gold); _heading.AutowrapMode = TextServer.AutowrapMode.WordSmart; box.AddChild(_heading);
-        // Al alojar en PC, se muestra el enlace WSS renovado que los móviles
-        // deben usar para enviar la sesión Google y cobrar recompensas.
-        if (!Ui.IsMobile && address.StartsWith("127.0.0.1:", StringComparison.Ordinal))
-        {
-            string? publicAddress = LocalFirebaseHosting.PublicGameAddress(ProjectSettings.GlobalizePath("user://"));
-            if (publicAddress?.StartsWith("wss://", StringComparison.OrdinalIgnoreCase) == true)
-            {
-                var publicLabel = Ui.Label(PvpServer.DisplayText("ENLACE SEGURO PARA MÓVIL Y RECOMPENSAS:\n" + publicAddress), 13, Ui.Gold);
-                publicLabel.AutowrapMode = TextServer.AutowrapMode.Arbitrary;
-                box.AddChild(publicLabel);
-                var copyPublic = Ui.Button("Copiar enlace WSS para el móvil",
-                    () => DisplayServer.ClipboardSet(publicAddress));
-                box.AddChild(copyPublic);
-            }
-        }
         // El inventario siempre queda disponible en la barra inferior fija de la opción A.
         var teamRow = new HBoxContainer(); teamRow.AddThemeConstantOverride("separation", 12); box.AddChild(teamRow);
         var headerRow = new HBoxContainer();

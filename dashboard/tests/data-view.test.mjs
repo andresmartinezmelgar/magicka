@@ -113,3 +113,15 @@ test('las seis vistas mantienen los datos compartidos y escapan los nombres de j
     assert.equal(JSON.stringify(value),before,view+' alteró el modelo compartido');
   }
 });
+
+test('el panel solo muestra partidas online, también al recibir documentos serializados',()=>{
+  const data=createDashboardData();
+  data.setHistory([report(),{payload:JSON.stringify(report('b',{network:false}))}]);
+  data.setTelemetry([session(),session({network:false,runId:'b'.repeat(32)})]);
+  const view=data.read(filters(),now);
+  assert.equal(view.documents,1);
+  assert.equal(view.reports.length,1);
+  assert.equal(view.sessions.length,1);
+  assert.equal(view.streams.length,1);
+  assert.equal(view.invalid+view.liveInvalid,0);
+});

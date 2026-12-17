@@ -76,7 +76,7 @@ internal static class SurvivalAuraAndOracleTests
             var oracle = Spawn(world, MinionKind.Oracle, new(-5, 0));
             float cooldown = (float)Get(world, "_oracleSpawnCooldown");
             Check(cooldown >= 90 && cooldown <= 150 && oracle.MaxHealth == DefenseRules.MinionHealth(MinionKind.Oracle, 6, 1) &&
-                DefenseRules.MinionHealth(MinionKind.Oracle, 1, 1) == 1400 && DefenseRules.OracleStrikeDamage == 200,
+                DefenseRules.MinionHealth(MinionKind.Oracle, 1, 1) == 1050 && DefenseRules.OracleStrikeDamage == 200,
                 "El encuentro no tiene intervalo o no aumentó su fuerza individual.");
             void NaturalAttempts(int count)
             {

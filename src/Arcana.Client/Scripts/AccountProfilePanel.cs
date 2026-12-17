@@ -66,13 +66,6 @@ public partial class AccountProfilePanel : Control
         var content = new VBoxContainer();
         content.AddThemeConstantOverride("separation", Ui.IsMobile ? 14 : 20);
         card.AddChild(content);
-        if (main.TutorialCompleted)
-        {
-            var replayTutorial = Ui.Button("Repetir tutorial", main.OpenTutorial);
-            replayTutorial.Name = "ProfileReplayTutorial";
-            Ui.TouchTarget(replayTutorial, 60);
-            content.AddChild(replayTutorial);
-        }
         BuildWizardSettings(content);
         // Los avisos de cuenta y de actualización cambian de altura al terminar una consulta.
         // Mantener los ajustes encima evita que desplacen la acción que se está pulsando.

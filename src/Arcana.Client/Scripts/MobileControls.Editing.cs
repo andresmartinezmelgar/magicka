@@ -8,6 +8,7 @@ public partial class MobileControls
     private TouchEditorOverlay? _editorOverlay;
     private string _selectedEditorControl = "";
     private bool _resizingControl;
+    internal bool Dragging => _editFinger != -1;
     private Rect2 _resizeStart;
     private Vector2 _resizePointerStart;
     private float _resizeStartScale;
@@ -34,7 +35,7 @@ public partial class MobileControls
     private void ClearEditorSelection()
     {
         _selectedEditorControl = _editingControl = ""; _editFinger = -1; _resizingControl = false;
-        if (_editorOverlay != null) _editorOverlay.Hide();
+        _editorOverlay?.ClearGuides(); _editorOverlay?.Hide();
         EditorSelectionChanged?.Invoke("", 1);
     }
     private void UpdateEditorSelection()
@@ -73,6 +74,7 @@ public partial class MobileControls
         if (!down)
         {
             if (_editFinger != finger) return false;
+            _editorOverlay?.ClearGuides();
             _editFinger = -1; _editingControl = ""; _resizingControl = false; LayoutEdited?.Invoke(); return true;
         }
         if (_editFinger != -1 || PointerBlocked?.Invoke(point) == true) return false;
@@ -103,20 +105,23 @@ public partial class MobileControls
 
     private List<ScreenRect> EditorObstacles(string key)
     {
-        var occupied = _hudAreas.Where(a => !a.Floating && a.Name != key && !Settings.Hidden(a.Name) && a.Name != "ActiveBuffs")
-            .Select(a => TouchHudLayout.Rect(new Rect2(a.Bounds.Position - GlobalPosition, a.Bounds.Size))).ToList();
-        occupied.AddRange(_rectangles.Where(pair => pair.Key != key && !Settings.Hidden(pair.Key)).Select(pair => TouchHudLayout.Rect(pair.Value)));
-        if (key != MapPosition && !Settings.Hidden(MapPosition) && MapRectangle is { } map)
+        var occupied = Reserved(key);
+        occupied.AddRange(_rectangles.Where(pair => pair.Key != key).Select(pair => TouchHudLayout.Rect(pair.Value)));
+        if (key != MapPosition && MapRectangle is { } map)
             occupied.Add(TouchHudLayout.Rect(new Rect2(map.Position - GlobalPosition, map.Size)));
         return occupied;
     }
-    private bool PlaceEdited(string key, Rect2 wanted, out Rect2 destination)
+    private bool PlaceEdited(string key, Rect2 wanted, out Rect2 destination, bool align = false)
     {
         var obstacles = EditorObstacles(key);
+        var target = TouchHudLayout.Rect(wanted);
+        if (align) target = ScreenPlacement.SnapCenters(target, obstacles);
         bool fits = key is "Move" or "Aim"
-            ? ScreenPlacement.TryPlaceJoystick(TouchHudLayout.Rect(wanted), Screen, obstacles, out var safe)
-            : ScreenPlacement.TryPlace(TouchHudLayout.Rect(wanted), Screen, obstacles, out safe);
-        destination = TouchHudLayout.Rect(safe); return fits;
+            ? ScreenPlacement.TryPlaceJoystick(target, Screen, obstacles, out var safe)
+            : ScreenPlacement.TryPlace(target, Screen, obstacles, out safe);
+        destination = TouchHudLayout.Rect(safe);
+        if (fits && align) _editorOverlay?.Align(destination, obstacles.Select(r => TouchHudLayout.Rect(r).GetCenter()));
+        return fits;
     }
     private void RememberCurrentLayout()
     {
@@ -139,7 +144,7 @@ public partial class MobileControls
     private void MoveEditedControl(Vector2 point)
     {
         if (!EditorRectangle(_editingControl, out var current)) return;
-        if (!PlaceEdited(_editingControl, new(point - current.Size / 2, current.Size), out var destination)) return;
+        if (!PlaceEdited(_editingControl, new(point - current.Size / 2, current.Size), out var destination, align: true)) return;
         RememberCurrentLayout();
         if (_rectangles.ContainsKey(_editingControl)) _rectangles[_editingControl] = destination;
         Settings.Positions[_editingControl] = new(destination.GetCenter().X / Size.X, destination.GetCenter().Y / Size.Y);
@@ -160,7 +165,7 @@ public partial class MobileControls
     private void ApplyEditedHud(string key, Rect2 destination)
     {
         if (key == MapPosition && destination.Size.X > 0) MapRectangle = new(destination.Position + GlobalPosition, destination.Size);
-        var areas = _hudAreas.ToList(); _hudCustomization.Apply(areas, Settings, Size, EditorMode); _hudAreas = areas.ToArray();
+        var areas = _hudAreas.ToList(); _hudCustomization.Apply(areas, Settings, Size, EditorMode, _panelFit); _hudAreas = areas.ToArray();
     }
     internal bool SetSelectedHidden(bool hidden)
     {

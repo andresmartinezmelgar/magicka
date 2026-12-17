@@ -9,7 +9,7 @@ public partial class Main
     private void AppendEditorTouchAreas(List<TouchHudArea> areas)
     {
         float s = Math.Min(1, GetViewport().GetVisibleRect().Size.Y / 720f);
-        if (_defensePanel != null) areas.Add(new("Supervivencia", _defensePanel.SummaryRectForVerification));
+        if (_defensePanel != null) areas.Add(new("Supervivencia", _defensePanel.DefaultSummaryRect(s)));
         else
         {
             var metrics = new Rect2(22 * s, 194 * s + ScreenPlacement.MinimumGap, 288 * s, NetworkMetricsHeight * s);

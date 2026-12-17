@@ -19,6 +19,10 @@ public partial class MobileSettingsPanel : Control
     private OptionButton _elementPicker = null!;
     private CheckBox _hideElement = null!;
     private Button _toggleTools = null!;
+    private bool _toolsRequested, _toolsOnly;
+    private Control? _lastTools;
+    private ScreenRect[] _lastObstacles = [];
+    private Vector2 _toolsScreen, _toolsSize;
     private string[] _pickerKeys = [];
     private Action<List<TouchHudArea>>? _modeAreas;
     private readonly List<TouchHudArea> _areas = [];
@@ -41,6 +45,7 @@ public partial class MobileSettingsPanel : Control
             playerId = sample.AddPlayer("Vista de controles", 0)!.Id; state = sample.Snapshot();
         }
         _editorHud.Update(state, playerId, "Vista de controles", 0);
+        _editorHud.RewardNotice("Objeto conseguido");
         _preview = new MobileControls { EditorMode = true, Visible = false }; AddChild(_preview); _preview.Configure(_settings);
         _preview.ConfigureSpellShortcuts(new() { Enabled = automaticSpells });
         _editorEquipment = new SurvivalEquipmentHud { Visible = false }; AddChild(_editorEquipment);
@@ -75,8 +80,8 @@ public partial class MobileSettingsPanel : Control
         var bar = new PanelContainer { Name = "TouchEditorToolbar", Position = new(12, 12), Size = new(550, 100), Visible = false }; _editorBar = bar; AddChild(bar);
         bar.MinimumSizeChanged += () => Callable.From(FitEditorToolbar).CallDeferred();
         var tools = new VBoxContainer(); bar.AddChild(tools);
-        _toggleTools = Ui.Button("Mostrar herramientas", () => { _editorBar.Visible = !_editorBar.Visible; });
-        _toggleTools.Name = "TouchEditorToggle"; _toggleTools.Position = new(8, 8); _toggleTools.Size = new(170, 38);
+        _toggleTools = Ui.Button("Ajustes", () => { _toolsRequested = true; _editorBar.Show(); });
+        _toggleTools.Name = "TouchEditorToggle"; _toggleTools.Position = new(8, 8); _toggleTools.Size = new(90, 44);
         _toggleTools.Visible = false; AddChild(_toggleTools);
         _elementPicker = new OptionButton { Name = "TouchElementPicker", FitToLongestItem = false,
             SizeFlagsHorizontal = SizeFlags.ExpandFill, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
@@ -84,7 +89,7 @@ public partial class MobileSettingsPanel : Control
         _elementPicker.ItemSelected += index => { if (index >= 0 && index < _pickerKeys.Length) _preview.SelectEditorControl(_pickerKeys[index]); };
         _hideElement = new CheckBox { Name = "TouchHideSelected", Text = "Ocultar en partida", Disabled = true }; tools.AddChild(_hideElement);
         _hideElement.Toggled += hidden => _preview.SetSelectedHidden(hidden);
-        var instruction = Ui.Label("Arrastra para mover. Ajusta el tamaño con la esquina o la barra.", 14, Ui.Gold);
+        var instruction = Ui.Label("Arrastra para alinear los centros. Cambia el tamaño con la esquina o la barra.", 14, Ui.Gold);
         instruction.AutowrapMode = TextServer.AutowrapMode.WordSmart; tools.AddChild(instruction);
         _selectionName = Ui.Label("Selecciona un elemento", 14, Ui.Muted);
         _selectionName.CustomMinimumSize = new(0, 36); _selectionName.ClipText = true;
@@ -108,7 +113,7 @@ public partial class MobileSettingsPanel : Control
         var actions = new HBoxContainer(); tools.AddChild(actions);
         var done = Ui.Button("Listo", FinishEditing); done.Name = "TouchEditorDone"; actions.AddChild(done);
         actions.AddChild(Ui.Button("Deshacer cambios", () => { _settings = _beforeEdit; FinishEditing(false); }));
-        var fold = Ui.Button("Plegar herramientas", () => _editorBar.Hide()); fold.Name = "TouchEditorFold"; tools.AddChild(fold);
+        var fold = Ui.Button("Plegar herramientas", () => { _toolsRequested = false; _editorBar.Hide(); }); fold.Name = "TouchEditorFold"; tools.AddChild(fold);
         foreach (var button in actions.GetChildren().OfType<Button>())
         {
             button.CustomMinimumSize = new(0, 44); button.AddThemeFontSizeOverride("font_size", 16);
@@ -120,7 +125,7 @@ public partial class MobileSettingsPanel : Control
                 button.AddThemeStyleboxOverride(stateName, style);
             }
         }
-        _preview.PointerBlocked = point => _editorBar.Visible && _editorBar.GetGlobalRect().HasPoint(point) ||
+        _preview.PointerBlocked = point => _toolsOnly || _editorBar.Visible && _editorBar.GetGlobalRect().HasPoint(point) ||
             _toggleTools.Visible && _toggleTools.GetGlobalRect().HasPoint(point);
     }
     private void BuildFields()
@@ -143,12 +148,13 @@ public partial class MobileSettingsPanel : Control
     }
     private void StartEditing()
     {
+        _toolsRequested = _toolsOnly = false; _lastTools = null;
         _beforeEdit = _settings.Normalize(); _preview.Configure(_settings);
         float s = Math.Min(1, GetViewport().GetVisibleRect().Size.Y / 720f);
         _editorBar.Scale = Vector2.One * s; _editorBar.Size = new(310, 100);
         _editorBar.Position = new(22 * s, 18 * s);
         _form.Hide(); _editorHud.Show(); _editorEquipment.Show(); _preview.Show(); _editorBar.Show();
-        _toggleTools.Show(); _toggleTools.Scale = Vector2.One * s;
+        _toggleTools.Hide(); _toggleTools.Scale = Vector2.One * s;
         UpdateEditorLayout();
     }
     private void FinishEditing() => FinishEditing(true);
@@ -169,9 +175,42 @@ public partial class MobileSettingsPanel : Control
     }
     public override void _Process(double delta)
     {
-        _toggleTools.Visible = _preview.Visible && !_editorBar.Visible;
-        if (_preview.Visible) UpdateEditorLayout();
+        if (!_preview.Visible) return;
+        UpdateEditorLayout();
+        _editorBar.Modulate = _preview.Dragging ? Colors.Transparent : Colors.White;
+        if (!_preview.Dragging)
+        {
+            bool fits = _editorBar.Visible && PlaceTools(_editorBar);
+            if (!fits && !_toolsRequested) _editorBar.Hide();
+            _toolsOnly = _editorBar.Visible && !fits;
+            if (_toolsOnly) _editorBar.Position = (Size - _editorBar.Size * _editorBar.Scale) / 2;
+            if (!_editorBar.Visible) PlaceTools(_toggleTools);
+        }
+        _toggleTools.Visible = !_editorBar.Visible && !_preview.Dragging;
+        // En pantallas sin hueco para la barra, abrir Ajustes en su propia vista.
+        var tint = _toolsOnly ? Colors.Transparent : Colors.White;
+        _preview.Modulate = _editorHud.Modulate = _editorEquipment.Modulate = tint;
+        foreach (var panel in _modePreviews)
+            panel.Modulate = new Color(tint, _toolsOnly ? 0 : panel.Modulate.A);
     }
+
+    private bool _toolsFit;
+    private bool PlaceTools(Control tools)
+    {
+        var occupied = _preview.LayoutRectangles.Values.Select(TouchHudLayout.Rect).ToList();
+        occupied.AddRange(_preview.HudAreas.Select(a => TouchHudLayout.Rect(a.Bounds)));
+        if (_preview.MapRectangle is { } map) occupied.Add(TouchHudLayout.Rect(map));
+        var size = tools.Size * tools.Scale;
+        if (_lastTools == tools && _toolsScreen == Size && _toolsSize == size && occupied.SequenceEqual(_lastObstacles))
+            return _toolsFit;
+        _lastTools = tools; _toolsScreen = Size; _toolsSize = size; _lastObstacles = occupied.ToArray();
+        var viewport = new ScreenRect(0, 0, Size.X, Size.Y);
+        var wanted = TouchHudLayout.Rect(new Rect2(tools.Position, size));
+        _toolsFit = ScreenPlacement.TryPlace(wanted, viewport, occupied, out var safe);
+        if (_toolsFit) tools.Position = new(safe.X, safe.Y);
+        return _toolsFit;
+    }
+
     private void UpdateEditorLayout()
     {
         _areas.Clear(); _modeAreas?.Invoke(_areas);
@@ -186,7 +225,7 @@ public partial class MobileSettingsPanel : Control
                 label.VerticalAlignment = VerticalAlignment.Center;
                 label.AutowrapMode = TextServer.AutowrapMode.WordSmart; panel.AddChild(label); Ui.Full(label); _modePreviews.Add(panel);
             }
-            var placeholder = _modePreviews[index++]; placeholder.Show();
+            var placeholder = _modePreviews[index++]; placeholder.Show(); placeholder.Scale = Vector2.One;
             placeholder.Position = area.Bounds.Position; placeholder.Size = area.Bounds.Size;
             _areas[index - 1] = area with { Widget = placeholder };
             var text = (ElementTextLabel)placeholder.GetChild(0);

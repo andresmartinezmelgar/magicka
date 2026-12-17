@@ -11,6 +11,8 @@ public static partial class Protocol
     public const int GamePort = 27015;
     public const int DiscoveryPort = 27016;
     public const string DiscoveryMagic = "ARCANA_DISCOVER_V30";
+    public const int ReservationSeconds = 90;
+    public const string ResumeExpired = "Ha terminado el plazo para recuperar esta partida.";
     public const int LoadingTimeoutSeconds = 120;
     public const int MaxMessageBytes = 4096;
     public static readonly JsonSerializerOptions Json = new()

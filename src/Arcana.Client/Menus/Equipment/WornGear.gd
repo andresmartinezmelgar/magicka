@@ -30,13 +30,13 @@ const CAST_MASKS := [
 	[Rect2i(60,139,30,30),Rect2i(60,169,25,13)]
 ]
 const BACK_OF_HAND := [6,8,9,10,11,13,14,15]
-# Montajes en la ropa del atlas. Una sola puntera cuando el otro pie
-# queda tapado por la túnica. El segundo par de ceros se omite.
-const TOES := [
-	Vector4i(130,273,197,273),Vector4i(154,283,0,0),Vector4i(144,283,0,0),Vector4i(119,281,200,272),
-	Vector4i(166,275,0,0),Vector4i(132,271,0,0),Vector4i(101,266,192,265),Vector4i(121,271,208,258),
+# Un par de anclajes por pose, desde el pie más lejano al más cercano.
+# El dobladillo de la túnica oculta la parte alta de cada caña.
+const FEET := [
+	Vector4i(130,273,197,273),Vector4i(195,260,154,284),Vector4i(185,260,144,283),Vector4i(119,281,200,272),
+	Vector4i(123,258,166,275),Vector4i(200,254,132,271),Vector4i(192,265,101,266),Vector4i(208,258,121,271),
 	Vector4i(125,265,193,265),Vector4i(157,279,0,0),Vector4i(161,278,0,0),Vector4i(104,266,191,265),
-	Vector4i(146,271,0,0),Vector4i(197,269,0,0),Vector4i(211,261,116,270),Vector4i(201,268,0,0)
+	Vector4i(189,255,146,271),Vector4i(108,252,197,269),Vector4i(116,270,211,261),Vector4i(99,257,201,268)
 ]
 const SHOULDERS := [
 	Vector4i(119,159,208,159),Vector4i(120,158,207,158),Vector4i(119,160,197,158),Vector4i(119,158,205,158),
@@ -122,6 +122,9 @@ func _pixels(path: String) -> Image:
 
 func _part(slot: int, kind: int, tiers: Vector4i, families: Vector4i) -> Dictionary:
 	var f: int = families[slot] if tiers[slot] else CLASS_FAMILY[kind]
+	# Los petos mixtos tampoco reutilizan la túnica azul de la ranura vacía.
+	if slot == 2 and tiers.z and f == Art.Family.MIXED:
+		f = [Art.Family.COLD,Art.Family.SHIELD,Art.Family.WATER,Art.Family.WATER,Art.Family.ARCANE][tiers.z-1]
 	return _pieces[Vector2i(slot,f)]
 
 func _offset(chest: Dictionary, i: int) -> Vector2i:
@@ -248,7 +251,7 @@ func _model(slot: int, tier: int, f: int, stage: int, view: int) -> Dictionary:
 	var size := Vector2i(84,80)
 	var flip := view<0
 	match slot:
-		0: art = Clothes.boot(f,tier,stage)
+		0: art = Clothes.boot(f,tier,stage,absi(view))
 		1:
 			art = Clothes.hat(f,tier,stage,absi(view))
 			origin = Vector2i(98,104)
@@ -259,7 +262,7 @@ func _model(slot: int, tier: int, f: int, stage: int, view: int) -> Dictionary:
 			art = Art._at(Weapons.model(tier,f,stage),0,0,Weapons.MODELS[id][2],absi(view))
 			origin = Vector2i(118,156)
 			size = Vector2i(236,250)
-	var scale: float = [0.85,0.87,0.79,1.0][slot]
+	var scale: float = [1.0,0.87,0.79,1.0][slot]
 	var graphic := Art._at(art,origin.x,origin.y,scale)
 	var img := Image.new()
 	var svg := Art._document(tier,f,graphic,size)
@@ -289,15 +292,36 @@ func _stamp(target: Image, i: int, point: Vector2i, model: Dictionary) -> void:
 	if clip.has_area():
 		target.blend_rect(part,Rect2i(clip.position-pos,clip.size),start+clip.position)
 
-func _pair(target: Image, slot: int, tiers: Vector4i, families: Vector4i, stages: Vector4i) -> void:
-	var left := _model(slot,tiers[slot]-1,families[slot],stages[slot],-1)
-	var right := _model(slot,tiers[slot]-1,families[slot],stages[slot],1)
+func _boots(target: Image, tiers: Vector4i, families: Vector4i, stages: Vector4i) -> void:
 	for i in 16:
-		var pair: Vector4i = TOES[i] if slot == 0 else SHOULDERS[i]
-		var first_left := i<4 or i>=8 and i<12 or (i<8 if slot == 0 else i>=12)
+		var pair: Vector4i = FEET[i]
+		var view: int = [-1,-2,-3,2][int(i/4)]
+		_stamp(target,i,Vector2i(pair.x,pair.y),_model(0,tiers.x-1,families.x,stages.x,view))
+		if pair.z:
+			var other := -view if absi(view)!=2 else view
+			_stamp(target,i,Vector2i(pair.z,pair.w),_model(0,tiers.x-1,families.x,stages.x,other))
+
+func _torso(target: Image, chest: Dictionary, tiers: Vector4i, families: Vector4i, stages: Vector4i) -> void:
+	# La túnica (incluidas las mangas) pertenece a la familia elegida.
+	# Solo se monta una. Los herrajes de esa misma pieza dependen de la calidad.
+	_sleeves(target,chest)
+	_paint(target,chest)
+	for row in 4:
+		for rect: Rect2i in CAST_MASKS[row]:
+			target.fill_rect(Rect2i(_cell(4*row+3)+rect.position,rect.size),Color(0,0,0,0))
+	if not tiers.z:
+		return
+	var left := _model(2,tiers.z-1,families.z,stages.z,-1)
+	var right := _model(2,tiers.z-1,families.z,stages.z,1)
+	for i in 16:
+		var pair: Vector4i = SHOULDERS[i]
+		var first_left := i<4 or i>=8
 		_stamp(target,i,Vector2i(pair.x,pair.y),left if first_left else right)
 		if pair.z:
-			_stamp(target,i,Vector2i(pair.z,pair.w),right if first_left else left)
+			_stamp(target,i,Vector2i(pair.z,pair.w),right)
+	var clasp := _model(2,tiers.z-1,families.z,stages.z,0)
+	for j in 8:
+		_stamp(target,j if j<4 else j+4,CLASPS[j],clasp)
 
 func _glove(i: int, angle: int, chest: Dictionary) -> Dictionary:
 	var view := Hands.View.PALM
@@ -334,20 +358,11 @@ func _hold(target: Image, kind: int, tiers: Vector4i, families: Vector4i, stage:
 # x botas, y cabeza, z torso, w arma. Calidad 0 significa ranura vacía.
 func compose(kind: int, tiers: Vector4i, families: Vector4i, stages: Vector4i) -> Image:
 	var target := Image.create_empty(int(_spec.Width),int(_spec.Height),false,Image.FORMAT_RGBA8)
-	_paint(target,_part(0,kind,tiers,families))
 	if tiers.x:
-		_pair(target,0,tiers,families,stages)
-	var chest := _part(2,kind,tiers,families)
-	_sleeves(target,chest)
-	_paint(target,chest)
-	for row in 4:
-		for rect: Rect2i in CAST_MASKS[row]:
-			target.fill_rect(Rect2i(_cell(4*row+3)+rect.position,rect.size),Color.TRANSPARENT)
-	if tiers.z:
-		_pair(target,2,tiers,families,stages)
-		var clasp := _model(2,tiers.z-1,families.z,stages.z,0)
-		for j in 8:
-			_stamp(target,j if j<4 else j+4,CLASPS[j],clasp)
+		_boots(target,tiers,families,stages)
+	else:
+		_paint(target,_part(0,kind,tiers,families))
+	_torso(target,_part(2,kind,tiers,families),tiers,families,stages)
 	_hold(target,kind,tiers,families,stages.w,range(4,16))
 	_face(target,kind)
 	if tiers.y:

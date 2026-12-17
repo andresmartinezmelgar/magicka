@@ -103,9 +103,7 @@ func _run() -> void:
 		return
 	var launcher := first.get_parent().get_parent()
 	await _capture("01-inicio", "Inicio")
-	await _click("HomeAi")
-	await _capture("02-entrenamiento", "Contra la IA")
-	# Mostrar la configuración PvP local del cliente sin abrir una sala en el servidor.
+	# Mostrar la configuración online sin crear una sala.
 	launcher.call("OpenMobileSmokePage", 1)
 	await _capture("03-pvp", "PvP")
 	await _click("OptionANav0")

@@ -5,12 +5,12 @@ namespace Arcana.Client;
 
 internal static class GameChoiceLists
 {
-    internal static bool Apply(OptionButton modes, OptionButton maps, GameAvailability policy, bool network, bool favorMap = false)
+    internal static bool Apply(OptionButton modes, OptionButton maps, GameAvailability policy, bool favorMap = false)
     {
         var mode = modes.Selected >= 0 ? (GameMode)modes.GetSelectedId() : GameMode.Warfare;
         var map = maps.Selected >= 0 ? (ArenaMapId)maps.GetSelectedId() : ArenaMapId.Classic;
         var allMaps = Enum.GetValues<ArenaMapId>().Where(m => !policy.DisabledMaps.Contains(m) &&
-            (!ArenaMap.Get(m).IsPractice || !network && policy.PracticeEnabled)).ToArray();
+            !ArenaMap.Get(m).IsPractice).ToArray();
         var allModes = Enum.GetValues<GameMode>().Where(m => !policy.DisabledModes.Contains(m) &&
             allMaps.Any(a => ArenaMap.Get(a).SupportsMode(m))).ToArray();
         if (favorMap && allMaps.Contains(map) && !ArenaMap.Get(map).SupportsMode(mode))
@@ -23,7 +23,7 @@ internal static class GameChoiceLists
         foreach (var value in allMaps.Where(m => ArenaMap.Get(m).SupportsMode(mode)))
             maps.AddItem(ArenaMap.Get(value).Name, (int)value);
         if (maps.ItemCount > 0) maps.Select(Math.Max(0, maps.GetItemIndex((int)map)));
-        return modes.ItemCount > 0 && maps.ItemCount > 0 && (network ? policy.OnlineEnabled : policy.LocalEnabled);
+        return modes.ItemCount > 0 && maps.ItemCount > 0 && policy.OnlineEnabled;
     }
     internal static OptionButton DifficultyChoice(string name)
     {
@@ -31,7 +31,8 @@ internal static class GameChoiceLists
             CustomMinimumSize = new(0, 45), FitToLongestItem = false, ClipText = true,
             TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis,
             TooltipText = "Multiplica la vida y el daño de todos los enemigos de esta partida." };
-        foreach (var level in SurvivalDifficulties.Ordered) result.AddItem(SurvivalDifficulties.Name(level) + " · ×" + SurvivalDifficulties.Multiplier(level).ToString("0.##", System.Globalization.CultureInfo.GetCultureInfo("es-ES")), (int)level);
+        foreach (var level in SurvivalDifficulties.Ordered)
+            result.AddItem(SurvivalDifficulties.Description(level), (int)level);
         result.Select(result.GetItemIndex((int)SurvivalDifficulty.Normal));
         Ui.TouchTarget(result); return result;
     }

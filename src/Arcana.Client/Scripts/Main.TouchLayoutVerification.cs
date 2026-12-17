@@ -155,12 +155,12 @@ public partial class Main
         {
             var area = rectangles[i];
             Check(screen.Grow(-ScreenPlacement.MinimumGap + .1f).Encloses(area.Bounds), area.Name + " fuera del borde: " + area.Bounds);
-            foreach (var other in rectangles.Skip(i + 1).Concat(controls.HudAreas.Where(a => !a.Floating && a.Name != "ActiveBuffs")))
+            foreach (var other in rectangles.Skip(i + 1).Concat(controls.HudAreas.Where(a => a.OccupiesSpace(controls.Settings, controls.EditorMode))))
                 Check(ScreenPlacement.Separated(TouchHudLayout.Rect(area.Bounds), TouchHudLayout.Rect(other.Bounds)),
                     area.Name + " tapa " + other.Name + ": " + area.Bounds + " / " + other.Bounds);
         }
         Check(controls.FittedScale >= .7f, "el ajuste reduce demasiado el tamaño de los controles.");
-        var information = controls.HudAreas.Where(a => !a.Floating && a.Name != "Herramientas" && a.Name != "ActiveBuffs").ToArray();
+        var information = controls.HudAreas.Where(a => a.OccupiesSpace(controls.Settings, controls.EditorMode)).ToArray();
         for (int i = 0; i < information.Length; i++)
         {
             Check(screen.Grow(.1f).Encloses(information[i].Bounds), information[i].Name + " fuera de pantalla: " + information[i].Bounds);
@@ -197,10 +197,17 @@ public partial class Main
             Check(candidates.Any(p => controls.PointerBlocked?.Invoke(p + controls.GlobalPosition) != true),
                 "las herramientas tapan por completo " + key);
             var destination = grab + Vector2.One;
+            var targets = before.Where(pair => pair.Key != key).Select(pair => TouchHudLayout.Rect(pair.Value)).ToList();
+            targets.AddRange(controls.HudAreas.Select(a => TouchHudLayout.Rect(a.Bounds)));
+            if (controls.MapRectangle is { } map) targets.Add(TouchHudLayout.Rect(map));
+            var expected = ScreenPlacement.SnapCenters(TouchHudLayout.Rect(new Rect2(resized.Position + Vector2.One, resized.Size)), targets);
+            bool fits = key is "Move" or "Aim"
+                ? ScreenPlacement.TryPlaceJoystick(expected, TouchHudLayout.Rect(new Rect2(Vector2.Zero, controls.Size)), targets, out var final)
+                : ScreenPlacement.TryPlace(expected, TouchHudLayout.Rect(new Rect2(Vector2.Zero, controls.Size)), targets, out final);
             controls._Input(new InputEventScreenTouch { Index = 91, Position = grab, Pressed = true });
             controls._Input(new InputEventScreenDrag { Index = 91, Position = destination, Relative = Vector2.One });
             controls._Input(new InputEventScreenTouch { Index = 91, Position = destination, Pressed = false });
-            Check(controls.LayoutRectangles[key].GetCenter().DistanceTo(resized.GetCenter() + Vector2.One) < .1f,
+            Check(fits && controls.LayoutRectangles[key].GetCenter().DistanceTo(TouchHudLayout.Rect(final).GetCenter()) < .1f,
                 "el arrastre no mueve solo " + key + $"; desde {grab}, bloqueo={controls.PointerBlocked?.Invoke(grab)}, antes={resized}, después={controls.LayoutRectangles[key]}");
             foreach (var (other, rect) in before.Where(p => p.Key != key))
                 Check(controls.LayoutRectangles[other] == rect, "mover " + key + " desplaza " + other);
@@ -257,7 +264,11 @@ public partial class Main
             {
                 var positions = new Dictionary<string, TouchPosition>();
                 if (stacked) foreach (string name in controls.LayoutRectangles.Keys) positions[name] = new(.99f, .01f);
-                controls.Configure(new() { Size = size, Spacing = spacing, LeftHanded = left, Positions = positions });
+                var requested = new TouchSettings { Size = size, Spacing = spacing, LeftHanded = left, Positions = positions };
+                var saved = Protocol.Serialize(requested.Normalize());
+                controls.Configure(requested);
+                if (Protocol.Serialize(controls.Settings) != saved)
+                    throw new InvalidOperationException("Un ajuste de pantalla reescribe las posiciones guardadas.");
                 VerifyTouchClearance(controls); cases++;
             }
         }

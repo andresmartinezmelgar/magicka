@@ -32,6 +32,7 @@ public partial class Main
                 if (_verification?.FailFrame(e) == true) return;
             }
         TickGoogleAuth(delta);
+        CheckConnectionHealth();
         TickBestiary(delta);
         TickInventoryAutoSell(delta);
         TickItemShopPreload();
@@ -73,13 +74,13 @@ public partial class Main
             else
             {
                 _aim = _renderer.Cursor(GetViewport().GetMousePosition());
-                bool practiceUi = ViewingDamageSummary || InspectingEquipment || _practicePanel?.PointerOverPanel == true ||
+                bool practiceUi = ViewingSummary || InspectingEquipment || _practicePanel?.PointerOverPanel == true ||
                     _defensePanel?.PointerOverPanel == true || _hud?.PointerOverPanel == true || TutorialBlocksPointer(GetViewport().GetMousePosition());
                 if (practiceUi && Input.IsMouseButtonPressed(MouseButton.Left)) _moveTo = false;
                 UpdateMouseMovement(!practiceUi && Input.IsMouseButtonPressed(MouseButton.Left), Input.IsPhysicalKeyPressed(Key.Shift));
             }
             if (!ReferenceEquals(latest, _lastHealthSnapshot)) { _lastHealthSnapshot = latest; _lastTick = latest.Tick; _snapshotAge = 0; } else _snapshotAge += delta;
-            if (_connection?.Connected == true && _snapshotAge > 8 && !latest.WaitingForPlayers)
+            if (_connection?.Connected == true && _snapshotAge > 8 && !latest.MatchEnded)
             {
                 Diagnostics.Warn("client.stale_snapshot", "El servidor dejó de enviar el estado.", context: Context());
                 _connection.ReconnectAfterStall(); return;
@@ -109,6 +110,7 @@ public partial class Main
             _touch?.Update(latest.Players.FirstOrDefault(p => p.Id == _localId), latest);
             UpdateAimMarker(latest);
             UpdateTutorial(latest);
+            if (!TutorialActive) UpdateMatchLoot(latest, delta);
             _verification?.AfterRender(latest);
         }
         else _renderer.Render(_backdropSnapshot ??= _backdrop.Snapshot(), 0, delta, false);
@@ -125,7 +127,7 @@ public partial class Main
         double fps = Engine.GetFramesPerSecond();
         if (_connection is not { Connected: true } connection)
         {
-            _networkStats.Text = $"FPS: {fps:F0}  |  Ping: —\nRed: {(_practice != null ? "local" : "sin conexión")}";
+            _networkStats.Text = $"FPS: {fps:F0}  |  Ping: —\nRed: sin conexión";
             _networkPanel.Visible = _snapshot?.Defense == null;
             _defensePanel?.SetNetworkStats(_networkStats.Text);
             _statsConnection = null;

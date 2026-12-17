@@ -32,7 +32,7 @@ public partial class Main
     private void TickAudio(double delta)
     {
         bool quiet = Loading || _reconnecting || _paused || _help.Visible || InspectingEquipment || ControlsOpen ||
-            ViewingDamageSummary || DefenseInterfaceOpen || _profiler?.Running == true;
+            ViewingSummary || DefenseInterfaceOpen || _profiler?.Running == true;
         _renderer.SetAudioQuiet(quiet);
         _music?.SetSuspended(_applicationSuspended || _profiler?.Running == true);
         _music?.Tick(_connection?.Latest ?? _snapshot, _localId, _playing, quiet, delta);

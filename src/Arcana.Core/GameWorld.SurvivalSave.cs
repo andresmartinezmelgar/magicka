@@ -13,6 +13,7 @@ public sealed partial class GameWorld
             throw new InvalidOperationException("Solo se puede guardar una supervivencia local en curso.");
         var state = new SavedSurvival
         {
+            SeparateEnemyHealth = true,
             Options = Options, SurvivalMap = Map.SurvivalMap, Tick = Tick, NextEvent = _nextEvent, NextMinion = _nextMinion, NextEntity = _nextEntity,
             ArcaneBursts = _arcaneBursts.ToArray(),
             RandomState = ((SurvivalRandom)_random).State, Kills = _defenseKills, Bosses = _bossesKilled,

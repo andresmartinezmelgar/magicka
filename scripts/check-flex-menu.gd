@@ -1,6 +1,8 @@
 extends SceneTree
 ## Prueba de la presentación nativa. Los clics comprueban señales, sin activar servicios del cliente.
 
+const Overlays = preload("res://Menus/MenuOverlays.gd")
+const Quality = preload("res://Menus/Combat/ParticleQuality.gd")
 const FRAME = preload("res://Menus/MenuFrame.tscn")
 const HOME = preload("res://Menus/Home.tscn")
 const SIZES = [Vector2i(640, 450), Vector2i(720, 540), Vector2i(800, 600), Vector2i(900, 580),
@@ -8,7 +10,7 @@ const SIZES = [Vector2i(640, 450), Vector2i(720, 540), Vector2i(800, 600), Vecto
 	Vector2i(1600, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440)]
 const CAPTURES = [Vector2i(640, 450), Vector2i(1280, 720), Vector2i(1440, 900), Vector2i(1600, 720)]
 const NAV = ["OptionANav0", "OptionANav4", "OptionANav7", "OptionANav5", "OptionANav6"]
-const CARDS = ["HomePvp", "HomeSurvival", "HomeAi", "HomeProfile"]
+const CARDS = ["HomePvp", "HomeSurvival", "HomeProfile"]
 var frame: Control
 var home: Control
 var pressed: Array[String] = []
@@ -26,7 +28,8 @@ func _check(ok: bool, message: String) -> void:
 func _settle() -> void:
 	for i in 5:
 		await process_frame
-	await RenderingServer.frame_post_draw
+	if DisplayServer.get_name() != "headless":
+		await RenderingServer.frame_post_draw
 
 func _button(id: String) -> Button:
 	return (frame if id in NAV else home).get_node("%" + id)
@@ -47,7 +50,7 @@ func _test_particles() -> void:
 		var origin := feedback.to_global(Vector2(bursts[0].x, bursts[0].y))
 		_check(shop.get_global_rect().has_point(origin), "Destello fuera de Tienda")
 	for i in 6:
-		_button("HomeAi").button_down.emit()
+		_button("HomeSurvival").button_down.emit()
 	_check(bursts.size() == 3, "Se perdió el límite de destellos simultáneos")
 	# La caducidad depende del tiempo, incluso con pantallas de alta frecuencia.
 	await create_timer(0.75).timeout
@@ -74,6 +77,37 @@ func _test_particles() -> void:
 	await _settle()
 	_check(dust.is_processing(), "Las partículas no se reanudan al volver al menú")
 
+func _test_restore() -> void:
+	var scene := Node.new()
+	root.add_child(scene)
+	var observer := Overlays.new()
+	scene.add_child(observer)
+	var layer := CanvasLayer.new()
+	scene.add_child(layer)
+	var ui := Control.new()
+	layer.add_child(ui)
+	var old := Quality.level
+	for level in [Quality.Level.LOW, Quality.Level.OFF, Quality.Level.AUTO]:
+		Quality.level = level
+		for key in ["PauseMenu", "MatchLootPanel", "GameLoadingScreen", "PlayerEquipmentPanel"]:
+			var screen := Control.new()
+			screen.name = key
+			ui.add_child(screen)
+			await _settle()
+			var skin := screen.get_node_or_null("MenuInterior")
+			observer.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+			observer.notification(Node.NOTIFICATION_APPLICATION_RESUMED)
+			observer.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+			await _settle()
+			_check(skin != null and screen.get_node_or_null("MenuInterior") == skin and
+				screen.find_children("MenuInterior*", "", false, false).size() == 1,
+				"Se perdió o duplicó el diseño de " + key)
+			screen.queue_free()
+			await process_frame
+	Quality.level = old
+	scene.queue_free()
+	await _settle()
+
 func _test_bounds() -> void:
 	var screen := Rect2(Vector2.ZERO, Vector2(root.size)).grow(1)
 	var host: Rect2 = frame.get_node("%ResponsiveContentHost").get_global_rect()
@@ -84,7 +118,7 @@ func _test_bounds() -> void:
 		not host.intersects(footer) and not host.intersects(header), "Las barras invaden el contenido")
 	_check(header.encloses(account.get_global_rect()) and account.size.x >= 140, "Cuenta fuera de la cabecera")
 	var occupied: Array[Rect2] = []
-	for id in NAV + CARDS + ["TutorialMode"]:
+	for id in NAV + CARDS:
 		var button := _button(id)
 		if not button.is_visible_in_tree():
 			continue
@@ -115,23 +149,25 @@ func _click(id: String) -> void:
 	clicks += 1
 
 func _save(out: String, size: Vector2i, suffix := "") -> void:
+	if out.is_empty():
+		return
 	var image := root.get_texture().get_image()
 	var name := "Arcana-Arena-%dx%d%s.png" % [size.x, size.y, suffix]
 	_check(image.get_size() == size and image.save_png(out.path_join(name)) == OK, "Captura " + name)
 	print("CAPTURE ", name)
 
 func _run() -> void:
-	if DisplayServer.get_name() == "headless" or OS.get_cmdline_user_args().size() != 1:
+	if DisplayServer.get_name() != "headless" and OS.get_cmdline_user_args().size() != 1:
 		push_error("La captura requiere una pantalla y un directorio de salida")
 		quit(1)
 		return
-	var out := OS.get_cmdline_user_args()[0]
+	var out := "" if DisplayServer.get_name() == "headless" else OS.get_cmdline_user_args()[0]
 	frame = FRAME.instantiate()
 	root.add_child(frame)
 	home = HOME.instantiate()
 	frame.get_node("%ResponsiveContentHost").add_child(home)
 	frame.call("select_page", 0, "Inicio", true)
-	for id in NAV + CARDS + ["TutorialMode"]:
+	for id in NAV + CARDS:
 		_button(id).pressed.connect(pressed.append.bind(id))
 	for size: Vector2i in SIZES:
 		root.content_scale_size = size
@@ -142,36 +178,33 @@ func _run() -> void:
 		frame.call("set_account", "Invitado")
 		home.call("set_modes", true, true)
 		_button("HomeProfile").call("set_wizard", 0)
-		_button("TutorialMode").visible = true
 		await _settle()
 		if size == SIZES[0]:
 			await _test_particles()
-		_check(_button("TutorialMode").is_visible_in_tree() and _button("TutorialMode").size.y >= 48,
-			"Tutorial oculto o demasiado pequeño")
+			await _test_restore()
+		_check(home.find_child("HomeAi", true, false) == null and home.find_child("TutorialMode", true, false) == null,
+			"Hay accesos a partidas locales")
 		_test_bounds()
-		_check(home.get_node("%OptionAHomeCards").columns == 2, "Se perdió la cuadrícula 2 × 2")
+		_check(home.get_node("%OptionAHomeCards").columns == 3, "Las tres tarjetas no comparten fila")
 		if size in CAPTURES:
 			_save(out, size)
-		for id in NAV + CARDS + ["TutorialMode"]:
+		for id in NAV + CARDS:
 			await _click(id)
-		_button("TutorialMode").visible = false
 		frame.call("set_account", "Nombre de prueba largo · Google sin perfil")
-		for mask in 7:
+		for mask in 4:
 			var online := bool(mask & 1)
-			var local := bool(mask & 2)
-			var survival := bool(mask & 4)
-			home.call("set_modes", online, local, survival)
+			var survival := bool(mask & 2)
+			home.call("set_modes", online, survival)
 			await _settle()
 			_check(_button("HomePvp").is_visible_in_tree() == online and
-				_button("HomeAi").is_visible_in_tree() == local and
 				_button("HomeProfile").is_visible_in_tree() and _button("HomeSurvival").is_visible_in_tree() == survival,
 				"Disponibilidad incorrecta")
 			_test_bounds()
-			if mask == 6 and size == Vector2i(1280, 720):
+			if mask == 1 and size == Vector2i(1280, 720):
 				frame.call("set_account", "Invitado")
 				root.gui_release_focus()
 				await _settle()
-				_save(out, size, "-local")
+				_save(out, size, "-online")
 		print("MENU ", size)
 	for index in 5:
 		_button("HomeProfile").call("set_wizard", index)
@@ -184,5 +217,5 @@ func _run() -> void:
 		_check(not _button("HomeProfile").is_visible_in_tree(), "Inicio tapa otra pantalla")
 		await _click("OptionANav0")
 	if not failed:
-		print("MENU_OK ", SIZES.size(), " tamaños, 8 combinaciones de modos, ", clicks, " pulsaciones")
+		print("MENU_OK ", SIZES.size(), " tamaños, 4 combinaciones de modos, ", clicks, " pulsaciones")
 	quit(1 if failed else 0)

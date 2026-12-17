@@ -32,10 +32,20 @@ public partial class Main
             }
             await Enter();
             var first = _connection!; int id = first.PlayerId;
+            var initialHud = _hud;
+            var initialControls = _touch;
+            var settings = Protocol.Serialize(LocalTouchSettings);
+            SetApplicationSuspended(true);
             first.ReconnectAfterStall();
+            await Task.Delay(250);
+            SetApplicationSuspended(false);
             await Until(() => _playing && !Loading && _connection != first && _connection?.Ready == true, 35,
                 "El cliente no recuperó la partida después del corte.");
             if (_localId != id || _reconnecting || _reconnectScreen != null) throw new InvalidOperationException("La recuperación cambió de personaje o dejó la ventana abierta.");
+            if (_hud != initialHud || _touch != initialControls || Protocol.Serialize(LocalTouchSettings) != settings ||
+                !_hud!.HasNode("BattleStyle") || _defensePanel?.HasNode("BattleStyle") != true)
+                throw new InvalidOperationException("Al reanudar se sustituyeron el HUD, los ajustes o el tema.");
+            if (_touch != null) VerifyTouchClearance(_touch);
             GD.Print("RECONNECT_RECOVERY_OK: mismo personaje, controles y partida recuperados desde el cliente.");
 
             var cancel = RecoverConnection(_connection!, server, "Cliente", 0, "", room.Id, "", WizardType.Balanced, "Prueba de cancelación");

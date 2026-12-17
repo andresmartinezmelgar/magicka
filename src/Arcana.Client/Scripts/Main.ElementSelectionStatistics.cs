@@ -12,7 +12,7 @@ public partial class Main
         if (!_playing || _snapshot == null || Loading || _reconnecting || TutorialActive) return;
         bool automatic = Ui.IsMobile && CurrentSpellShortcuts.Enabled;
         bool blocked = _applicationSuspended || _paused || _help.Visible || InspectingEquipment || ControlsOpen ||
-            ViewingDamageSummary || _hud?.ScoreOpen == true || Input.IsPhysicalKeyPressed(Key.Tab) ||
+            ViewingSummary || _hud?.ScoreOpen == true || Input.IsPhysicalKeyPressed(Key.Tab) ||
             _relicWindow?.Visible == true || _defensePanel?.ShopOpen == true || _waitingPanel?.Visible == true;
         int state = (automatic ? 1 : 0) | (blocked ? 2 : 0);
         var report = (_snapshot.StatisticsRunId, _localId, state);

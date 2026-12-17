@@ -45,8 +45,7 @@ public partial class DefensePanel
             $" · {DefenseRules.Clock(defense.Elapsed)} · {SurvivalDifficulties.Name(defense.SurvivalDifficulty)} · Amenaza {defense.Difficulty}\nColosos derrotados: {defense.BossesKilled} · " +
             (bossAlive ? "¡Coloso en el mapa!" : $"Próximo coloso en {Math.Ceiling(defense.NextBossIn)} s");
         _rules.Text = "Nivel, oro, piezas, mejoras y reliquias se conservan al morir y desaparecen al iniciar otra partida. Si eres el único humano, la tienda pausa el combate y el tiempo de los premios.\n" +
-            (!online ? "Partida local: sin premios permanentes."
-                : !rewardsAvailable ? "Los premios requieren una cuenta verificada. Los hitos registrados se guardan como pendientes hasta poder entregarlos."
+            (!online || !rewardsAvailable ? "Los premios requieren una cuenta verificada. Los hitos registrados se guardan como pendientes hasta poder entregarlos."
                 : $"Hitos: {earned}/4 · tiempo activo: {DefenseRules.Clock(p.ActiveSeconds)}. " +
                     (earned < 4 ? $"Siguiente objeto a los {(earned + 1) * 5} minutos activos." : "Límite de cuatro objetos alcanzado.")) +
             (snapshot.RewardStatus.Length > 0 ? "\n" + Ui.RewardText(snapshot.RewardStatus) : "");

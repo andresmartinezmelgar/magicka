@@ -14,12 +14,15 @@ public partial class Main
 
     public async Task ConnectOnline(string address, string name, int team, string password,
         string roomId = "default", string roomPassword = "", WizardType wizardType = WizardType.Balanced,
-        Action<string>? onError = null, string resumeToken = "", Action? onConnected = null)
+        Action<string>? onError = null, string resumeToken = "", Action? onConnected = null, CancellationToken recovery = default)
     {
-        if (Volatile.Read(ref _exiting) != 0 || !CanStartRegularMatch()) return;
+        if (Volatile.Read(ref _exiting) != 0 || !CanStartRegularMatch() || recovery.IsCancellationRequested)
+        { onError?.Invoke("Conexión cancelada."); return; }
+        using var attempt = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token, recovery);
+        if (resumeToken.Length > 0) attempt.CancelAfter(TimeSpan.FromSeconds(12));
         var connection = new ArenaConnection();
         string connectionAddress = address;
-        connection.AccountChanged += message => _ = RefreshRewardAccount(message);
+        connection.AccountChanged += message => _ = RefreshRewardAccount(connection, message);
         connection.Disconnected += reason => Post(() => { if (_connection == connection) _ = RecoverConnection(connection, connectionAddress, name, team, password, roomId, roomPassword, wizardType, reason); });
         ArenaConnection? previous;
         lock (_connectionGate) { previous = _pendingConnection; _pendingConnection = connection; }
@@ -29,30 +32,27 @@ public partial class Main
             string destination = address;
             Uri endpoint = ArenaConnection.Address(destination);
 
-            // La búsqueda LAN descubre salas mediante ws://, pero NO debe enviar
-            // el ID token Firebase por un transporte sin cifrar. Si el servidor
-            // LAN exige Google, localizar su misma instancia pública en Firestore
-            // y cambiar a WSS antes de enviar cualquier credencial.
+            // Verificar la instancia pública y exigir WSS antes de enviar credenciales.
             if (resumeToken.Length == 0 && endpoint.Scheme == "ws" && !endpoint.IsLoopback)
             {
-                var localRooms = await RoomBrowser.ListAsync(destination, _lifetime.Token).ConfigureAwait(false);
+                var localRooms = await RoomBrowser.ListAsync(destination, attempt.Token).ConfigureAwait(false);
                 if (localRooms.Server.RewardsAvailable)
                 {
                     if (!Accounts.IsDirectFirebaseSession)
                         throw new InvalidOperationException(GoogleConnectionMessage());
-                    var (officialUrl, officialRooms) = await PublicAccountServer.ForInstance(localRooms.Server, _lifetime.Token).ConfigureAwait(false);
+                    var (officialUrl, officialRooms) = await PublicAccountServer.ForInstance(localRooms.Server, attempt.Token).ConfigureAwait(false);
                     if (!PublicAccountServer.SameInstance(localRooms.Server, officialRooms.Server) ||
                         !officialRooms.Rooms.Any(room => room.Id == roomId))
-                        throw new InvalidOperationException("Esta sala LAN no coincide con el servidor seguro anunciado en Firebase. Usa «Servidor online con Google».");
+                        throw new InvalidOperationException("La sala no coincide con el servidor seguro anunciado en el directorio.");
                     destination = officialUrl;
-                    Diagnostics.Info("client.secure_route", "Sala LAN redirigida al mismo servidor por WSS.");
+                    Diagnostics.Info("client.secure_route", "Sala redirigida al mismo servidor por WSS.");
                 }
             }
 
             string accountToken = Accounts.TokenFor(destination);
             if (accountToken.Length == 0 && Accounts.IsDirectFirebaseSession && ArenaConnection.Address(destination).Scheme == "wss")
             {
-                accountToken = await AccountTokenForRoomServer(destination, _lifetime.Token).ConfigureAwait(false);
+                accountToken = await AccountTokenForRoomServer(destination, attempt.Token).ConfigureAwait(false);
                 if (accountToken.Length == 0)
                     throw new InvalidOperationException("Este servidor no coincide con el servidor oficial anunciado en Firebase.");
             }
@@ -60,25 +60,41 @@ public partial class Main
             // Solo el servidor que exige cuentas debe bloquear un token vacío.
             if (resumeToken.Length == 0 && accountToken.Length == 0 && ArenaConnection.Address(destination).Scheme == "wss")
             {
-                var publicRooms = await RoomBrowser.ListAsync(destination, _lifetime.Token).ConfigureAwait(false);
+                var publicRooms = await RoomBrowser.ListAsync(destination, attempt.Token).ConfigureAwait(false);
                 if (publicRooms.Server.RewardsAvailable)
                     throw new InvalidOperationException(GoogleConnectionMessage());
             }
             connectionAddress = destination;
-            await connection.ConnectAsync(destination, name, team, password, _lifetime.Token, roomId: roomId, roomPassword: roomPassword,
+            await connection.ConnectAsync(destination, name, team, password, attempt.Token, roomId: roomId, roomPassword: roomPassword,
                 wizardType: wizardType, deferReady: true, accountToken: accountToken, resumeToken: resumeToken).ConfigureAwait(false);
             if (!Post(() =>
             {
                 lock (_connectionGate)
                 {
-                    if (_pendingConnection != connection) { _ = connection.DisposeAsync(); return; }
+                    if (_pendingConnection != connection)
+                    {
+                        _ = connection.DisposeAsync();
+                        if (resumeToken.Length > 0) onError?.Invoke("Conexión sustituida.");
+                        return;
+                    }
                     _pendingConnection = null;
                 }
-                if (!connection.Connected) { _ = connection.DisposeAsync(); _launcher.ShowError("La conexión se cerró antes de entrar en la partida."); return; }
+                if (recovery.IsCancellationRequested || resumeToken.Length > 0 && !_reconnecting)
+                { _ = connection.DisposeAsync(); return; }
+                if (!connection.Connected || connection.Latest == null || resumeToken.Length > 0 &&
+                    (connection.PlayerId != _localId || connection.ResumeToken != resumeToken))
+                {
+                    _ = connection.DisposeAsync();
+                    const string reason = "La conexión se cerró antes de recuperar el personaje.";
+                    if (onError != null) onError(reason); else _launcher.ShowError(reason);
+                    return;
+                }
                 if (_connection != null) _ = _connection.DisposeAsync();
                 _connection = connection; _practice = null; _practiceSession = null; _localId = connection.PlayerId;
                 _serverName = PvpServer.DisplayText((connection.Server?.Name ?? PvpServer.Name) + " / " + (connection.Room?.Name ?? "Sala principal"));
-                CancelReconnect(); StartGame(connection.Latest!, resumeToken.Length > 0); onConnected?.Invoke();
+                onConnected?.Invoke();
+                CancelReconnect();
+                StartGame(connection.Latest!, resumeToken.Length > 0);
             })) await connection.DisposeAsync().ConfigureAwait(false);
         }
         catch (Exception e)
@@ -116,7 +132,6 @@ public partial class Main
     {
         if (!CanStartRegularMatch()) return;
         if (AvailabilityVerification) StartPracticeCore(name, team, mode, bots, wizardType, map, defenseFlow, difficulty);
-        else _ = StartAvailablePractice(name, team, mode, bots, wizardType, map, defenseFlow, difficulty);
     }
 
     private void StartPracticeCore(string name, int team, GameMode mode, int bots, WizardType wizardType,
@@ -178,10 +193,13 @@ public partial class Main
             _waitingPanel?.QueueFree();
             _waitingPanel = new RoomWaitingPanel();
             _ui.AddChild(_waitingPanel);
-            _waitingPanel.Build(Submit, () => ReturnToLauncher());
+            _waitingPanel.Build(Submit, () => LeaveMatch());
             _waitingPanel.Update(snapshot, _localId, _connection.Server?.RewardsAvailable == true);
             _ui.MoveChild(_waitingPanel, -1);
         }
+        UpdateTouchLayout();
+        UpdateTouchVisibility();
+        if (ControlsOpen) _ui.MoveChild(_controlsSettings!, -1);
         // El punto anterior permanece disponible mientras carga; activarlo renueva el autoguardado.
         AutosaveSurvival("start");
         SynchronizeElementSelectionStatistics();
@@ -189,9 +207,11 @@ public partial class Main
 
     public void ReturnToLauncher(string error = "")
     {
+        CloseLoot(); _lootRun = null; _lootProfile = null; _lootAcknowledgedPending = false;
         AutosaveSurvival("leave");
         CaptureStatistics(MatchRecordStatus.Left);
         CancelReconnect();
+        if (ControlsOpen) CloseTouchSettings();
         CancelGameLoading();
         CancelPendingConnection();
         CaptureLocalBestiary(); _localBestiaryRun = ""; _localBestiaryUid = ""; _bestiaryClock = 10; _resumingSurvival = null;
@@ -212,7 +232,8 @@ public partial class Main
         _pause.Visible = false; _help.Visible = false;
         _networkPanel.Visible = false; _statsConnection = null; _networkStatsTime = 0;
         _touch?.Reset(); _touch?.QueueFree(); _touch = null;
-        _renderer.Clear(); _launcher.Visible = true; _launcher.SetBusy(false); _launcher.UpdateSurvivalSave();
+        _renderer.Clear(); _launcher.Visible = true; _launcher.SetBusy(false);
         if (error.Length > 0) _launcher.ShowError(error);
+        else _launcher.NavigateOptionA(0);
     }
 }

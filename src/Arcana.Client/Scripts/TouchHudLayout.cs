@@ -3,7 +3,12 @@ using Godot;
 
 namespace Arcana.Client;
 
-internal readonly record struct TouchHudArea(string Name, Rect2 Bounds, Control? Widget = null, bool Floating = false);
+internal readonly record struct TouchHudArea(string Name, Rect2 Bounds, Control? Widget = null, bool Floating = false)
+{
+    internal bool OccupiesSpace(TouchSettings settings, bool editor) =>
+        Bounds.Size.X > 0 && Bounds.Size.Y > 0 && (editor ||
+            (!settings.Hidden(Name) && Name != "HudLootNotice" && (!Floating || Widget?.Visible == true)));
+}
 
 internal static class TouchHudLayout
 {

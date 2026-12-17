@@ -30,7 +30,7 @@ public partial class MobileControls : Control
     private int _editFinger = -1;
     private Vector2 _editOffset;
     public event Action? LayoutEdited;
-    public void Configure(TouchSettings settings) { Reset(); Settings = settings.Normalize(); Layout(); }
+    public void Configure(TouchSettings settings) { Reset(); Settings = settings.Normalize(); _panelFit = 1; Layout(); }
     public Func<int, bool>? MagickAvailable { get; set; }
     public int PendingMagick => _pendingMagick;
     public float AimRange => _pendingMagick == 1 ? MagickRules.BlinkRange : MagickRules.MeteorRange;

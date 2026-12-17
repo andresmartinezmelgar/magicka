@@ -57,53 +57,18 @@ public partial class Main
         {
             _launcher.RefreshRoomsOnBuild = false;
             _tutorialProgress = TutorialChapter.Basics;
-            _launcher.UpdateTutorialLink();
             foreach (var size in new[] { new Vector2I(640, 450), new(960, 450), new(1440, 900) })
             {
                 GetWindow().ContentScaleSize = size; GetWindow().Size = size; await Frames();
                 Accounts.RestoreOfflineProfile(new("qa-navigation-account", "Navegación local", 0, 0, 0, new(), [])
                     { Access = new(MatchStatistics: true) });
                 NavigateOptionAMenu(0); await Frames();
-                var tutorial = (Button)_launcher.FindChild("TutorialMode", true, false);
-                var recommendation = (Label)_launcher.FindChild("TutorialRecommendation", true, false);
-                var glove = (TextureRect)_launcher.FindChild("TutorialPointer", true, false);
-                var launcherScroll = (ScrollContainer)_launcher.FindChild("HomeScroll", true, false);
-                var visibleMenu = launcherScroll.GetGlobalRect().Grow(1);
-                Check(!TutorialActive && tutorial.IsVisibleInTree() && !tutorial.Disabled &&
-                    tutorial.Size.X >= 48 && tutorial.Size.Y >= 48 && visibleMenu.Encloses(tutorial.GetGlobalRect()) &&
-                    recommendation.Text == "Recomendado" && visibleMenu.Encloses(recommendation.GetGlobalRect()) &&
-                    glove.IsVisibleInTree() && glove.Texture != null && visibleMenu.Encloses(glove.GetGlobalRect()) &&
-                    glove.GetGlobalRect().GetCenter().Y < tutorial.GetGlobalRect().GetCenter().Y,
-                    "El tutorial recomendado queda oculto, se abre solo o no tiene su indicador encima.");
-                Capture(size.X + "-inicio-tutorial");
-                if (size.X == 640)
-                {
-                    await Click(tutorial); await Ready();
-                    Check(_tutorial?.Chapter == TutorialChapter.Basics, "Tocar la burbuja no inicia el tutorial.");
-                    ReturnToLauncher(); await Frames();
-
-                    OpenAccountProfile(); await Frames();
-                    Check(_accountProfilePanel!.FindChild("ProfileReplayTutorial", true, false) == null,
-                        "Mi perfil ofrece repetir un tutorial que aún no está terminado.");
-                    CloseAccountProfile(); await Frames();
-                    _tutorialProgress = TutorialChapter.Completed;
-                    _launcher.UpdateTutorialLink();
-                    NavigateOptionAMenu(2); NavigateOptionAMenu(0); await Frames();
-                    Check(!tutorial.IsVisibleInTree(), "Inicio vuelve a mostrar el tutorial ya completado.");
-                    OpenAccountProfile(); await Frames();
-                    var replay = (Button)_accountProfilePanel!.FindChild("ProfileReplayTutorial", true, false);
-                    var profileScroll = (ScrollContainer)_accountProfilePanel.FindChild("ProfileContentScroll", true, false);
-                    Check(replay.IsVisibleInTree() && !replay.Disabled &&
-                        profileScroll.GetGlobalRect().Grow(1).Encloses(replay.GetGlobalRect()),
-                        "Repetir tutorial no queda a la vista en Mi perfil.");
-                    await Click(replay); await Ready();
-                    Check(_tutorial?.Chapter == TutorialChapter.Basics && _accountProfilePanel == null,
-                        "Repetir tutorial desde Mi perfil no abre el primer capítulo.");
-                    ReturnToLauncher();
-                    _tutorialProgress = TutorialChapter.Basics;
-                    _launcher.UpdateTutorialLink();
-                    await Frames();
-                }
+                Check(_launcher.FindChild("HomeAi", true, false) == null &&
+                    _launcher.FindChild("LanServersScroll", true, false) == null &&
+                    _launcher.FindChild("TutorialMode", true, false) == null &&
+                    _launcher.FindChild("ContinueSurvival", true, false) == null,
+                    "Un acceso local sigue en Inicio.");
+                Capture(size.X + "-inicio-online");
                 foreach (int page in new[] { 0, 1, 2, 3, 4, 5, 7 })
                 {
                     if (page is 1 or 2)
@@ -112,7 +77,7 @@ public partial class Main
                         Check(_launcher.FindChild("OptionANav1", true, false) == null &&
                             _launcher.FindChild("OptionANav2", true, false) == null,
                             "PvP o IA siguen duplicados en la barra inferior.");
-                        var card = (Button)_launcher.FindChild(page == 1 ? "HomePvp" : "HomeAi", true, false);
+                        var card = (Button)_launcher.FindChild(page == 1 ? "HomePvp" : "HomeSurvival", true, false);
                         ((ScrollContainer)_launcher.FindChild("HomeScroll", true, false)).EnsureControlVisible(card);
                         await Frames(); await Click(card);
                     }
@@ -127,11 +92,10 @@ public partial class Main
                     else NavigateOptionAMenu(page);
                     await Frames();
                     if (page is 1 or 2)
-                        Check(!tutorial.IsVisibleInTree(), "La burbuja de Inicio tapa el selector de partida.");
-                    if (page == 1)
-                        Check(_launcher.RoomsForVerification?.UsesPvpDirectory == true,
-                            "La navegación PvP no abre el servidor configurado.");
-                    Control screen = page switch { 1 => _launcher.RoomsForVerification!, 3 => _accountProfilePanel!, 4 => _equipmentPanel!,
+                        Check(_launcher.RoomsForVerification?.UsesPvpDirectory == true &&
+                            (page != 2 || _launcher.RoomsForVerification.SurvivalSelected),
+                            "El acceso no abre la modalidad online en el servidor configurado.");
+                    Control screen = page switch { 1 or 2 => _launcher.RoomsForVerification!, 3 => _accountProfilePanel!, 4 => _equipmentPanel!,
                         5 => _menuHelp!, 7 => _itemShopPanel!, _ => _launcher };
                     Capture(size.X + "-menu-" + page);
                     foreach (var scroll in screen.FindChildren("*", "ScrollContainer", true, false).OfType<ScrollContainer>())
@@ -140,7 +104,7 @@ public partial class Main
                     Check(_equipmentPanel == null && _accountProfilePanel == null && _menuHelp == null &&
                         _itemShopPanel == null && _launcher.PageForVerification == 0, "La navegación Inicio queda bloqueada en " + page);
                 }
-                _launcher.OpenMobileSmokePage(2); Back(); await Frames();
+                _launcher.OpenMobileSmokePage(1); Back(); await Frames();
                 Check(_launcher.PageForVerification == 0, "Atrás no sale de la selección de modo.");
                 OpenAccountProfile(); OpenMatchStatistics(); await Frames();
                 Check(_statisticsPanel != null, "No se abrió la pantalla de estadísticas de prueba.");

@@ -37,6 +37,7 @@ public partial class Main
 
     private void OpenTutorialAt(TutorialChapter chapter, bool firstWave)
     {
+        if (!AvailabilityVerification) return;
         if (TutorialActive || _playing || Loading || _reconnecting) return;
         if (GodotObject.IsInstanceValid(_equipmentPanel) && !_equipmentPanel!.IsQueuedForDeletion())
         { _equipmentPanel.Close(() => OpenTutorialAt(chapter, firstWave)); return; }
@@ -179,7 +180,6 @@ public partial class Main
         if (next == TutorialChapter.Completed)
         {
             ReturnToLauncher();
-            _launcher.UpdateTutorialLink();
         }
         else StartTutorialChapter(next);
     }
@@ -208,7 +208,7 @@ public partial class Main
     {
         if (_tutorial == null || _tutorialGuide == null || _tutorialGuideHost == null || _tutorialMarker == null) return;
         bool visible = !_paused && !_help.Visible && !ControlsOpen && !InspectingEquipment &&
-            !ViewingDamageSummary && _defensePanel?.ShopOpen != true;
+            !ViewingSummary && _defensePanel?.ShopOpen != true;
         _tutorialGuide.Visible = visible;
         _tutorialGuideHost.Visible = visible && _tutorialInventory == null;
         _tutorialMarker.Hide();

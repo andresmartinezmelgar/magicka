@@ -7,6 +7,7 @@ public sealed partial class GameWorld
 {
     private sealed class SavedSurvival
     {
+        public bool SeparateEnemyHealth;
         public WorldOptions Options = new();
         public SurvivalMapSpec? SurvivalMap;
         [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]

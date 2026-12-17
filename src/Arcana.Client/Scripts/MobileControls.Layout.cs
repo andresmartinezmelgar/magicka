@@ -5,7 +5,8 @@ namespace Arcana.Client;
 
 public partial class MobileControls
 {
-    private float _fitScale = 1;
+    private float _fitScale = 1, _panelFit = 1;
+    private Vector2 _measuredScreen;
     private TouchHudArea[] _hudAreas = [];
     private readonly GameplayHudCustomization _hudCustomization = new();
     private Rect2? _preferredMap;
@@ -30,16 +31,21 @@ public partial class MobileControls
 
     internal void SetHudAreas(IReadOnlyList<TouchHudArea> areas, Rect2? map)
     {
-        var customized = areas.ToList(); _hudCustomization.Apply(customized, Settings, Size, EditorMode); areas = customized;
-        bool same = _preferredMap == map && _hudAreas.Length == areas.Count;
+        bool resized = !_measuredScreen.IsEqualApprox(Size);
+        if (resized) _panelFit = 1;
+        var customized = areas.ToList();
+        _hudCustomization.Apply(customized, Settings, Size, EditorMode, _panelFit);
+        areas = customized;
+        bool same = !resized && _preferredMap == map && _hudAreas.Length == areas.Count;
         if (same) for (int i = 0; i < areas.Count; i++) if (areas[i] != _hudAreas[i]) { same = false; break; }
         if (same) return;
-        _hudAreas = areas.ToArray(); _preferredMap = map; Layout();
+        _measuredScreen = Size; _hudAreas = areas.ToArray(); _preferredMap = map; Layout();
     }
 
     private static Rect2 ButtonRect(TouchAction action) => new(action.Panel.Position, action.Panel.Size * action.Panel.Scale);
     private ScreenRect Screen => new(0, 0, Size.X, Size.Y);
-    private List<ScreenRect> Reserved() => _hudAreas.Where(a => !a.Floating && !Settings.Hidden(a.Name) && (a.Name != "ActiveBuffs" || a.Widget?.Visible == true))
+    private List<ScreenRect> Reserved(string? except = null) => _hudAreas
+        .Where(a => a.Name != except && a.OccupiesSpace(Settings, EditorMode))
         .Select(a => TouchHudLayout.Rect(new Rect2(a.Bounds.Position - GlobalPosition, a.Bounds.Size))).ToList();
 
     private Dictionary<string, Rect2> Wanted(bool custom)
@@ -120,7 +126,7 @@ public partial class MobileControls
         foreach (var (name, rect) in wanted)
         {
             if (placed.ContainsKey(name)) continue;
-            if (Settings.Hidden(name)) { placed[name] = rect; continue; }
+            if (!EditorMode && Settings.Hidden(name)) { placed[name] = rect; continue; }
             if (LinkedSpellGrid && name == _defenseShortcut.Action.Panel.Name)
             {
                 // Reservar el bloque completo impide que el ajuste separe las dos filas.
@@ -148,9 +154,25 @@ public partial class MobileControls
 
     private void Layout()
     {
-        if (_actions.Count == 0 || Size.X < 1 || Size.Y < 1) return;
+        if (_actions.Count == 0 || Size.X < 200 || Size.Y < 160) return;
+        // La notificación de tamaño llega antes que las nuevas cajas del HUD.
+        if (_hudAreas.Length > 0 && !_measuredScreen.IsEqualApprox(Size)) return;
         RefreshActionVisibility(false);
         // Se ejecuta al configurar, redimensionar o cambiar una zona del HUD; nunca en cada dibujo.
+        while (!FitControls())
+        {
+            // Si el diseño proviene de otra relación de aspecto, adaptar también
+            // el mapa y las zonas informativas. No tocar el perfil del jugador.
+            if (_panelFit <= .45f) { _fitScale = .45f; return; }
+            _panelFit = Math.Max(.45f, _panelFit - .1f);
+            var areas = _hudAreas.ToList();
+            _hudCustomization.Apply(areas, Settings, Size, EditorMode, _panelFit);
+            _hudAreas = areas.ToArray();
+        }
+    }
+
+    private bool FitControls()
+    {
         for (_fitScale = Settings.LayoutScale; _fitScale >= .45f; _fitScale = _fitScale <= .45f ? 0 : Math.Max(.45f, _fitScale - .05f))
         {
             var reserved = Reserved();
@@ -159,7 +181,7 @@ public partial class MobileControls
             {
                 // El mapa conserva su hueco aunque se arrastre un botón: se calcula con el diseño base.
                 var occupied = new List<ScreenRect>(reserved);
-                var local = new Rect2(desired.Position - GlobalPosition, desired.Size * Settings.ControlScale(MapPosition));
+                var local = new Rect2(desired.Position - GlobalPosition, desired.Size * Settings.ControlScale(MapPosition) * _panelFit);
                 if (Settings.Positions.TryGetValue(MapPosition, out var savedMap))
                     local.Position = new Vector2(savedMap.X * Size.X, savedMap.Y * Size.Y) - local.Size / 2;
                 else
@@ -168,19 +190,16 @@ public partial class MobileControls
                     occupied.AddRange(defaults.Values.Select(TouchHudLayout.Rect));
                 }
                 if (!ScreenPlacement.TryPlace(TouchHudLayout.Rect(local), Screen, occupied, out var safeMap)) continue;
-                map = TouchHudLayout.Rect(safeMap); if (!Settings.Hidden(MapPosition)) reserved.Add(safeMap);
+                map = TouchHudLayout.Rect(safeMap); if (EditorMode || !Settings.Hidden(MapPosition)) reserved.Add(safeMap);
             }
             if (!Pack(Wanted(true), reserved, out var placed)) continue;
             _rectangles.Clear(); foreach (var item in placed) _rectangles.Add(item.Key, item.Value);
-            foreach (string name in Settings.Positions.Keys.ToArray())
-                if (placed.TryGetValue(name, out var adjusted))
-                    Settings.Positions[name] = new(adjusted.GetCenter().X / Size.X, adjusted.GetCenter().Y / Size.Y);
+            // La distribución de un fotograma (por ejemplo al recuperar el foco)
+            // nunca sustituye las preferencias normalizadas del editor.
             MapRectangle = map is { } area ? new Rect2(area.Position + GlobalPosition, area.Size) : null;
-            if (map is { } currentMap && Settings.Positions.ContainsKey(MapPosition))
-                Settings.Positions[MapPosition] = new(currentMap.GetCenter().X / Size.X, currentMap.GetCenter().Y / Size.Y);
-            ApplyRectangles(); return;
+            ApplyRectangles(); return true;
         }
-        throw new InvalidOperationException("No hay espacio para los controles y las zonas del HUD.");
+        return false;
     }
 
     private void ApplyRectangles()

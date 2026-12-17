@@ -50,7 +50,7 @@ public partial class Main
             _googleIdentityKnown = false;
             _googleIdentityName = "";
             _googleIdentityUid = "";
-            if (!Accounts.SignedIn) GoogleStatus("Sin sesión de Google. Puedes practicar sin conexión.");
+            if (!Accounts.SignedIn) GoogleStatus("Sin sesión de Google. Inicia sesión para recibir recompensas.");
         });
         if (_google.Available)
         {
@@ -77,7 +77,7 @@ public partial class Main
         {
             GoogleStatus(OS.HasFeature("android")
                 ? "La APK no contiene el plugin Firebase de Android."
-                : "Google Sign-In directo está disponible en Android. En Windows se conserva la práctica sin conexión.");
+                : "Google Sign-In directo está disponible en Android.");
             return;
         }
         _acceptGoogleSessions = true;

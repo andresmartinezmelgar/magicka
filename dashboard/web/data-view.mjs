@@ -12,16 +12,16 @@ export function createDashboardData() {
   let streamSource, streamKey=null, streams;
 
   function setHistory(records) {
-    const parsed=deduplicate(records);
+    const parsed=deduplicate(records, {onlineOnly:true});
     // A new report identity invalidates the metric index when an incoming row is reused.
     history={...parsed,reports:parsed.reports.map(report=>({...report}))};
-    documents=records.length;
+    documents=parsed.reports.length+parsed.invalid+parsed.duplicates;
     reportSource=totalSource=null;
     reportKey=null;
   }
 
   function setTelemetry(records) {
-    telemetry=indexLiveStreams(records);
+    telemetry=indexLiveStreams(records, {onlineOnly:true});
     streamSource=null;
     streamKey=null;
   }
