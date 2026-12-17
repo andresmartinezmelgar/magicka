@@ -1,6 +1,6 @@
 name: Publicar APK de pruebas solicitada
 
-# Prueba solicitada de la interfaz simplificada y las manos del mago.
+# Verificar los ajustes táctiles y el cierre de la clasificación antes de publicar la prueba solicitada.
 on:
   push:
     branches: [pruebas/interfaz-flex-arcana]
