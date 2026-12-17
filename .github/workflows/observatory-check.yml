@@ -2,7 +2,7 @@ name: Validar actualización del Observatorio
 on:
   push:
     branches: [main]
-    paths: [.github/workflows/observatory-check.yml, 'dashboard/**', 'src/**']
+    paths: [.github/workflows/observatory-check.yml, 'dashboard/**', 'src/**', 'tests/Arcana.Account.Tests/PublicDashboardEmulatorTests.cs']
 permissions:
   contents: read
 jobs:

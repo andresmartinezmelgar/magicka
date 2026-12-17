@@ -986,6 +986,7 @@ jobs:
           tag="v$version"
           python3 scripts/release_notes.py --output "$RUNNER_TEMP/release-notes.md"
           if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && "$GITHUB_REF" == "refs/heads/main" ]]; then
+            test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')" = "$GITHUB_SHA" || { echo '::error::main ha avanzado; no se publica un binario de una revisión anterior.'; exit 1; }
             grep -qx 'Tipo de firma: PERMANENTE' dist/FIRMA-ANDROID.txt
             apksigner verify "dist/ArcanaArena-v$version-Android-arm64.apk"
             shopt -s nullglob

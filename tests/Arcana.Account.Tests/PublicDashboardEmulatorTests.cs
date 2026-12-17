@@ -15,12 +15,15 @@ internal static class PublicDashboardEmulatorTests
     {
         string uid = "PRIVATE_UID_" + Guid.NewGuid().ToString("N");
         var world = new GameWorld(new WorldOptions { Bots = 0 });
+        world.SetStatisticsNetwork();
         var player = world.AddPlayer("private@example.test", 0)!;
         world.ApplyMessage(player.Id, new() { Type = "spell_selection", Slot = 1, Sequence = 1 });
         for (int i = 0; i < 60; i++) world.Step();
         var report = world.MatchStatistics(MatchRecordStatus.Completed);
         var repository = new FirestoreAccountRepository(database);
         await repository.SaveMatchStatistics(report);
+        var offline = report with { RunId = Guid.NewGuid().ToString("N"), Network = false };
+        await repository.SaveMatchStatistics(offline);
         var telemetry = DashboardRunReport.Capture(report, world.Snapshot(), player.Id, null);
         var payload = JsonNode.Parse(telemetry.ToJson())!;
         payload["privateAccountField"] = uid;
@@ -48,6 +51,8 @@ internal static class PublicDashboardEmulatorTests
             using var ready = response!; ready.EnsureSuccessStatusCode();
             string body = await ready.Content.ReadAsStringAsync();
             using var parsed = JsonDocument.Parse(body);
+            if (parsed.RootElement.GetProperty("reports").EnumerateArray().Any(r => r.GetProperty("runId").GetString() == offline.RunId))
+                throw new Exception("El histórico público incluye una partida local.");
             var historical = parsed.RootElement.GetProperty("reports").EnumerateArray()
                 .Single(r => r.GetProperty("runId").GetString() == report.RunId);
             if (historical.GetProperty("participants").EnumerateArray().Single().GetProperty("slot").GetInt32() != 1 ||
