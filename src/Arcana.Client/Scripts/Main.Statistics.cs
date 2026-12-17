@@ -62,7 +62,11 @@ public partial class Main
         { _statisticsConnection = _connection; _statisticsClock = 15; _statisticsEnded = false; _statisticsSilence = 30; _statisticsLastReceived = null; }
         _statisticsSilence += delta;
         if (_connection?.LatestStatistics is {} received && !ReferenceEquals(received, _statisticsLastReceived))
-        { _statisticsLastReceived = received; _statisticsSilence = 0; }
+        {
+            _statisticsLastReceived = received; _statisticsSilence = 0;
+            // Solo la telemetría autorizada. El servidor ya persiste el informe de red.
+            if (received.Network && received.Complete) CaptureDashboard(received);
+        }
         bool ended = _practice?.MatchEnded == true || _connection?.Latest?.MatchEnded == true;
         bool final = ended && !_statisticsEnded; _statisticsEnded = ended;
         if (_playing && _connection?.LatestStatistics is {} incoming) QueueStatistics(incoming);

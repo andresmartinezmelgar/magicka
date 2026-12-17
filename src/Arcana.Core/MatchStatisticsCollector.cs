@@ -7,6 +7,7 @@ internal sealed class MatchStatisticsCollector
         public Wizard Body = body;
         public double HealthDamage, ShieldDamage;
         public int Kills, Deaths;
+        public double? FirstDeathSeconds;
 
         public void Record(StatisticMeasure measure, double value)
         {
@@ -22,6 +23,9 @@ internal sealed class MatchStatisticsCollector
         public MatchParticipantStatistics Capture(int slot) =>
             new(slot, Body.Bot, (int)Body.WizardType, Body.Team, HealthDamage, ShieldDamage, Kills, Deaths)
             {
+                FirstDeathSeconds = FirstDeathSeconds,
+                Gear = Body.PublicEquipment.Items.Select(item => new WornItemStats((int)item.Slot,
+                    (int)item.Tier, (int)item.Family, item.UpgradeLevel)).ToArray(),
                 ElementSelection = !Body.Bot && Body.ManualSelectionSeconds + Body.AutomaticSelectionSeconds + Body.UnreportedSelectionSeconds > 0
                     ? new(Math.Round(Body.ManualSelectionSeconds, 3), Math.Round(Body.AutomaticSelectionSeconds, 3), Math.Round(Body.UnreportedSelectionSeconds, 3))
                     : null
@@ -83,6 +87,7 @@ internal sealed class MatchStatisticsCollector
             previous.Record(StatisticMeasure.Damage, current.HealthDamage);
             previous.Record(StatisticMeasure.ShieldDamage, current.ShieldDamage);
             previous.Record(StatisticMeasure.Kills, current.Kills);
+            previous.FirstDeathSeconds ??= current.FirstDeathSeconds;
             previous.Record(StatisticMeasure.Deaths, current.Deaths);
             _participants.Remove(current);
         }
@@ -222,6 +227,8 @@ internal sealed class MatchStatisticsCollector
     public void Death(Wizard target, int owner, StatisticAttack attack = StatisticAttack.EnemyArea)
     {
         if (!_dead.Add(target.Id)) return;
+        if (_actors.TryGetValue(target.Id, out var fallen) && fallen.Participant is { } participant)
+            participant.FirstDeathSeconds ??= _ticks / 60d;
         Total(StatisticMeasure.Deaths); Actor(target.Id, StatisticMeasure.Deaths);
         if (owner != target.Id) { Total(StatisticMeasure.Kills); Actor(owner, StatisticMeasure.Kills); Attack(owner, attack, StatisticMeasure.Kills); }
     }
@@ -245,6 +252,8 @@ internal sealed class MatchStatisticsCollector
             world.MatchEnded && world.Winner >= 0 ? world.Options.Mode == GameMode.Arena ? world.Players.GetValueOrDefault(world.Winner)?.Team ?? -1 : world.Winner : -1,
             [.. world.Scores], _values.OrderBy(p => p.Key.Group).ThenBy(p => p.Key.Key).ThenBy(p => p.Key.Measure).Select(p => new MatchStatistic(p.Key.Group, p.Key.Key, p.Key.Measure, p.Value)).ToArray(), _dropped, Continuation)
         {
+            SurvivalPreset = world.IsDefense ? world.Options.SurvivalDifficulty : null,
+            Tuning = world.IsDefense ? world.Options.EnemyTuning : null,
             Participants = closed ? _participants.Select((p, index) => p.Capture(index + 1)).ToArray() : null,
             ParticipantsPartial = closed && (_omittedRetiredParticipant ||
                 world.Players.Keys.Any(id => !_actors.TryGetValue(id, out var actor) || actor.Participant == null))

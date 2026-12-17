@@ -8,6 +8,16 @@ namespace Arcana.Core;
 /// <summary>Canal privado de observación, separado del histórico anónimo e inmutable.</summary>
 public sealed record DashboardPlayer(int Id, string Name, int Team, bool Bot, int WizardType,
     int Kills, int Deaths, bool Alive, double[] Health, double[] Shield);
+public sealed record DashboardSample(int Second, int Fps, double? Ping, bool Reduced);
+public sealed record DashboardPerformance(string Platform, int Drops, int Resumes, double RecoverySeconds,
+    int Reductions, DashboardSample[] Samples)
+{
+    internal bool Valid() => Platform is "android" or "windows" or "other" &&
+        Drops >= 0 && Resumes >= 0 && Resumes <= Drops && Reductions >= 0 &&
+        double.IsFinite(RecoverySeconds) && RecoverySeconds >= 0 && Samples is { Length: <= 240 } &&
+        Samples.All(s => s != null && s.Second >= 0 && s.Fps is >= 0 and <= 2000 &&
+            (s.Ping == null || double.IsFinite(s.Ping.Value) && s.Ping.Value is >= 0 and <= 60000));
+}
 public sealed record DashboardPing(long Samples, double SumMs, double MinMs, double MaxMs);
 public sealed record DashboardRunReport(int SchemaVersion, string RunId, long Revision, string Day,
     GameMode Mode, ArenaMapId Map, string GameVersion, MatchRecordStatus Status, double Seconds,
@@ -15,6 +25,8 @@ public sealed record DashboardRunReport(int SchemaVersion, string RunId, long Re
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public ElementSelectionUsage? ElementSelection { get; init; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public DashboardPerformance? Performance { get; init; }
     public static DashboardRunReport Capture(MatchStatisticsReport statistics, WorldSnapshot world, int reporterId, DashboardPing? ping)
     {
         statistics.Validate();
@@ -31,7 +43,7 @@ public sealed record DashboardRunReport(int SchemaVersion, string RunId, long Re
 
     public string ToJson()
     {
-        if (SchemaVersion != 1 || !Guid.TryParseExact(RunId, "N", out _) || Revision is < 1 or > 1892160000 ||
+        if (Performance?.Valid() == false || SchemaVersion != 1 || !Guid.TryParseExact(RunId, "N", out _) || Revision is < 1 or > 1892160000 ||
             !DateOnly.TryParseExact(Day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _) ||
             !Enum.IsDefined(Mode) || !Enum.IsDefined(Map) || !Enum.IsDefined(Status) ||
             !double.IsFinite(Seconds) || Math.Abs(Seconds - Revision / 60d) > .001 || Players.Length > 32 ||

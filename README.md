@@ -2,7 +2,7 @@
 
 **Juego multijugador de combate mágico en tiempo real para Windows y Android.**
 
-El código de la versión **0.29.76** utiliza Godot **4.5.2 .NET**, **C# / .NET 10** y el protocolo de red **48**. Todas las partidas se juegan en un servidor autoritativo ASP.NET Core. El acceso con Google y la progresión utilizan Firebase.
+El código de la versión **0.29.78** utiliza Godot **4.5.2 .NET**, **C# / .NET 10** y el protocolo de red **48**. Todas las partidas se juegan en un servidor autoritativo ASP.NET Core. El acceso con Google y la progresión utilizan Firebase.
 
 **Supervivencia en Anillos está integrado en `main`.** Se distribuye junto a los modos PvP en la versión estable. Las cuentas autorizadas conservan el [canal de pruebas](docs/CANALES-ACTUALIZACION.md). [Funcionamiento y reglas de Supervivencia](docs/DEFENSA-OLEADAS.md).
 

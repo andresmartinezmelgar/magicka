@@ -22,3 +22,49 @@ jobs:
       - run: dotnet build ArcanaArena.sln -c Release --nologo
       - run: dotnet run --project tests/Arcana.Tests -c Release --no-build
       - run: node --test dashboard/tests/*.test.mjs
+  visual-audit:
+    name: Godot móvil y escritorio
+    if: github.event.head_commit.message == 'Validar actualización del Observatorio'
+    env:
+      DOTNET_ROLL_FORWARD: LatestMajor
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          dotnet-version: 10.0.404
+      - name: Preparar Godot .NET y recursos gráficos
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/godot-visual.zip"
+          filename=Godot_v4.5.2-stable_mono_linux_x86_64.zip
+          checksum=9197371d3c4ceebb3ce750f8f4274a1b6f3eb75f25f17eb94fea9c1746081154
+          download_editor() {
+            curl --retry 2 --retry-all-errors --retry-delay 3 --connect-timeout 15 --max-time 150 \
+              -fL "$1" -o "$archive" &&
+              printf '%s  %s\n' "$checksum" "$archive" | sha256sum --check
+          }
+          download_editor "https://github.com/godotengine/godot-builds/releases/download/4.5.2-stable/$filename" ||
+            download_editor "https://github.com/godotengine/godot/releases/download/4.5.2-stable/$filename"
+          unzip -q "$archive" -d "$RUNNER_TEMP/godot-visual"
+          GODOT="$RUNNER_TEMP/godot-visual/Godot_v4.5.2-stable_mono_linux_x86_64/Godot_v4.5.2-stable_mono_linux.x86_64"
+          chmod +x "$GODOT"
+          echo "ARCANA_GODOT=$GODOT" >> "$GITHUB_ENV"
+          dotnet build src/Arcana.Client/Arcana.Client.csproj -c Debug --nologo
+          dotnet build src/Arcana.Server/Arcana.Server.csproj -c Debug --nologo
+          "$GODOT" --headless --editor --path src/Arcana.Client --import
+
+      - name: Comprobar controles, menús y recuperación
+        run: |
+          set -uo pipefail
+          GAME_PORT=29115 DISCOVERY_PORT=29116 BOTS=0 SERVER_PASSWORD= dotnet src/Arcana.Server/bin/Debug/net10.0/Arcana.Server.dll > "$RUNNER_TEMP/serv.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" || true' EXIT
+          failed=0
+          for args in "--mobile-menu-smoke --smoke-viewport=640x450" "--navigation-smoke --mobile" "--navigation-smoke" "--touch-layout-smoke --mobile --smoke-viewport=640x450" "--touch-layout-smoke --mobile --smoke-viewport=1440x720" "--defense-smoke --mobile --smoke-viewport=640x450" "--reconnect-smoke --reconnect-server=127.0.0.1:29115 --mobile --smoke-viewport=1024x640"; do
+            echo "Verificar $args"
+            export XDG_DATA_HOME="$RUNNER_TEMP/case-$args"
+            timeout -k 5s 160s "$ARCANA_GODOT" --headless --audio-driver Dummy --path src/Arcana.Client -- $args || failed=1
+          done
+          exit "$failed"

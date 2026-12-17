@@ -12,9 +12,14 @@ public enum StatisticMeasure { Damage, ShieldDamage, DamageReceived, ShieldAbsor
 public enum StatisticAttack { Beam, Lightning, Spray, Rock, Shards, Force, Barrier, Melee, Self, Nova, Mine, Meteor, Haste, Teleport, Revive, FireAura, LightningAura, RegenerationAura, AutoMeteor, FrostNova, ChainLightning, Burn, EnemyMelee, EnemyArea, OracleBombardment, Regeneration, RingShield, RingPulse, ShieldLeech, ShieldReflection, ArcaneAura, WaterAura, ArcaneMark, ArcaneEcho }
 public enum StatisticDamageSource { Direct, Area, Aura, Burn }
 public sealed record MatchStatistic(StatisticGroup Group, int Key, StatisticMeasure Measure, double Value);
+public sealed record WornItemStats(int Slot, int Tier, int Family, int Level);
 public sealed record MatchParticipantStatistics(int Slot, bool Bot, int WizardType, int Team,
     double HealthDamage, double ShieldDamage, int Kills, int Deaths)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? FirstDeathSeconds { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public WornItemStats[]? Gear { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ElementSelectionUsage? ElementSelection { get; init; }
 }
@@ -39,6 +44,10 @@ public sealed record MatchStatisticsReport(int SchemaVersion, string RunId, long
     int Humans, int Bots, int Difficulty, int WinnerTeam, int[] Scores, MatchStatistic[] Metrics,
     int DroppedBuckets = 0, bool Continuation = false)
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SurvivalDifficulty? SurvivalPreset { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public EnemyTuning? Tuning { get; init; }
     public const int CurrentSchema = 1, MaxMetrics = 2048, MaxBytes = 240 * 1024, MaxParticipants = 64;
     private static readonly JsonSerializerOptions StrictJson = new(Protocol.Json) { UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow };
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -63,7 +72,8 @@ public sealed record MatchStatisticsReport(int SchemaVersion, string RunId, long
     }
     public void Validate()
     {
-        if (SchemaVersion != CurrentSchema || RunId == null || !Regex.IsMatch(RunId, "^[0-9a-f]{32}$") ||
+        if (SurvivalPreset is {} preset && (Mode != GameMode.Defense || !Enum.IsDefined(preset)) ||
+            Tuning != null && (!Tuning.Valid || Mode != GameMode.Defense) || SchemaVersion != CurrentSchema || RunId == null || !Regex.IsMatch(RunId, "^[0-9a-f]{32}$") ||
             GameVersion == null || !Regex.IsMatch(GameVersion, "^[0-9]{1,3}[.][0-9]{1,3}[.][0-9]{1,3}$") ||
             Day == null || !DateOnly.TryParseExact(Day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ||
             day.Year is < 2020 or > 2100 || Revision is < 0 or > 1892160000 || !double.IsFinite(Seconds) || Seconds < 0 ||
@@ -86,6 +96,10 @@ public sealed record MatchStatisticsReport(int SchemaVersion, string RunId, long
                     !Enum.IsDefined((WizardType)p.WizardType) || p.Team is < 0 or > 1 ||
                     !double.IsFinite(p.HealthDamage) || p.HealthDamage is < 0 or > 1e18 ||
                     !double.IsFinite(p.ShieldDamage) || p.ShieldDamage is < 0 or > 1e18 ||
+                    p.FirstDeathSeconds is {} first && (!double.IsFinite(first) || first < 0 || first > Seconds + .001 || p.Deaths == 0) ||
+                    p.Gear is {} gear && (gear.Length > 6 || gear.Any(i => i == null || i.Slot is < 0 or > 5 ||
+                        i.Tier is < 0 or > 4 || i.Family is < 0 or > 8 || i.Level is < 0 or > 10) ||
+                        gear.Select(i => i.Slot).Distinct().Count() != gear.Length) ||
                     p.Kills < 0 || p.Deaths < 0 || p.ElementSelection is { } selection && (!selection.Valid(Seconds) || p.Bot))
                     throw new InvalidDataException("Participante inválido o duplicado.");
         }

@@ -92,6 +92,11 @@ public partial class Main
                 if (_connection != null) _ = _connection.DisposeAsync();
                 _connection = connection; _practice = null; _practiceSession = null; _localId = connection.PlayerId;
                 _serverName = PvpServer.DisplayText((connection.Server?.Name ?? PvpServer.Name) + " / " + (connection.Room?.Name ?? "Sala principal"));
+                if (resumeToken.Length > 0 && _lostAt > 0 && connection.Latest.StatisticsRunId == _sampleRun)
+                {
+                    _resumes++; _recoverySeconds += (System.Environment.TickCount64 - _lostAt) / 1000d;
+                    _lostAt = 0;
+                }
                 onConnected?.Invoke();
                 CancelReconnect();
                 StartGame(connection.Latest!, resumeToken.Length > 0);

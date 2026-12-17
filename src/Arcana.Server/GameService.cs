@@ -50,11 +50,12 @@ public sealed partial class GameService(ServerSettings settings, ILogger<GameSer
         if (!ArenaMap.Get(request.Map).SupportsMode(request.Mode))
             return (null, "Frente de conquista requiere el modo Guerra; la victoria se consigue capturando sus cinco puntos.", 400);
         if (ArenaMap.Get(request.Map).IsPractice)
-            return (null, "El laboratorio se inicia sin conexión desde la pestaña Práctica.", 400);
+            return (null, "Mapa no disponible para salas online.", 400);
         if (!NewGameAllowed(request.Mode, request.Map)) return (null, "Esta opción no está disponible para nuevas partidas.", 403);
         var options = new WorldOptions { Mode = request.Mode, Map = request.Map, MaxPlayers = request.MaxPlayers, Bots = request.Bots,
             FriendlyFire = request.Mode != GameMode.Defense && request.FriendlyFire, ScoreLimit = request.ScoreLimit, Tickets = request.Tickets,
-            DefenseFlow = request.DefenseFlow, SurvivalDifficulty = request.SurvivalDifficulty };
+            DefenseFlow = request.DefenseFlow, SurvivalDifficulty = request.SurvivalDifficulty,
+            EnemyTuning = request.Mode == GameMode.Defense ? Availability.Survival.For(request.SurvivalDifficulty) : new() };
         // La generación de mapas no mantiene bloqueadas las partidas existentes.
         if (!_roomGeneration.Wait(0)) return (null, "Hay otras salas preparándose. Espera unos segundos.", 429);
         GameRoom candidate;

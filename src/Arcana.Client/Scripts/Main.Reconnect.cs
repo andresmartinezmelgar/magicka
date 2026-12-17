@@ -59,6 +59,8 @@ public partial class Main
             return;
         }
         if (lost.ResumeToken.Length == 0 || _snapshot == null) { ReturnToLauncher(reason); return; }
+        if (_sampleRun != null && _sampleRun == _snapshot.StatisticsRunId)
+        { _drops++; _lostAt = System.Environment.TickCount64; }
         roomId = lost.Room?.Id ?? roomId;
         var lifetime = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
         _reconnectDeadline = System.Environment.TickCount64 + ReconnectAttemptWindow * 1000L;

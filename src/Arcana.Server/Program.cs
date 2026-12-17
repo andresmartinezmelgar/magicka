@@ -60,6 +60,7 @@ try
         catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested) { }
         catch (Exception e)
         {
+            ObservatoryEndpoints.RecordError("HTTP", 500, e);
             Diagnostics.Error("http.failed", "Fallo al atender una petición.", e,
                 new Dictionary<string, object?> { ["request"] = context.TraceIdentifier, ["path"] = context.Request.Path.Value });
             if (context.Response.HasStarted) { context.Abort(); return; }
@@ -75,6 +76,7 @@ try
     app.UseStaticFiles(new StaticFileOptions { ContentTypeProvider = webTypes,
         OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = "no-cache" });
     app.MapPublicDashboard();
+    app.MapObservatory();
     app.MapGet("/health", (GameService game) => Results.Ok(new { status = "ok", version = BuildInfo.Version, tick = game.CurrentTick }));
     app.MapGet("/info", (GameService game) => Results.Json(game.Info(), Protocol.Json));
     app.MapGet("/rooms", (GameService game) => Results.Json(game.ListRooms(), Protocol.Json));

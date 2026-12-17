@@ -127,6 +127,7 @@ internal sealed class ControlPoint
 
 public sealed class WorldOptions
 {
+    public EnemyTuning EnemyTuning { get; init; } = new();
     public DefenseFlow DefenseFlow { get; init; } = DefenseFlow.Continuous;
     public SurvivalDifficulty SurvivalDifficulty { get; init; } = SurvivalDifficulty.Normal;
     public GameMode Mode { get; init; } = GameMode.Warfare;

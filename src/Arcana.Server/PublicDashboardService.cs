@@ -146,7 +146,7 @@ public sealed class PublicDashboardService(AccountService accounts, ILogger<Publ
         bool limited = _partialHistory || _partialTelemetry;
         int size = 4096, liveSize = 4096;
         var reports = new List<MatchStatisticsReport>();
-        foreach (var report in _reports.Values.Where(r => string.CompareOrdinal(r.Day, _start) >= 0 && string.CompareOrdinal(r.Day, _end) <= 0)
+        foreach (var report in _reports.Values.Where(r => r.Network && string.CompareOrdinal(r.Day, _start) >= 0 && string.CompareOrdinal(r.Day, _end) <= 0)
             .GroupBy(r => (r.RunId, r.Day, r.Mode, r.Map, r.GameVersion)).Select(g => g.Aggregate((a, b) => MatchStatisticsReport.IsNewer(b, a) ? b : a))
             .OrderByDescending(r => r.Day).ThenByDescending(r => r.Revision).ThenBy(r => r.RunId).Take(HistoryLimit))
         {
@@ -156,7 +156,7 @@ public sealed class PublicDashboardService(AccountService accounts, ILogger<Publ
         }
         var ended = new List<PublicTelemetry>(); var active = new List<PublicTelemetry>();
         long cutoff = DateTimeOffset.UtcNow.AddSeconds(-90).ToUnixTimeMilliseconds();
-        foreach (var entry in _telemetry.Values.Where(t => string.CompareOrdinal(t.Report.Day, _start) >= 0 && string.CompareOrdinal(t.Report.Day, _end) <= 0)
+        foreach (var entry in _telemetry.Values.Where(t => t.Report.Network && string.CompareOrdinal(t.Report.Day, _start) >= 0 && string.CompareOrdinal(t.Report.Day, _end) <= 0)
             .OrderByDescending(t => t.UpdatedAt).Take(TelemetryLimit))
         {
             if (entry.Report.Status == MatchRecordStatus.Playing && entry.UpdatedAt < cutoff) continue;

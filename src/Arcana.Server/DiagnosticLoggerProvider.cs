@@ -15,6 +15,7 @@ public sealed class DiagnosticLoggerProvider(IDiagnosticLog log) : ILoggerProvid
             Func<TState, Exception?, string> formatter)
         {
             if (!IsEnabled(level)) return;
+            if (level is LogLevel.Error or LogLevel.Critical) ObservatoryEndpoints.RecordError(category, eventId.Id, exception);
             var context = new Dictionary<string, object?> { ["category"] = category, ["eventId"] = eventId.Id };
             if (state is IEnumerable<KeyValuePair<string, object?>> values)
                 foreach (var value in values) if (value.Key != "{OriginalFormat}") context[value.Key] = value.Value;

@@ -87,6 +87,27 @@ internal static class DefenseBalanceTests
     }
     public static void Run(Action<string, Action> test)
     {
+        test("Observatorio: ajustes por sala y registro anónimo de la primera vida", () =>
+        {
+            var defaults = new GameAvailability();
+            Check(defaults.Valid && defaults.Survival.For(SurvivalDifficulty.Normal) == new EnemyTuning(), "La curva inicial ha cambiado.");
+            Check(!(defaults with { Survival = new() { Easy = new(0, 100) } }).Valid, "Vida inválida aceptada.");
+            Check(!(defaults with { Survival = new() { Hard = new(100, 151) } }).Valid, "Daño inválido aceptado.");
+            var world = new GameWorld(new WorldOptions { Mode = GameMode.Defense, Map = ArenaMapId.Bastion,
+                SurvivalMap = SurvivalMapSpec.Legacy, Seed = 37, EnemyTuning = new(80, 110) });
+            var hero = world.AddPlayer("NO_PUBLICAR")!;
+            world.Step();
+            float enemy = Enemy(world, new(0, 0)).MaxHealth;
+            var baseline = World(); baseline.AddPlayer("Humano"); baseline.Step();
+            Check(Math.Abs(enemy - Enemy(baseline, new(0, 0)).MaxHealth * .8f) < .001, "Ajuste de vida duplicado o ausente.");
+            hero.Invulnerable = 0;
+            Call(world, "Damage", hero, 1_000_000f, 0, null);
+            var json = world.MatchStatistics(MatchRecordStatus.Left).ToJson();
+            var report = MatchStatisticsReport.Parse(json);
+            Check(!json.Contains("NO_PUBLICAR") && report.Tuning == new EnemyTuning(80, 110)
+                && report.SurvivalPreset == SurvivalDifficulty.Normal && report.Participants!.First().FirstDeathSeconds != null,
+                "Faltan datos de la partida o se publicó el nombre.");
+        });
         test("Defensa: escalado inicial acotado con uno a cuatro humanos o bots", () =>
         {
             float solo = 0;

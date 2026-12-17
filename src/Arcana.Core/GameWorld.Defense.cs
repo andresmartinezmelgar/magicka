@@ -2,6 +2,8 @@ namespace Arcana.Core;
 
 public sealed partial class GameWorld
 {
+    public int CurrentEnemies => _minions.Count;
+    public int CurrentBossKills => _bossesKilled;
     public bool IsDefense => Options.Mode == GameMode.Defense;
     private readonly Dictionary<int, Wizard> _combatants = [];
     private readonly Dictionary<int, DefenseMinion> _minions = [];

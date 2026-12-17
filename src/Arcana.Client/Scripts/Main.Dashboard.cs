@@ -7,6 +7,38 @@ public partial class Main
     private readonly Dictionary<string, DashboardRunReport> _dashboardPending = new(StringComparer.Ordinal);
     private string _dashboardUid = "", _dashboardRun = "";
     private bool _dashboardSending;
+    private readonly Queue<DashboardSample> _samples = new();
+    private double _sampleClock, _recoverySeconds;
+    private int _drops, _resumes, _reductions;
+    private bool _reduced;
+    private string? _sampleRun;
+    private long _lostAt;
+
+    private void ObserveSession(double delta)
+    {
+        if (!_playing || _connection?.Latest is not { StatisticsRunId: { } run } state || state.WaitingForPlayers) return;
+        if (_sampleRun != run)
+        {
+            _samples.Clear(); _sampleRun = run; _reduced = false;
+            _sampleClock = 2; _drops = _resumes = _reductions = 0; _lostAt = 0; _recoverySeconds = 0;
+            _connection.ResetDashboardPing();
+        }
+        if (state.MatchEnded) return;
+        bool reduced = !SpellEffectQuality.Policy.Enhanced;
+        if (reduced && !_reduced) _reductions++;
+        _reduced = reduced;
+        _sampleClock += delta;
+        if (_sampleClock < 2) return;
+        _sampleClock = 0;
+        if (_samples.Count == 240) _samples.Dequeue();
+        var ping = _connection.PingMilliseconds;
+        _samples.Enqueue(new((int)state.Time, Math.Clamp((int)Godot.Engine.GetFramesPerSecond(), 0, 2000),
+            ping is >= 0 and <= 60000 ? Math.Round(ping.Value, 1) : null, reduced));
+    }
+    private DashboardPerformance PerformanceSummary() => new(
+        Godot.OS.HasFeature("android") ? "android" : Godot.OS.HasFeature("windows") ? "windows" : "other",
+        _drops, _resumes, Math.Round(_recoverySeconds, 2), _reductions, _samples.ToArray());
+
     private double _dashboardClock = 15;
 
     private void TickDashboard(double delta)
@@ -17,6 +49,7 @@ public partial class Main
             _dashboardPending.Clear(); _dashboardUid = uid; _dashboardRun = "";
         }
         if (_statisticsOutbox == null || !CanViewMatchStatistics || !Accounts.IsDirectFirebaseSession || TutorialActive) return;
+        ObserveSession(delta);
         _dashboardClock += delta;
         if (_dashboardClock < 15) return;
         _dashboardClock = 0;
@@ -37,12 +70,13 @@ public partial class Main
         if (_dashboardRun != report.RunId)
         {
             _dashboardRun = report.RunId;
-            _connection?.ResetDashboardPing();
+
         }
         // Los snapshots del servidor y sus estadísticas deben corresponder a la misma ronda.
         // Al acabar se solicita el informe final existente, nunca se inventa una victoria.
         if (world.MatchEnded && report.Status == MatchRecordStatus.Playing) return;
-        var telemetry = DashboardRunReport.Capture(report, world, _localId, _connection?.DashboardPing);
+        var telemetry = DashboardRunReport.Capture(report, world, _localId, _connection?.DashboardPing) with
+        { Performance = report.RunId == _sampleRun ? PerformanceSummary() : null };
         if (_dashboardPending.TryGetValue(report.RunId, out var previous) &&
             (previous.Status == MatchRecordStatus.Completed && report.Status != MatchRecordStatus.Completed || previous.Revision > report.Revision)) return;
         if (_dashboardPending.Count >= 8 && !_dashboardPending.ContainsKey(report.RunId))

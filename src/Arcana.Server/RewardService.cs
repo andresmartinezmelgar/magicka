@@ -7,6 +7,16 @@ namespace Arcana.Server;
 public sealed class RewardService(AccountService accounts, ILogger<RewardService> logger) : BackgroundService
 {
     private readonly ConcurrentDictionary<string, RewardMatch> _unwritten = new(StringComparer.Ordinal);
+    internal int? PendingRewards()
+    {
+        try
+        {
+            lock (_journalGate)
+                return _unwritten.Count + (Directory.Exists(_directory) ? Directory.EnumerateFiles(_directory, "*.json").Count() : 0);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return null; }
+    }
+
     public int UnwrittenCount => _unwritten.Count;
     private readonly object _journalGate = new();
     private readonly string _directory = string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ARCANA_REWARD_OUTBOX"))
