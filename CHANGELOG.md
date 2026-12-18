@@ -2,6 +2,8 @@
 
 ## 0.29.78
 
+- El resumen de daño tiene prioridad sobre el botín y los avisos reservan un hueco fuera de los controles; en pantallas estrechas se prioriza el tamaño de las zonas táctiles.
+
 - Observatorio: estado del servidor y telemetría de rendimiento, calidad gráfica y reconexiones; histórico limitado a partidas online.
 - Supervivencia: ajustes de vida y daño de enemigos por dificultad, conservados al crear la sala.
 - Pruebas móviles adaptadas a las tres tarjetas de Inicio y al acceso directo al formulario de Supervivencia online.

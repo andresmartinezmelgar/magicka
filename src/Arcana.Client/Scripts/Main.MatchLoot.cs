@@ -39,6 +39,8 @@ public partial class Main
 
     private void UpdateMatchLoot(WorldSnapshot state, double delta)
     {
+        // El resumen de daño tiene prioridad; el botín se presenta después de cerrarlo.
+        if (ViewingDamageSummary) return;
         if (ViewingLoot)
         {
             // Una revancha puede pasar por la sala de espera mientras se lee el resumen.

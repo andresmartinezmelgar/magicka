@@ -159,21 +159,26 @@ public partial class MobileControls
         if (_hudAreas.Length > 0 && !_measuredScreen.IsEqualApprox(Size)) return;
         RefreshActionVisibility(false);
         // Se ejecuta al configurar, redimensionar o cambiar una zona del HUD; nunca en cada dibujo.
-        while (!FitControls())
+        // Priorizar la superficie de los controles: compactar la información
+        // antes de recurrir a botones diminutos en pantallas estrechas.
+        float minimum = Math.Min(Settings.LayoutScale, .7f);
+        while (!FitControls(minimum))
         {
-            // Si el diseño proviene de otra relación de aspecto, adaptar también
-            // el mapa y las zonas informativas. No tocar el perfil del jugador.
-            if (_panelFit <= .45f) { _fitScale = .45f; return; }
-            _panelFit = Math.Max(.45f, _panelFit - .1f);
+            if (_panelFit <= .45f)
+            {
+                if (!FitControls(.45f)) _fitScale = .45f;
+                return;
+            }
+            _panelFit = Math.Max(.45f, MathF.Round(_panelFit - .1f, 4));
             var areas = _hudAreas.ToList();
             _hudCustomization.Apply(areas, Settings, Size, EditorMode, _panelFit);
             _hudAreas = areas.ToArray();
         }
     }
 
-    private bool FitControls()
+    private bool FitControls(float minimum)
     {
-        for (_fitScale = Settings.LayoutScale; _fitScale >= .45f; _fitScale = _fitScale <= .45f ? 0 : Math.Max(.45f, MathF.Round(_fitScale - .05f, 4)))
+        for (_fitScale = Settings.LayoutScale; _fitScale >= minimum; _fitScale = _fitScale <= minimum ? 0 : Math.Max(minimum, MathF.Round(_fitScale - .05f, 4)))
         {
             var reserved = Reserved();
             Rect2? map = null;

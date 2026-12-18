@@ -95,6 +95,14 @@ public partial class Hud
         if (!RewardNoticePending) return;
         var screen = TouchHudLayout.Rect(GetViewportRect());
         var occupied = obstacles.Select(TouchHudLayout.Rect).ToArray();
+        // El compactador táctil puede haber reservado ya la tarjeta, no volver a
+        // calcular su geometría si cabe y conserva la separación.
+        var current = TouchHudLayout.Rect(_rewardBackdrop.GetGlobalRect());
+        if (_rewardFits && ScreenPlacement.TryPlace(current, screen, occupied, out var existing) && existing == current)
+        {
+            UpdateRewardVisibility();
+            return;
+        }
         float scale = _rewardBackdrop.GetGlobalRect().Size.X / _rewardBackdrop.Size.X;
         var preferred = _rewardBackdrop.GlobalPosition;
         // Un aviso largo puede caber con otra proporción aunque no exista un

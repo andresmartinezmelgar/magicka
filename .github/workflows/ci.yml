@@ -647,6 +647,66 @@ jobs:
         run: |
           dotnet build src/Arcana.Client/Arcana.Client.csproj -c Debug --nologo
           "$ARCANA_GODOT" --headless --editor --path src/Arcana.Client --import
+      - name: Generar APK ARM64
+        run: bash scripts/package-android.sh "$ARCANA_GODOT"
+      - name: Usar firma Android permanente cuando esta disponible (Google OAuth)
+        shell: bash
+        env:
+          ARCANA_KEYSTORE_BASE64: ${{ secrets.ARCANA_KEYSTORE_BASE64 }}
+          ARCANA_KEYSTORE_PASSWORD: ${{ secrets.ARCANA_KEYSTORE_PASSWORD }}
+          ARCANA_KEY_ALIAS: ${{ secrets.ARCANA_KEY_ALIAS }}
+          ARCANA_KEY_PASSWORD: ${{ secrets.ARCANA_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          version=$(tr -d '\r\n' < VERSION)
+          apk="artifacts/android/ArcanaArena-v$version-Android-arm64.apk"
+          test -s "$apk"
+          signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          status="TEMPORAL"
+          if [[ -n "${ARCANA_KEYSTORE_BASE64:-}" && -n "${ARCANA_KEYSTORE_PASSWORD:-}" && -n "${ARCANA_KEY_ALIAS:-}" && -n "${ARCANA_KEY_PASSWORD:-}" ]]; then
+            keystore="$RUNNER_TEMP/arcana-google-signin.jks"
+            storepass="$RUNNER_TEMP/arcana-google-storepass"
+            keypass="$RUNNER_TEMP/arcana-google-keypass"
+            trap 'rm -f "$keystore" "$storepass" "$keypass" "$apk.signed"' EXIT
+            printf '%s' "$ARCANA_KEYSTORE_BASE64" | base64 -d > "$keystore"
+            printf '%s' "$ARCANA_KEYSTORE_PASSWORD" > "$storepass"
+            printf '%s' "$ARCANA_KEY_PASSWORD" > "$keypass"
+            chmod 600 "$keystore" "$storepass" "$keypass"
+            "$signer" sign --ks "$keystore" --ks-key-alias "$ARCANA_KEY_ALIAS" --ks-pass "file:$storepass" --key-pass "file:$keypass" --out "$apk.signed" "$apk"
+            "$signer" verify --verbose "$apk.signed"
+            mv -f "$apk.signed" "$apk"
+            status="PERMANENTE"
+            echo 'APK firmada con el certificado estable para Google OAuth.'
+          elif [[ "${{ inputs.publish_preview }}" == "true" || "${{ inputs.publish_stable }}" == "true" ]]; then
+            echo '::error::La APK solicitada necesita la firma permanente de Arcana Arena.'
+            exit 1
+          else
+            echo '::warning::Esta APK usa certificado aleatorio nuevo. Google Login Android probablemente fallará hasta firmarla con el certificado registrado en Firebase.'
+          fi
+          fingerprint=$("$signer" verify --print-certs "$apk" | grep 'Signer #1 certificate SHA-1 digest:' | head -n1)
+          printf 'Tipo de firma: %s\n%s\nPaquete: com.arcana.arena\nProyecto Firebase: arcana-arena-f2997\n' "$status" "$fingerprint" > artifacts/android/FIRMA-ANDROID.txt
+          cat artifacts/android/FIRMA-ANDROID.txt
+          (cd artifacts/android && sha256sum "ArcanaArena-v$version-Android-arm64.apk" > SHA256SUMS-Android.txt)
+      - name: Verificar instalador y permisos dentro de la APK final
+        run: |
+          set -euo pipefail
+          version=$(tr -d '\r\n' < VERSION)
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump xmltree "artifacts/android/ArcanaArena-v$version-Android-arm64.apk" AndroidManifest.xml > "$RUNNER_TEMP/update-manifest.txt"
+          for required in com.android.vending.BILLING org.godotengine.plugin.v2.ArcanaBilling android.permission.REQUEST_INSTALL_PACKAGES android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION org.godotengine.plugin.v2.ArcanaUpdates com.arcana.firebase.ArcanaUpdateResultActivity android.permission.FOREGROUND_SERVICE android.permission.FOREGROUND_SERVICE_SPECIAL_USE org.godotengine.plugin.v2.ArcanaSession com.arcana.firebase.ArcanaSessionService android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE; do
+            grep -Fq "$required" "$RUNNER_TEMP/update-manifest.txt"
+          done
+          echo ANDROID_UPDATE_INSTALLER_PACKAGED_OK
+          echo ANDROID_SESSION_RETENTION_PACKAGED_OK
+      - name: Conservar APK firmada candidata (no es una publicación estable)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ArcanaArena-Android-arm64-candidato
+          path: |
+            artifacts/android/*-Android-arm64.apk
+            artifacts/android/SHA256SUMS-Android.txt
+            artifacts/android/FIRMA-ANDROID.txt
+          if-no-files-found: error
+          retention-days: 14
       - name: Verificar cabecera de perfil y tarjetas online en escritorio (geometría real)
         run: |
           set -o pipefail
@@ -705,56 +765,6 @@ jobs:
           for mode in element-text-smoke hud-smoke maps-smoke effects-smoke sprites-smoke combinations-smoke practice-smoke; do
             bash scripts/test-client-smoke.sh "$mode" "$ARCANA_GODOT"
           done
-      - name: Generar APK ARM64
-        run: bash scripts/package-android.sh "$ARCANA_GODOT"
-      - name: Usar firma Android permanente cuando esta disponible (Google OAuth)
-        shell: bash
-        env:
-          ARCANA_KEYSTORE_BASE64: ${{ secrets.ARCANA_KEYSTORE_BASE64 }}
-          ARCANA_KEYSTORE_PASSWORD: ${{ secrets.ARCANA_KEYSTORE_PASSWORD }}
-          ARCANA_KEY_ALIAS: ${{ secrets.ARCANA_KEY_ALIAS }}
-          ARCANA_KEY_PASSWORD: ${{ secrets.ARCANA_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          version=$(tr -d '\r\n' < VERSION)
-          apk="artifacts/android/ArcanaArena-v$version-Android-arm64.apk"
-          test -s "$apk"
-          signer="$ANDROID_HOME/build-tools/35.0.0/apksigner"
-          status="TEMPORAL"
-          if [[ -n "${ARCANA_KEYSTORE_BASE64:-}" && -n "${ARCANA_KEYSTORE_PASSWORD:-}" && -n "${ARCANA_KEY_ALIAS:-}" && -n "${ARCANA_KEY_PASSWORD:-}" ]]; then
-            keystore="$RUNNER_TEMP/arcana-google-signin.jks"
-            storepass="$RUNNER_TEMP/arcana-google-storepass"
-            keypass="$RUNNER_TEMP/arcana-google-keypass"
-            trap 'rm -f "$keystore" "$storepass" "$keypass" "$apk.signed"' EXIT
-            printf '%s' "$ARCANA_KEYSTORE_BASE64" | base64 -d > "$keystore"
-            printf '%s' "$ARCANA_KEYSTORE_PASSWORD" > "$storepass"
-            printf '%s' "$ARCANA_KEY_PASSWORD" > "$keypass"
-            chmod 600 "$keystore" "$storepass" "$keypass"
-            "$signer" sign --ks "$keystore" --ks-key-alias "$ARCANA_KEY_ALIAS" --ks-pass "file:$storepass" --key-pass "file:$keypass" --out "$apk.signed" "$apk"
-            "$signer" verify --verbose "$apk.signed"
-            mv -f "$apk.signed" "$apk"
-            status="PERMANENTE"
-            echo 'APK firmada con el certificado estable para Google OAuth.'
-          elif [[ "${{ inputs.publish_preview }}" == "true" ]]; then
-            echo '::error::La APK de pruebas necesita la firma permanente de Arcana Arena.'
-            exit 1
-          else
-            echo '::warning::Esta APK usa certificado aleatorio nuevo. Google Login Android probablemente fallará hasta firmarla con el certificado registrado en Firebase.'
-          fi
-          fingerprint=$("$signer" verify --print-certs "$apk" | grep 'Signer #1 certificate SHA-1 digest:' | head -n1)
-          printf 'Tipo de firma: %s\n%s\nPaquete: com.arcana.arena\nProyecto Firebase: arcana-arena-f2997\n' "$status" "$fingerprint" > artifacts/android/FIRMA-ANDROID.txt
-          cat artifacts/android/FIRMA-ANDROID.txt
-          (cd artifacts/android && sha256sum "ArcanaArena-v$version-Android-arm64.apk" > SHA256SUMS-Android.txt)
-      - name: Verificar instalador y permisos dentro de la APK final
-        run: |
-          set -euo pipefail
-          version=$(tr -d '\r\n' < VERSION)
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump xmltree "artifacts/android/ArcanaArena-v$version-Android-arm64.apk" AndroidManifest.xml > "$RUNNER_TEMP/update-manifest.txt"
-          for required in com.android.vending.BILLING org.godotengine.plugin.v2.ArcanaBilling android.permission.REQUEST_INSTALL_PACKAGES android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION org.godotengine.plugin.v2.ArcanaUpdates com.arcana.firebase.ArcanaUpdateResultActivity android.permission.FOREGROUND_SERVICE android.permission.FOREGROUND_SERVICE_SPECIAL_USE org.godotengine.plugin.v2.ArcanaSession com.arcana.firebase.ArcanaSessionService android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE; do
-            grep -Fq "$required" "$RUNNER_TEMP/update-manifest.txt"
-          done
-          echo ANDROID_UPDATE_INSTALLER_PACKAGED_OK
-          echo ANDROID_SESSION_RETENTION_PACKAGED_OK
       - name: Generar y reconstruir parches de la APK firmada
         env:
           GH_TOKEN: ${{ github.token }}
