@@ -118,13 +118,47 @@ public partial class Main
                     var tools = (Control)_controlsSettings!.FindChild("TouchEditorToolbar", true, false);
                     Check(GetViewport().GetVisibleRect().Encloses(tools.GetGlobalRect()), "Las herramientas del editor salen de la pantalla: " + tools.GetGlobalRect());
                     var control = (Control)_controlsSettings!.FindChild("TouchSelf", true, false);
-                    _controlBefore = control.GetGlobalRect().GetCenter();
-                    // El destino queda libre de los accesos de hechizos en la pantalla pequeña.
-                    var controlTarget = _controlBefore + new Vector2(140, -80);
-                    Input.ParseInputEvent(new InputEventScreenTouch { Index = 0, Position = _controlBefore, Pressed = true });
-                    Input.ParseInputEvent(new InputEventScreenDrag { Index = 0, Position = controlTarget, Relative = controlTarget - _controlBefore });
-                    Input.ParseInputEvent(new InputEventScreenTouch { Index = 0, Position = controlTarget, Pressed = false });
                     var editing = (MobileControls)_controlsSettings.FindChild("MobileControls", true, false);
+                    _controlBefore = control.GetGlobalRect().GetCenter();
+                    // En un viewport estrecho las herramientas pueden ocupar una vista
+                    // propia. Plegarlas mediante el botón real antes de iniciar un gesto.
+                    if (tools.Visible)
+                    {
+                        ((Button)_controlsSettings.FindChild("TouchEditorFold", true, false)).EmitSignal(BaseButton.SignalName.Pressed);
+                        return false;
+                    }
+                    var source = editing.LayoutRectangles["TouchSelf"];
+                    var origin = editing.GlobalPosition;
+                    var grabs = new[] { source.GetCenter(), source.Position + Vector2.One * 3,
+                        new Vector2(source.End.X - 3, source.Position.Y + 3),
+                        new Vector2(source.Position.X + 3, source.End.Y - 3) }
+                        .Select(p => p + origin).Where(p => editing.PointerBlocked?.Invoke(p) != true).ToArray();
+                    Check(grabs.Length > 0, "Las herramientas impiden arrastrar TouchSelf.");
+                    var grab = grabs[0];
+                    var obstacles = editing.LayoutRectangles.Where(p => p.Key != "TouchSelf").Select(p => TouchHudLayout.Rect(p.Value)).ToList();
+                    obstacles.AddRange(editing.HudAreas.Select(a => TouchHudLayout.Rect(new Rect2(a.Bounds.Position - origin, a.Bounds.Size))));
+                    if (editing.MapRectangle is { } currentMap)
+                        obstacles.Add(TouchHudLayout.Rect(new Rect2(currentMap.Position - origin, currentMap.Size)));
+                    var screen = new ScreenRect(0, 0, editing.Size.X, editing.Size.Y);
+                    // Buscar un destino realmente libre, manteniendo la exigencia de
+                    // desplazamiento, la entrada global y la comprobación de persistencia.
+                    var destinations = new List<Vector2> { source.GetCenter() + new Vector2(140, -80) };
+                    for (float y = 16; y < editing.Size.Y; y += 24)
+                        for (float x = 16; x < editing.Size.X; x += 24) destinations.Add(new(x, y));
+                    Vector2? target = null;
+                    foreach (var destination in destinations)
+                    {
+                        var wanted = ScreenPlacement.SnapCenters(TouchHudLayout.Rect(new Rect2(destination - source.Size / 2, source.Size)), obstacles);
+                        if (!ScreenPlacement.TryPlace(wanted, screen, obstacles, out var safe)) continue;
+                        var center = TouchHudLayout.Rect(safe).GetCenter();
+                        if (center.DistanceTo(source.GetCenter()) < 56) continue;
+                        target = grab + center - source.GetCenter(); break;
+                    }
+                    Check(target.HasValue, $"No hay hueco libre para mover TouchSelf más de 40 px: {source}, pantalla {editing.Size}.");
+                    var controlTarget = target!.Value;
+                    Input.ParseInputEvent(new InputEventScreenTouch { Index = 0, Position = grab, Pressed = true });
+                    Input.ParseInputEvent(new InputEventScreenDrag { Index = 0, Position = controlTarget, Relative = controlTarget - grab });
+                    Input.ParseInputEvent(new InputEventScreenTouch { Index = 0, Position = controlTarget, Pressed = false });
                     foreach (var center in editing.StickCentersForVerification)
                     {
                         Input.ParseInputEvent(new InputEventScreenTouch { Index = 1, Position = center, Pressed = true });
@@ -134,7 +168,7 @@ public partial class Main
                     _usabilityStage++; return false;
                 case 6:
                     var moved = (Control)_controlsSettings!.FindChild("TouchSelf", true, false);
-                    Check(moved.GetGlobalRect().GetCenter().DistanceTo(_controlBefore) > 40, "El gesto no mueve el control del editor.");
+                    Check(moved.GetGlobalRect().GetCenter().DistanceTo(_controlBefore) > 40, "El gesto no mueve el control del editor: desde " + _controlBefore + " hasta " + moved.GetGlobalRect().GetCenter());
                     Check(_controlsSettings.Configuration.Positions.ContainsKey("TouchSelf"), "No se conserva la posición normalizada.");
                     Check(GetViewport().GetVisibleRect().Encloses(moved.GetGlobalRect()), "El editor deja un botón fuera de pantalla.");
                     var preview = (MobileControls)_controlsSettings.FindChild("MobileControls", true, false);
@@ -142,6 +176,8 @@ public partial class Main
                     VerifyTouchLayoutVariants(preview);
                     // Plegar la barra deja accesibles los controles que, en modo
                     // zurdo, pueden estar detrás de las herramientas del editor.
+                    if (!((Control)_controlsSettings.FindChild("TouchEditorToolbar", true, false)).Visible)
+                        ((Button)_controlsSettings.FindChild("TouchEditorToggle", true, false)).EmitSignal(BaseButton.SignalName.Pressed);
                     ((Button)_controlsSettings.FindChild("TouchEditorFold", true, false)).EmitSignal(BaseButton.SignalName.Pressed);
                     Check(!((Control)_controlsSettings.FindChild("TouchEditorToolbar", true, false)).Visible,
                         "Plegar herramientas no libera la pantalla para editar.");

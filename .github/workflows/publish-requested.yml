@@ -2,7 +2,7 @@ name: Publicacion estable 0.29.79 solicitada
 
 # Petición expresa: publicar la versión estable de main y entregar la APK firmada.
 # Conservar el candidato firmado por separado mientras se ejecutan todas las pruebas.
-# Solo la versión 0.29.79 solicitada se publica: desde petición explícita o validación del Observatorio en main.
+# Solo la versión 0.29.79 solicitada se publica. La compilación manual comprueba todas las pruebas antes de etiquetar.
 # Publica después de comprobar cliente, servidor y la exclusión del instalador en el AAB.
 # Valida los mapas filtrados, las tres tarjetas online y el acceso directo a Supervivencia.
 on:
@@ -26,7 +26,7 @@ jobs:
   publish-requested-version:
     if: >-
       (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publicar Arcana Arena 0.29.79') ||
-      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository)
+      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.head_commit.message == 'Validar actualización del Observatorio')
     env:
       TARGET_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
     runs-on: ubuntu-latest

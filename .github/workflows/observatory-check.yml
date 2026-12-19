@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   verify:
-    if: github.event.head_commit.message == 'Validar actualización del Observatorio'
+    if: github.event.head_commit.message == 'Validar actualización del Observatorio' || github.event.head_commit.message == 'Publicar Arcana Arena 0.29.79'
     runs-on: ubuntu-latest
     timeout-minutes: 14
     steps:
@@ -24,7 +24,7 @@ jobs:
       - run: node --test dashboard/tests/*.test.mjs
   visual-audit:
     name: Godot móvil y escritorio
-    if: github.event.head_commit.message == 'Validar actualización del Observatorio'
+    if: github.event.head_commit.message == 'Validar actualización del Observatorio' || github.event.head_commit.message == 'Publicar Arcana Arena 0.29.79'
     env:
       DOTNET_ROLL_FORWARD: LatestMajor
     runs-on: ubuntu-latest
@@ -55,6 +55,14 @@ jobs:
           dotnet build src/Arcana.Server/Arcana.Server.csproj -c Debug --nologo
           "$GODOT" --headless --editor --path src/Arcana.Client --import
 
+      - name: Comprobar edición táctil con ventana real
+        run: |
+          set -euo pipefail
+          for viewport in 720x540 640x450 1440x900; do
+            export XDG_DATA_HOME="$RUNNER_TEMP/editor-$viewport"
+            if [[ "$viewport" == 1440x900 ]]; then mode=--visual-desktop; else mode=--mobile; fi
+            timeout -k 5s 90s xvfb-run -a -s "-screen 0 1920x1080x24" "$ARCANA_GODOT" --audio-driver Dummy --path src/Arcana.Client -- --usability-smoke "$mode" "--smoke-viewport=$viewport"
+          done
       - name: Comprobar controles, menús y recuperación
         run: |
           set -uo pipefail

@@ -613,7 +613,21 @@ jobs:
           unzip -q "$RUNNER_TEMP/android-cli.zip" -d "$sdk/cmdline-tools"
           mv "$sdk/cmdline-tools/cmdline-tools" "$sdk/cmdline-tools/latest"
           yes | "$sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$sdk" --licenses >/dev/null || true
-          "$sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$sdk" 'platform-tools' 'build-tools;35.0.0' 'platforms;android-35'
+          # AGP también solicita Build-Tools 34 al compilar el plugin. Instalarlo
+          # antes de Gradle y reintentar descargas incompletas/corruptas.
+          ready=0
+          for attempt in 1 2 3 4; do
+            if "$sdk/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$sdk" 'platform-tools' 'build-tools;34.0.0' 'build-tools;35.0.0' 'platforms;android-35' &&
+               test -x "$sdk/build-tools/34.0.0/aapt2" &&
+               test -x "$sdk/build-tools/35.0.0/apksigner" &&
+               unzip -tq "$sdk/platforms/android-35/android.jar" >/dev/null; then
+              ready=1
+              break
+            fi
+            rm -rf "$sdk/.temp"
+            sleep "$((attempt * 5))"
+          done
+          test "$ready" -eq 1
           echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$sdk" >> "$GITHUB_ENV"
       - name: Preparar Godot y plantillas
