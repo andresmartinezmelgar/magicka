@@ -49,9 +49,23 @@ test('la aplicación conecta, filtra, exporta, importa y vuelve al servidor con 
     assert.match(element('source-status').innerHTML,/Servidor conectado/);
     assert.match(element('coverage').textContent,/1 documentos/);
     assert.ok(element('content').innerHTML.includes('a'.repeat(32)));
+    assert.match(element('content').innerHTML,/Ver detalle/);
+    // Use the real delegated click handler, not a direct renderer invocation.
+    const go=(id)=>listeners.get('click')({target:{closest(selector){return selector==='[data-run]'?{dataset:{run:id}}:null;}}});
+    const tab=(name)=>listeners.get('click')({target:{closest(selector){return selector==='[data-detail-tab]'?{dataset:{detailTab:name}}:null;}}});
+    go('a'.repeat(32));assert.equal(element('detail').open,true);
+    assert.match(element('detail-body').innerHTML,/Daño efectivo<\/span><b>30<\/b>/);
+    tab('combat');assert.match(element('detail-body').innerHTML,/Daño por elemento/);
+    assert.match(element('detail-body').innerHTML,/data-detail-tab="combat" aria-controls="match-tab-content" aria-pressed="true"/);
+    element('detail').close();
+    listeners.get('keydown')({key:'Enter',target:{dataset:{run:'a'.repeat(32)},matches:s=>s==='[data-run]'},preventDefault(){}});
+    assert.equal(element('detail').open,true);assert.match(element('detail-body').innerHTML,/Daño efectivo/);
+    element('detail').close();
+
     assert.ok(requests.filter(request=>request.url.includes('/api/dashboard/')).every(request=>request.options.credentials==='omit'));
 
     const bots=element('include-bots');bots.checked=false;bots.onchange({target:bots});
+    go('a'.repeat(32));assert.match(element('detail-body').innerHTML,/Daño efectivo<\/span><b>10<\/b>/);element('detail').close();
     element('export').onclick();
     let csv=await blobs.at(-1).text();
     assert.equal(csv.split('\r\n')[1].split(';')[8],'"10"');
@@ -60,6 +74,7 @@ test('la aplicación conecta, filtra, exporta, importa y vuelve al servidor con 
     input.files=[{size:100,text:async()=>JSON.stringify([report('b')])}];
     await input.onchange({target:input});
     assert.match(element('source-status').innerHTML,/Archivo importado/);
+    go('b'.repeat(32));assert.match(element('detail-body').innerHTML,new RegExp('b'.repeat(32)));assert.doesNotMatch(element('detail-body').innerHTML,new RegExp('a'.repeat(32)));element('detail').close();
     element('export').onclick();csv=await blobs.at(-1).text();
     assert.ok(csv.includes('b'.repeat(32))&&!csv.includes('a'.repeat(32)));
 

@@ -1,6 +1,6 @@
 import {escapeHtml as esc,formatNumber as fmt,compactNumber as compact,formatDuration as duration,formatTime as stamp} from './format.mjs';
 import {ELEMENTS,COLORS,MODES,MAPS,CLASSES,utcDay,aggregate,metric,pingSummary,playersRanking,selectionUsage} from './model.mjs';
-import {hasSelectionData,selectionDetails,playerSelection} from './selection-view.mjs';
+import {hasSelectionData,selectionDetails} from './selection-view.mjs';
 import {icon,panel,kpi,tag,empty} from './view-components.mjs';
 
 export function createDashboardViews(state, rowLimit) {
@@ -10,7 +10,7 @@ export function createDashboardViews(state, rowLimit) {
 
   function leaders(d){const rows=playersRanking(d.sessions.filter(r=>r.status!=='playing'&&(state.status==='all'||r.status===state.status)),state.bots);const top=rows.slice(0,4);return `<div class="panel-body">${top.length?top.map((p,i)=>`<div class="rank-row"><span class="rank-number">0${i+1}</span><span class="avatar ${i===0?'gold':''}">${esc(p.name.slice(0,2).toUpperCase())}</span><span class="rank-name">${esc(p.name)}<small>${CLASSES[p.wizardType]||'Mago'} · ${fmt(p.kills)} bajas</small></span><span class="rank-value">${compact(p.damage)}<small>daño efectivo</small></span></div>`).join(''):'<p class="empty-inline">Los informes antiguos agrupan por clase. Los nombres aparecerán cuando el nuevo cliente envíe telemetría.</p>'}<div class="table-note" style="padding-left:0;padding-bottom:0">Mejores actuaciones por partida · ${fmt(rows.length)} participaciones con nombre</div></div>`;}
 
-  function matchTable(reports){const limit=rowLimit();return `<div class="table-scroll"><table class="table"><thead><tr><th>Partida / modo</th><th>Fecha UTC</th><th>Duración</th><th>Humanos / bots</th><th class="number">Daño de jugadores</th><th>Estado</th></tr></thead><tbody>${reports.slice(0,limit).map(r=>`<tr data-run="${r.runId}" tabindex="0" role="button" aria-label="Ver partida ${r.runId.slice(-6)}"><td><div class="run-label"><span class="mode-icon">${icon(r.mode==='defense'?'elements':'matches')}</span><span><strong>${MODES[r.mode]}</strong><small style="display:block">${MAPS[r.map]} · #${r.runId.slice(-6)}</small></span></div></td><td>${r.day.slice(8)}/${r.day.slice(5,7)}<small style="display:block">${r.gameVersion}</small></td><td>${duration(r.seconds)}</td><td>${r.humans} <small>/ ${r.bots}</small></td><td class="number">${compact(aggregate([r],state.bots).damage)}</td><td>${tag(r)}</td></tr>`).join('')}</tbody></table></div>${reports.length>limit?`<div class="table-note"><button class="button secondary" data-action="more">Mostrar más (${fmt(reports.length-limit)} restantes)</button></div>`:''}`;}
+  function matchTable(reports){const limit=rowLimit();return `<div class="table-scroll"><table class="table"><thead><tr><th>Partida / modo</th><th>Fecha UTC</th><th>Duración</th><th>Humanos / bots</th><th class="number">Daño de jugadores</th><th>Estado</th><th><span class="sr-only">Acción</span></th></tr></thead><tbody>${reports.slice(0,limit).map(r=>`<tr data-run="${r.runId}" tabindex="0" role="button" aria-label="Ver partida ${r.runId.slice(-6)}"><td><div class="run-label"><span class="mode-icon">${icon(r.mode==='defense'?'elements':'matches')}</span><span><strong>${MODES[r.mode]}</strong><small style="display:block">${MAPS[r.map]} · #${r.runId.slice(-6)}</small></span></div></td><td>${r.day.slice(8)}/${r.day.slice(5,7)}<small style="display:block">${r.gameVersion}</small></td><td>${duration(r.seconds)}</td><td>${r.humans} <small>/ ${r.bots}</small></td><td class="number">${compact(aggregate([r],state.bots).damage)}</td><td>${tag(r)}</td><td><span class="match-open">Ver detalle <span aria-hidden="true">›</span></span></td></tr>`).join('')}</tbody></table></div>${reports.length>limit?`<div class="table-note"><button class="button secondary" data-action="more">Mostrar más (${fmt(reports.length-limit)} restantes)</button></div>`:''}`;}
 
   function balance(d){const values=[['Bajas','kills'],['Muertes','deaths'],['Lanzamientos','casts'],['Reanimaciones','revives'],['Oro obtenido','goldEarned'],['Oro gastado','goldSpent'],['Fuego amigo','friendlyDamage'],['Daño propio','selfDamage'],['Escudo concedido','shieldGranted'],['Escudo reparado','shieldRepaired']];return panel('Balance del periodo','Totales de todos los actores · partidas filtradas',`<div class="panel-body"><div class="balance-grid">${values.map(([name,key])=>`<div><span>${name}</span><b>${compact(d.totals.general[key]||0)}</b></div>`).join('')}</div></div>`);}
 
@@ -42,21 +42,5 @@ export function createDashboardViews(state, rowLimit) {
     <p class="help">Tiempo con vida y control del personaje. Se excluyen menús, pausas y segundo plano. Los porcentajes usan solo el tiempo con modo identificado; se suman los tiempos de los humanos.</p></div>`);
   }
 
-  function playerDetails(report, players) {
-    const showSelection = players?.some(p => !p.bot && hasSelectionData(selectionUsage(p)));
-    let content = '<p>Desglose individual no disponible para esta partida.</p>';
-    if (players?.length === 0) content = '<p>Activa «Incluir bots» para ver a los participantes registrados.</p>';
-    if (players?.length) content = `<div class="table-scroll"><table class="table" aria-label="Estadísticas por jugador">
-    <thead><tr><th scope="col">Jugador</th><th scope="col" class="number">Daño</th><th scope="col" class="number">Bajas</th><th scope="col" class="number">Muertes</th>${showSelection ? '<th scope="col">Selección de elementos</th>' : ''}</tr></thead>
-    <tbody>${players.map(p => `<tr>
-      <td><strong>${esc(p.name || 'Participante')}</strong><small style="display:block">${CLASSES[p.wizardType]} · Equipo ${p.team+1}${p.bot ? ' · Bot' : ''}</small></td>
-      <td class="number"><strong>${fmt(p.damage,1)}</strong><small style="display:block">Vida ${fmt(p.healthDamage,1)} · Escudo ${fmt(p.shieldDamage,1)}</small></td>
-      <td class="number">${fmt(p.kills)}</td><td class="number">${fmt(p.deaths)}</td>${showSelection ? `<td>${playerSelection(p)}</td>` : ''}
-    </tr>`).join('')}</tbody>
-  </table></div>`;
-    const partial = report.participantsPartial ? '<p class="help">El desglose de participantes es parcial.</p>' : '';
-    return `<section class="detail-players"><h3>Por jugador</h3>${partial}${content}</section>`;
-  }
-
-  return {renderers,playerDetails};
+  return {renderers};
 }

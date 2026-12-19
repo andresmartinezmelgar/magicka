@@ -15,7 +15,15 @@ Filtros de últimos 7 o 30 días UTC inclusivos, fechas personalizadas dentro de
 
 La página conecta automáticamente con el servidor, sin iniciar sesión. Cuando el servidor no permite cargar una sección, aparece «Datos no accesibles» y la consulta se reintenta. También se pueden importar informes JSON como una lista de informes, un informe, sobres con `payload`, o `{ "reports": [...], "telemetry": [...] }`. La importación permanece en memoria y no sube archivos a Firebase.
 
-El detalle de una partida muestra el total y las cifras de daño a vida y escudo, bajas y muertes de cada participante. Los informes nuevos numeran los jugadores y bots dentro de la partida. Los informes antiguos conservan sus totales y pueden mostrar un desglose si existe una captura del mismo cierre.
+Al pulsar cualquier fila de **Historial de partidas** (también desde Resumen) se abre un detalle navegable, sin perder los filtros ni la posición del historial. Contiene:
+
+- **Resumen:** duración, resultado PvP o dificultad alcanzada en Supervivencia, daño efectivo, bajas y muertes, curación, daño recibido, absorción y selección de elementos.
+- **Jugadores:** actuaciones individuales, clase, equipo, primera muerte y equipamiento al cierre cuando el informe los guarda. La captura del mismo cierre permite consultar daño hostil por elemento y alias; no se presume una correspondencia entre alias y las ranuras anónimas del informe.
+- **Combate:** vida y escudo por elemento (barras y porcentajes), origen del daño, ataques, combinaciones y clases/equipos. El filtro de bots se aplica a los grupos de jugadores; si un informe antiguo solo tiene un agregado global, se identifica explícitamente como tal.
+- **Progreso:** economía, niveles, equipo, reliquias, enemigos, progresión de dificultad y daño recibido según especie y elemento, cuando están registrados.
+- **Rendimiento:** ping ponderado, FPS, tiempo de simulación, reconexiones, cambios de calidad y muestras por cliente. Se usa solo la última telemetría compatible de cada cliente hasta el cierre; puede ser parcial.
+
+Los informes antiguos siguen siendo compatibles. No se inventan estadísticas individuales o telemetría que no se guardaron, ni se incluyen otras partidas en el detalle. Las métricas se muestran en secciones con desplazamiento horizontal de tablas en móviles y con cierre por botón o Escape. Los informes con métricas omitidas en origen se señalan como parciales.
 
 ## Instalar en la Surface
 
