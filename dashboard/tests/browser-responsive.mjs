@@ -47,6 +47,14 @@ try{
      }
    };
    await checkWidth('resumen');
+   const note=page.locator('#content .metric-note').first();
+   await note.locator('summary').click();
+   assert.ok(await note.evaluate(el=>el.open),'Comentario inaccesible');
+   assert.ok(await note.locator('p').isVisible(),'Comentario no visible');
+   await checkWidth('comentario abierto');
+   await note.locator('summary').click();
+   assert.ok(!(await note.locator('p').isVisible()),'Comentario permanente');
+   assert.ok(await page.locator('#content table thead').count()>0,'Tabla sin cabecera semántica');
    if(images&&[393,1440].includes(width))await page.screenshot({path:resolve(images,`resumen-${width}.png`)});
    await page.locator('[data-run]').first().click();
    await page.locator('#detail[open]').waitFor();

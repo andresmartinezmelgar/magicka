@@ -83,7 +83,7 @@ internal static class BestiaryStatsTests
             {
                 var enemy = Spawn(w, kind); target.Health = 1000;
                 float amount = kind == MinionKind.Archer ? SpellBalance.Earth * DefenseRules.ArrowPower : DefenseRules.MinionMeleeAttack(kind);
-                Call(w, "Damage", target, amount, enemy.Id, null);
+                Call(w, "Damage", target, amount * SurvivalDifficulties.FirstStageMultiplier, enemy.Id, null);
                 Check(Row(kind, kind == MinionKind.Archer ? "Daño por flecha" : "Daño por golpe") == N(1000 - target.Health), "Daño físico incorrecto.");
                 if (DefenseRules.AreaAttackRadius(kind) > 0)
                     Check(Row(kind, "Radio del ataque de área") == N(DefenseRules.AreaAttackRadius(kind)) + " m", "Área incorrecta.");

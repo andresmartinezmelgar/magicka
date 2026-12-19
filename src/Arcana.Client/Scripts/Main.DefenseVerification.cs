@@ -241,7 +241,7 @@ public partial class Main
             if (_defenseSmokePhase == 5)
             {
                 var inventory = panel.EquipmentInventory!;
-                Check(inventory.PickerVisible && inventory.PickerColumns is >= 1 and <= 3 && inventory.PickerItems.Length == 2,
+                Check(inventory.PickerVisible && inventory.PickerColumns == 2 && inventory.PickerItems.Length == 2,
                     "El selector no muestra columnas de piezas de la ranura.");
                 var lookup = state.Defense!.Defenders.Single(p => p.PlayerId == _localId).Items.ToDictionary(i => i.Item.Id);
                 Check(inventory.PickerItems.Select(id => lookup[id].Item.Tier).SequenceEqual(new[] { ItemTier.Gold, ItemTier.Platinum }) &&

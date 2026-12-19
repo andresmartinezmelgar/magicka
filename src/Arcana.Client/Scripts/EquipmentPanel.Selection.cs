@@ -35,7 +35,7 @@ public partial class EquipmentPanel
         box.AddChild(_pickerScroll); Ui.VisibleVerticalScroll(_pickerScroll);
         var body = new VBoxContainer { Name = "EquipmentPickerBody", SizeFlagsHorizontal = SizeFlags.ExpandFill }; _pickerScroll.AddChild(body);
         body.AddThemeConstantOverride("separation", 6); body.AddChild(_pickerStatus);
-        _pickerGrid = new GridContainer { Name = "EquipmentPickerGrid", Columns = 1, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        _pickerGrid = new GridContainer { Name = "EquipmentPickerGrid", Columns = 2, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _pickerGrid.AddThemeConstantOverride("h_separation", 10); _pickerGrid.AddThemeConstantOverride("v_separation", 10); body.AddChild(_pickerGrid);
         _pickerEmpty = Ui.TextBlock("No tienes objetos para esta zona.", 17, Ui.Muted); _pickerEmpty.AutowrapMode = TextServer.AutowrapMode.WordSmart; body.AddChild(_pickerEmpty); body.AddChild(_pickerHelp);
         _pickerScroll.Resized += UpdatePickerColumns; BuildQuickActions();
@@ -141,6 +141,11 @@ public partial class EquipmentPanel
                 description.AddChild(reason);
             }
         }
+        // GridContainer no reserva una columna sin hijos: la celda vacía
+        // conserva la mitad derecha cuando hay uno o un número impar de objetos.
+        if (choices.Length % 2 != 0)
+            _pickerGrid.AddChild(new Control { Name = "EquipmentEmptyCell", SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                MouseFilter = MouseFilterEnum.Ignore, FocusMode = FocusModeEnum.None });
         _pickerEmpty.Text = BotInventory ? "Este bot no tiene objetos para esta zona." : "No tienes objetos para esta zona.";
         _pickerEmpty.Visible = choices.Length == 0;
         UpdatePickerActions();
@@ -190,11 +195,8 @@ public partial class EquipmentPanel
     private void UpdatePickerColumns()
     {
         if (_pickerGrid == null) return;
-        float width = _pickerScroll.Size.X > 0 ? _pickerScroll.Size.X : GetViewport().GetVisibleRect().Size.X - 100;
-        // No reservar columnas para tarjetas que no existen (por ejemplo, dos anillos).
-        int count = Math.Max(1, _pickerGrid.GetChildCount());
-        _pickerGrid.Columns = ResponsiveLayout.Columns(Math.Max(0, width - Ui.ScrollBarThickness),
-            Ui.IsMobile ? 272 : 260, Math.Min(3, count), 10);
+        // Dos columnas estables en todos los tamaños y cantidades de inventario.
+        _pickerGrid.Columns = 2;
     }
 
     private void CloseItemPicker()

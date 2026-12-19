@@ -63,13 +63,12 @@ public sealed partial class GameWorld
             world.RecalculateDefender(p);
             p.Health = entry.Body.Health; p.Shield = entry.Body.Shield; p.ShieldMax = entry.Body.ShieldMax;
         }
-        // Mantener la fracción de vida perdida en puntos anteriores al ajuste de Fácil/Normal.
-        float healthMigration = s.SeparateEnemyHealth ? 1f :
-            SurvivalDifficulties.HealthMultiplier(s.Options.SurvivalDifficulty) / SurvivalDifficulties.Multiplier(s.Options.SurvivalDifficulty);
+        // Los enemigos de una partida guardada conservan su vida y daño reales;
+        // los guardados anteriores no registran el nivel exacto de cada aparición.
+        // Las nuevas apariciones aplican la curva vigente.
         foreach (var m in s.Minions)
         {
             var p = m.Body.Restore(true, world.Time);
-            p.Health *= healthMigration; p.MaxHealth *= healthMigration;
             var minion = new DefenseMinion(p, m.Kind, m.Strength)
             {
                 PartySize = m.PartySize == 0 ? s.PartySize : m.PartySize,
@@ -102,7 +101,7 @@ public sealed partial class GameWorld
             Power = f.Power, Recipe = new(f.Elements), Kind = f.Kind, IsRockFragmentArea = f.IsRockFragmentArea });
         foreach (var d in s.Drops) world._defenseDrops.Add(new() { Id = d.Id, OwnerId = d.OwnerId, Gold = d.Gold,
             Position = d.Position, Kind = d.Kind, Item = d.Item, Buff = d.Buff, Remaining = d.Remaining, SpecialReward = d.SpecialReward });
-        foreach (var b in s.Bestiary) world._defenseBestiary.Add(b.Kind, b with { MaxHealth = b.MaxHealth * healthMigration });
+        foreach (var b in s.Bestiary) world._defenseBestiary.Add(b.Kind, b);
         foreach (var b in s.BotPlans) world._defenseBotPlans.Add(b.Id, new()
             { TargetId = b.TargetId, HealTargetId = b.HealTargetId, Goal = b.Goal, SpellTime = b.SpellTime, SpellTurn = b.SpellTurn });
         world._defenseBotPlanClock = s.BotClock;

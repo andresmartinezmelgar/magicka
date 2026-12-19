@@ -1,7 +1,7 @@
 import {ELEMENTS,COLORS,ATTACKS,CLASSES,MODES,MAPS,metric,matchPlayers,playersRanking,pingSummary,selectionUsage} from './model.mjs';
 import {escapeHtml as esc,formatNumber as fmt} from './format.mjs';
 import {selectionTime,selectionDetails,hasSelectionData,playerSelection} from './selection-view.mjs';
-import {tag} from './view-components.mjs';
+import {tag,metricNote} from './view-components.mjs';
 
 const ENEMIES=['Minion','Arquero','Mago invasor','Comandante','Tanque','Coloso','Corredor','Bruto','Detonador','Chamán','Conjurador ígneo','Tejedor glacial','Guardián rúnico','Prisma elemental','Oráculo de asedio'];
 const TIERS=['Plata','Oro','Platino','Diamante','Mítico'];
@@ -13,10 +13,10 @@ const SOURCES=['Directo','Área','Aura','Quemadura'];
 const HEADER=['runId','day','mode','map','gameVersion','network'];
 const totalMeasures=[['Daño a vida','damage'],['Daño a escudos','shieldDamage'],['Bajas','kills'],['Muertes','deaths'],['Lanzamientos','casts'],['Impactos','hits'],['Curación efectiva','healing'],['Escudo concedido','shieldGranted'],['Escudo reparado','shieldRepaired'],['Inmunidades','immuneHits'],['Exceso de daño','overkill'],['Fuego amigo','friendlyDamage'],['Daño propio','selfDamage'],['Reanimaciones','revives'],['Capturas','captures']];
 const sum = (items,fn) => items.reduce((n,x)=>n+fn(x),0);
-const detailSection=(title,body,note='')=>`<section class="match-section"><h3>${title}</h3>${note?`<p class="match-note">${note}</p>`:''}${body}</section>`;
+const detailSection=(title,body,note='')=>`<section class="match-section"><div class="metric-heading"><h3>${esc(title)}</h3>${metricNote(title,note)}</div>${body}</section>`;
 const missing=(message='Sin datos registrados en esta partida.')=>`<p class="match-empty">${message}</p>`;
 const number=v=>fmt(v,1);
-const stat=(label,value,description='')=>`<div class="detail-stat"><span>${label}</span><b>${value}</b>${description?`<small>${description}</small>`:''}</div>`;
+const stat=(label,value,description='')=>`<div class="detail-stat"><span>${label}</span><b>${value}</b>${metricNote(label,description)}</div>`;
 const stats=items=>`<div class="detail-grid match-stats">${items.map(([l,v,d])=>stat(l,v,d)).join('')}</div>`;
 const statRows=items=>items.length?`<dl class="match-values">${items.map(([l,v])=>`<div><dt>${l}</dt><dd>${v}</dd></div>`).join('')}</dl>`:missing();
 const table=(label,headers,rows)=>rows.length?`<div class="table-scroll match-table"><table class="table" aria-label="${esc(label)}"><thead><tr>${headers.map((h,i)=>`<th scope="col"${i?' class="number"':''}>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map((v,i)=>`<td${i?' class="number"':''}>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:missing();
@@ -69,7 +69,7 @@ function summary(report,bots,players){
   const support=[['Daño a vida',actorValue(report,actors,'damage')],['Daño a escudos',actorValue(report,actors,'shieldDamage')],['Daño recibido (vida)',actorValue(report,actors,'damageReceived')],['Daño absorbido',actorValue(report,actors,'shieldAbsorbed')],['Curación realizada',actorValue(report,actors,'healing')],['Curación recibida',actorValue(report,actors,'healingReceived')],['Escudo concedido',actorValue(report,actors,'shieldGranted')],['Escudo reparado',actorValue(report,actors,'shieldRepaired')],['Lanzamientos',actorValue(report,actors,'casts')],['Reanimaciones',actorValue(report,actors,'revives')]];
   const selection=selectionUsage(report);
   return stats(cards)+`<div class="match-columns">`+
-    detailSection('Combate de jugadores',statRows(support.filter(([,v])=>v!==null).map(([l,v])=>[l,number(v)])),scope+'. Los datos se agrupan por clase y equipo.')+
+    detailSection('Combate de jugadores ('+scope.toLowerCase()+')',statRows(support.filter(([,v])=>v!==null).map(([l,v])=>[l,number(v)])),scope+'. Los datos se agrupan por clase y equipo.')+
     detailSection('Totales de la partida',statRows(totalMeasures.filter(([,m])=>total(report,m)!==null).map(([l,m])=>[l,number(total(report,m))])),'Todos los actores, incluidos enemigos y entorno; no se suman a los totales de jugadores.')+`</div>`+
     (hasSelectionData(selection)?detailSection('Selección de elementos',selectionDetails(selection),'Tiempo acumulado de humanos con control del personaje.'): '')+
     (report.mode==='defense'&&report.tuning?detailSection('Ajustes de Supervivencia',stats([['Vida de enemigos',fmt(report.tuning.health)+' %'],['Daño de enemigos',fmt(report.tuning.damage)+' %']]),'Multiplicadores personalizados de la sala, adicionales a la dificultad.'): '');
@@ -81,7 +81,7 @@ function playersView(report,streams,bots,players){
   const snap=closingSnapshot(report,streams);
   const elemental=snap?playersRanking([snap],bots):[];
   const perElement=elemental.length?detailSection('Daño hostil por elemento y participante',table('Daño por elemento',['Participante',...ELEMENTS],elemental.map(p=>[esc(p.name||'Participante'),...ELEMENTS.map((_,k)=>number(p.health[k]+p.shield[k]))])),'Captura de telemetría del mismo cierre. Sus alias no se vinculan con los identificadores anónimos del histórico. Excluye fuego amigo y daño propio.') : '';
-  return detailSection('Por jugador',`<div class="match-players-grid">${rows.join('')}</div>`,report.participantsPartial?'Desglose parcial: faltan participantes en origen.':report.participants?.length?'Registro anónimo al finalizar la partida.':'Captura del mismo cierre; no incluye datos que no se transmitieron.')+perElement;
+  return detailSection('Por jugador',`${report.participantsPartial?'<p class="match-caution">Desglose parcial: faltan participantes en origen.</p>':''}<div class="match-players-grid">${rows.join('')}</div>`,report.participants?.length?'Registro anónimo al finalizar la partida.':'Captura del mismo cierre; no incluye datos que no se transmitieron.')+perElement;
 }
 function combatView(report,bots){
   const elementScope=combatGroups(report,'Element',bots,'element'),attackScope=combatGroups(report,'Attack',bots,'attack'),recipeScope=combatGroups(report,'Recipe',bots,'recipe');
@@ -100,9 +100,9 @@ function combatView(report,bots){
   const scope=bots?'Humanos y bots':'Solo humanos';
   return detailSection('Daño por elemento',bars+elementTable,elementScope.scope+' · daño efectivo a vida y escudos. Una mezcla reparte su daño entre elementos.')+
     `<div class="match-columns">${detailSection('Origen del daño',sourceTotal||(!elements.includes('element')&&sumDamage)?statRows(sourcesData.map(([l,v])=>[l,number(v)])):missing(),scope+' · cada impacto cuenta una vez.')}${detailSection('Absorción de escudo',actors.length&&keys(report,['actorShieldSource']).length?statRows([['Escudo personal',number(sum(actors,k=>metric(report,'actorShieldSource',k*2,'shieldAbsorbed')))],['Barrera',number(sum(actors,k=>metric(report,'actorShieldSource',k*2+1,'shieldAbsorbed')))]]):missing(),scope)}</div>`+
-    detailSection('Formas de ataque',table('Formas de ataque',['Ataque','Daño','Lanzamientos','Bajas','Curación'],attackRows.map(([k,d,c,b,h])=>[ATTACKS[k],number(d),fmt(c),fmt(b),number(h)])),attackScope.scope+' · las auras pueden causar daño sin un lanzamiento propio.')+
+    detailSection('Formas de ataque',table('Formas de ataque',['Ataque','Daño efectivo','Lanzamientos','Bajas','Curación efectiva'],attackRows.map(([k,d,c,b,h])=>[ATTACKS[k],number(d),fmt(c),fmt(b),number(h)])),attackScope.scope+' · las auras pueden causar daño sin un lanzamiento propio.')+
     detailSection('Combinaciones de hechizos',table('Combinaciones',['Combinación','Daño efectivo','Lanzamientos'],recipeRows.map(([k,d,c])=>[recipeName(k),number(d),fmt(c)])),recipeScope.scope+' · daño y lanzamientos por mezcla, sin sumar las aportaciones elementales otra vez.')+
-    detailSection('Clases y equipos',table('Clases y equipos',['Clase y equipo','Daño','Vida recibida (daño)','Escudo absorbido','Curación','Bajas','Muertes'],classRows),scope+' · valores acumulados por clase, no por individuo.');
+    detailSection('Clases y equipos',table('Clases y equipos',['Clase y equipo','Daño efectivo','Daño recibido (vida)','Daño absorbido (escudo)','Curación','Bajas','Muertes'],classRows),scope+' · valores acumulados por clase, no por individuo.');
 }
 function progressView(report){
   const economy=[['Oro ganado','goldEarned'],['Oro gastado','goldSpent'],['Subidas de nivel','levels'],['Objetos recogidos','collected']].filter(([,m])=>total(report,m)!==null).map(([l,m])=>[l,number(total(report,m))]);
@@ -111,10 +111,10 @@ function progressView(report){
   const enemyElements=keys(report,['enemyElement']).sort((a,b)=>a-b).map(k=>[`${ENEMIES[Math.floor(k/9)]} · ${ELEMENTS[k%9]}`,number(metric(report,'enemyElement',k,'damageReceived')),number(metric(report,'enemyElement',k,'shieldAbsorbed')),fmt(metric(report,'enemyElement',k,'immuneHits'))]);
   const drops=keys(report,['equipment']).filter(k=>k<TIERS.length).sort((a,b)=>a-b).map(k=>[TIERS[k],fmt(metric(report,'equipment',k,'collected'))]);
   const relics=keys(report,['relic']).sort((a,b)=>a-b).map(k=>[RELICS[k],fmt(metric(report,'relic',k,'collected'))]);
-  return `<div class="match-columns">${detailSection('Economía y niveles',statRows(economy),'Acumulado de todos los actores de la partida.')}${detailSection('Equipo y reliquias',statRows([...drops.map(([l,v])=>['Equipo · '+l,v]),...relics.map(([l,v])=>['Reliquia · '+l,v])]))}</div>`+
+  return `<div class="match-columns">${detailSection('Economía y niveles',statRows(economy),'Acumulado de todos los actores de la partida.')}${detailSection('Equipo y reliquias',statRows([...drops.map(([l,v])=>['Equipo · '+l,v]),...relics.map(([l,v])=>['Reliquia · '+l,v])]),'Objetos y reliquias obtenidos durante esta partida; no es el inventario actual.')}</div>`+
     detailSection('Enemigos',table('Enemigos',['Enemigo','Apariciones','Muertes','Vida inicial media','Daño causado'],enemyRows),'Todas las apariciones y muertes registradas por especie; no aplica el filtro de bots.')+
-    detailSection('Progresión de dificultad',table('Progresión',['Dificultad','Apariciones','Vida inicial media'],stageRows))+
-    detailSection('Daño recibido por enemigos',table('Resistencias por enemigo',['Enemigo / elemento','Vida perdida','Escudo absorbido','Inmunidades'],enemyElements));
+    detailSection('Progresión de dificultad',table('Progresión',['Nivel de dificultad','Enemigos aparecidos','Vida inicial media'],stageRows),'Apariciones agrupadas por el nivel temporal en el momento de generarse.')+
+    detailSection('Daño recibido por enemigos',table('Resistencias por enemigo',['Enemigo / elemento','Vida perdida','Escudo absorbido','Inmunidades'],enemyElements),'Daño efectivo recibido por especie y elemento; una inmunidad indica un impacto sin daño.');
 }
 function performanceView(report,streams){
   const latest=matchStreams(report,streams),p=pingSummary(latest);
@@ -126,7 +126,7 @@ function performanceView(report,streams){
   const sampleDetails=conns.filter(s=>s.performance?.samples.length).map(s=>`<details class="match-gear"><summary>${esc(s.players.find(p=>p.id===s.reporterId)?.name||`Cliente ${s.reporterId}`)} · ${s.performance.samples.length} muestras de rendimiento</summary>${table('Muestras de rendimiento',['Tiempo','FPS','Ping','Calidad reducida'],s.performance.samples.map(x=>[selectionTime(x.second),fmt(x.fps),x.ping==null?'—':fmt(x.ping,1)+' ms',x.reduced?'Sí':'No']))}</details>`).join('');
   return detailSection('Conexión de la partida',p.samples?stats([['Ping medio',fmt(p.mean,1)+' ms'],['Mínimo',fmt(p.min,1)+' ms'],['Máximo',fmt(p.max,1)+' ms'],['Respuestas',fmt(p.samples),fmt(p.reporters)+' conexiones']]):missing('No hay muestras de ping disponibles para esta partida.'),'Media ponderada por respuestas; las conexiones sin muestras no cuentan como 0 ms.')+
     detailSection('Rendimiento del juego',statRows(perf),'Informes acumulados de la partida; no son los FPS del navegador.')+
-    detailSection('Conexiones, FPS y reconexiones por cliente',table('Rendimiento por cliente',['Participante','Plataforma','Tiempo registrado','Ping medio','FPS de muestras','Cortes','Reconexiones','Recuperación','Reducc. calidad'],rows)+sampleDetails,'Última telemetría de cada cliente antes del cierre; puede ser parcial. No se combinan muestras de partidas distintas.');
+    detailSection('Conexiones, FPS y reconexiones por cliente',table('Rendimiento por cliente',['Participante','Plataforma','Tiempo registrado','Ping medio (ms)','FPS medios','Cortes','Reconexiones','Recuperación','Calidad reducida'],rows)+sampleDetails,'Última telemetría de cada cliente antes del cierre; puede ser parcial. No se combinan muestras de partidas distintas.');
 }
 
 export function renderMatchDetail(report,streams=[],bots=true,section='summary'){

@@ -77,7 +77,7 @@ public static partial class DefenseRules
         SurvivalDifficulty difficulty = SurvivalDifficulty.Normal) => (kind switch
     { MinionKind.Boss => 4200, MinionKind.Tank => 1200, MinionKind.Captain => 700, MinionKind.Mage => 380, MinionKind.Archer => 260,
         MinionKind.Runner => 200, MinionKind.Brute => 1500, MinionKind.Bomber => 240, MinionKind.Shaman => 540, MinionKind.Sentinel => 1900, MinionKind.Warlock => 920, MinionKind.Cryomancer => 760, MinionKind.Prism => 640, MinionKind.Oracle => 1400, _ => 340 })
-        * EnemyStrength(stage) * PartyHealthMultiplier(kind, party) * SurvivalDifficulties.HealthMultiplier(difficulty);
+        * EnemyStrength(stage) * PartyHealthMultiplier(kind, party) * SurvivalDifficulties.HealthMultiplier(difficulty, stage);
     public static int PassiveCost(int level) => SurvivalPowerCost(level, SurvivalPassivePrices);
     public static float BerserkerDuration(int level) => 4 + level * 0.5f;
     public static float BerserkerPower(int level) => 1.4f + level * 0.1f;

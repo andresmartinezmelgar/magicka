@@ -57,15 +57,15 @@ internal static class DefenseScalingTests
             Update(w);
             Near(body.MaxHealth, soloHealth * 1.2f, "No aumentó la vida con el segundo defensor.");
             Near(body.Health / body.MaxHealth, .4f, "Entrar curó al enemigo.");
-            Near((float)Get(enemy, "Strength"), 1.1f, "No aumentó la potencia.");
+            Near((float)Get(enemy, "Strength"), .75f * 1.1f, "No aumentó la potencia.");
             body.Position = p.Position + new V2(1, 0); p.Invulnerable = 0; float health = p.Health;
             Set(enemy, "Attack", 0f); Call(w, "TickMinion", enemy, GameWorld.StepSeconds);
-            Near(health - p.Health, DefenseRules.MinionMeleeAttack(MinionKind.Melee) * 1.1f, "El golpe real no usa el nuevo daño.");
+            Near(health - p.Health, DefenseRules.MinionMeleeAttack(MinionKind.Melee) * .75f * 1.1f, "El golpe real no usa el nuevo daño.");
             int spawned = w.Snapshot().Defense!.Bestiary.Single(b => b.Kind == MinionKind.Melee).Spawned;
             w.RemovePlayer(other.Id); Update(w);
             Near(body.MaxHealth, soloHealth, "Se conservó la vida del grupo que salió.");
             Near(body.Health / body.MaxHealth, .4f, "Salir restauró el porcentaje perdido.");
-            Near((float)Get(enemy, "Strength"), 1, "Se conservó el daño del grupo anterior.");
+            Near((float)Get(enemy, "Strength"), .75f, "Se conservó el daño del grupo anterior.");
             Check(w.Snapshot().Defense!.Bestiary.Single(b => b.Kind == MinionKind.Melee).Spawned == spawned,
                 "Recalcular el bestiario contó otra aparición.");
         });
@@ -91,7 +91,7 @@ internal static class DefenseScalingTests
             var (w, _) = World(3); Update(w);
             var enemy = Spawn(w, MinionKind.Boss); var body = Body(enemy);
             Near(body.MaxHealth, DefenseRules.MinionHealth(MinionKind.Boss, 1, 4), "El coloso ignora a los aliados activos.");
-            Near((float)Get(enemy, "Strength"), 1.3f, "La potencia no reconoce cuatro defensores.");
+            Near((float)Get(enemy, "Strength"), .75f * 1.3f, "La potencia no reconoce cuatro defensores.");
             foreach (var bot in w.Players.Values.Where(p => p.Bot)) { bot.Health = 0; bot.Respawn = 5; }
             Update(w);
             Near(body.MaxHealth, DefenseRules.MinionHealth(MinionKind.Boss, 1, 1), "Los bots caídos siguen contando.");

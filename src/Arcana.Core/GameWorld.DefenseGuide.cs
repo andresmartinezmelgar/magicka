@@ -16,9 +16,9 @@ public sealed partial class GameWorld
         if (DefenseRules.SpellcastingEnemy(kind))
         {
             var spell = new SpellRecipe(DefenseRules.EnemySpell(kind, 0, 4, false));
-            var damage = BestiaryCatalogue.SpellDamage(kind, spell);
-            attack = enemy.Strength * damage.Minimum;
-            maximum = enemy.Strength * damage.Maximum;
+            var damage = BestiaryCatalogue.SpellDamageAtStrength(kind, spell, enemy.Strength);
+            attack = damage.Minimum;
+            maximum = damage.Maximum;
         }
         _defenseBestiary.TryGetValue(kind, out var previous);
         _defenseBestiary[kind] = new(kind, _defenseDifficulty, enemy.Body.MaxHealth, attack, maximum,

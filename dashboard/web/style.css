@@ -103,3 +103,22 @@ body:has(#detail[open]){overflow:hidden}
   .kpi{padding:14px 10px}
   .kpi-value{font-size:24px}
 }
+
+/* Cabeceras legibles y comentarios desplegables: no ocupar espacio con explicaciones repetidas. */
+.page-heading .subtitle:empty{display:none}
+.metric-heading{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;min-width:0}
+.metric-heading h2,.metric-heading h3{flex:1;min-width:0}
+.metric-note{display:inline-block;max-width:100%;font-size:12px;color:var(--muted)}
+.metric-note summary{list-style:none;display:inline-grid;place-items:center;min-width:36px;min-height:36px;cursor:pointer;color:var(--gold);border-radius:5px}
+.metric-note summary::-webkit-details-marker{display:none}
+.metric-note summary span{width:18px;height:18px;display:grid;place-items:center;border:1px solid currentColor;border-radius:50%;font-weight:650;font-size:12px}
+.metric-note summary:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.metric-note[open]{flex-basis:100%;width:100%;display:block}
+.metric-note p,.panel-head .metric-note p,dialog .metric-note p{font-size:12px;color:#bdcada;line-height:1.55;margin:4px 0 8px;overflow-wrap:anywhere}
+.kpi-label{align-items:flex-start;flex-wrap:wrap;font-size:12px}
+.kpi-label>span{flex:1}
+.kpi{min-height:112px}
+.match-section .metric-heading h3{margin:8px 0 10px}
+.table th{text-transform:none;letter-spacing:0;font-size:11px;color:#aab8ca}
+.table td{font-size:12px}
+@media(max-width:600px){.metric-note summary{min-width:40px;min-height:40px}.kpi-label{font-size:12px}.kpi{padding:12px}.table th,.table td{padding:10px 12px}}

@@ -7,10 +7,10 @@ import {dayRange,deduplicate} from './model.mjs';
 import * as cloud from './public-data.mjs';
 import {renderMatchDetail} from './match-detail.mjs';
 const $=s=>document.querySelector(s);
-const views={overview:['Resumen','Todo lo que ocurre.','Partidas, elementos y jugadores en una sola vista.'],live:['En directo','La arena, en este instante.','Partidas activas, participantes y daño acumulado.'],matches:['Partidas','Cada partida cuenta.','Consulta la actividad y abre una partida para ver su desglose.'],players:['Jugadores','Quienes marcan la diferencia.','Daño, bajas y participación dentro de cada partida.'],elements:['Elementos y ataques','El poder de cada elemento.','Compara el daño efectivo, las formas de ataque y su origen.'],connection:['Conexión','El ritmo de la conexión.','Ping ponderado, muestras recibidas y rendimiento del juego.']};
+const views={overview:['Resumen','Resumen de partidas',''],live:['En directo','Partidas activas',''],matches:['Partidas','Historial de partidas',''],players:['Jugadores','Jugadores por partida',''],elements:['Elementos y ataques','Elementos y ataques',''],connection:['Conexión','Conexión y rendimiento','']};
 let remembered={};try{remembered=JSON.parse(sessionStorage.getItem('arcana-dashboard-view')||'{}');}catch{}
-const state={view:location.hash.slice(1) in views?location.hash.slice(1):remembered.view||'overview',days:remembered.days||7,range:dayRange(remembered.days===30?30:7),mode:remembered.mode||'',status:remembered.status||'completed',bots:remembered.bots!==false,source:'public',historyReady:false,liveReady:false,cache:false,updated:0,error:'',liveError:'',historyResponded:false,liveResponded:false,loading:true,search:'',extraRows:0};
-if(!(state.view in views))state.view='overview';
+const state={view:Object.hasOwn(views,location.hash.slice(1))?location.hash.slice(1):remembered.view||'overview',days:remembered.days||7,range:dayRange(remembered.days===30?30:7),mode:remembered.mode||'',status:remembered.status||'completed',bots:remembered.bots!==false,source:'public',historyReady:false,liveReady:false,cache:false,updated:0,error:'',liveError:'',historyResponded:false,liveResponded:false,loading:true,search:'',extraRows:0};
+if(!Object.hasOwn(views,state.view))state.view='overview';
 const PAGE_SIZE = 50;
 const rowLimit = () => (state.view === 'overview' ? 5 : PAGE_SIZE) + state.extraRows;
 const {renderers} = createDashboardViews(state,rowLimit);
@@ -43,15 +43,17 @@ function render(){normalize();persist();const d=data();$('#navigation').innerHTM
  $('#notice').textContent = notice;
 
  const error = inLiveView ? state.liveError : state.error;
+ const previousNotes = new Set([...document.querySelectorAll('#content details.metric-note[open]')].map(el=>el.dataset.metricNote));
  $('#content').innerHTML = available ? renderers[state.view](d)
    : state.loading ? empty('Cargando estadísticas', 'Consultando el servidor de Arcana Arena.')
    : empty('Datos no accesibles', esc(error || 'El servidor aún no ha devuelto estadísticas para esta sección.'), true);
+ for(const el of document.querySelectorAll('#content details.metric-note')) if(previousNotes.has(el.dataset.metricNote)) el.open=true;
  $('#coverage').textContent=hasHistory?`${state.start} — ${state.end} UTC · ${fmt(d.reports.length)} partidas · ${fmt(d.documents)} documentos${d.invalid+d.liveInvalid?' · '+fmt(d.invalid+d.liveInvalid)+' inválidos omitidos':''}${d.conflicts?' · '+d.conflicts+' cabeceras incompatibles':''}${d.totals.dropped?' · Desglose incompleto en origen':''}`:'Historial sin datos cargados';
  if(state.source==='public'&&state.publicCoverage){const c=state.publicCoverage;$('#coverage').textContent+=` · Disponible ${c.start} — ${c.end} UTC${c.partial?' · Cobertura parcial por límites o registros omitidos':''}${c.stale?' · Última copia disponible':''}`;}
  $('#updated').textContent=state.updated?'Última actualización '+stamp(state.updated):'Esperando conexión';
  $('#export').disabled=!hasHistory;
 }
-function setView(view){if(!(view in views))return;state.view=view;state.extraRows=0;state.search='';history.replaceState(null,'','#'+view);render();window.scrollTo({top:0,behavior:'instant'});}
+function setView(view){if(!Object.hasOwn(views,view))return;state.view=view;state.extraRows=0;state.search='';history.replaceState(null,'','#'+view);render();window.scrollTo({top:0,behavior:'instant'});}
 function showSettings(){if(!$('#settings').open)$('#settings').showModal();}
 function connect() {
   if (state.source === 'import') {

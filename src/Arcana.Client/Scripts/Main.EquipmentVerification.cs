@@ -258,6 +258,18 @@ public partial class Main
                 "El resumen no filtra ceros y cancelaciones, pierde penalizaciones o muestra conjuntos de una sola pieza.");
             Check(panel.Totals.Contains("Suma: +100%") && panel.Totals.Contains("Botas · Mítico: +50%") &&
                 panel.Totals.Contains("Pecho · Plata: +50%"), "El límite oculta la suma o el origen de las dos aportaciones.");
+            // Cero, una, dos y tres piezas conservan la misma rejilla de dos columnas.
+            foreach (int count in new[] { 0, 1, 2, 3 })
+            {
+                var pieces = original.Items.Where(i => i.Slot == EquipmentSlot.Chest).Take(count).ToArray();
+                Show(original with { Items = pieces, Loadout = new() });
+                panel.PressInspect(EquipmentSlot.Chest);
+                var picker = (GridContainer)panel.FindChild("EquipmentPickerGrid", true, false);
+                Check(panel.PickerColumns == 2 && panel.PickerItems.Length == count &&
+                    picker.GetChildCount() == count + count % 2 &&
+                    (picker.FindChild("EquipmentEmptyCell", false, false) != null) == (count % 2 != 0),
+                    "El ancho del inventario depende del número de piezas.");
+            }
             Show(original); SaveAccountCache();
             string cacheBefore = System.IO.File.ReadAllText(AccountCache);
             GD.Print("EQUIPMENT_ACTIVE_BONUSES_OK: sin equipo, efectos cancelados, penalización activa, límite real y conjunto inactivo.");
@@ -274,7 +286,7 @@ public partial class Main
                             "Aparece una mejora de partida en el inventario permanente.");
                 }
                 var tiers = panel.PickerItems.Select(id => original.Items.Single(i => i.Id == id).Tier).ToArray();
-                Check(panel.PickerVisible && tiers.SequenceEqual(Enum.GetValues<ItemTier>().Reverse()) && panel.PickerColumns is >= 1 and <= 3,
+                Check(panel.PickerVisible && tiers.SequenceEqual(Enum.GetValues<ItemTier>().Reverse()) && panel.PickerColumns == 2,
                     "El selector no abre una rejilla ordenada de mayor a menor calidad.");
                 panel.PressChoice(original.Items.Single(i => i.Slot == slot && i.Tier == ItemTier.Diamond).Id);
                 Check(((EquipmentAvatar)panel.FindChild("EquipmentWizardAvatar", true, false)).EquippedHaloCount ==
