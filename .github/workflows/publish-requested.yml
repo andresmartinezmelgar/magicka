@@ -102,3 +102,5 @@ jobs:
           (cd "$RUNNER_TEMP/published-release" && sha256sum --check SHA256SUMS.txt --ignore-missing)
           (cd "$RUNNER_TEMP/published-release" && sha256sum --check SHA256SUMS-GooglePlay.txt)
           printf 'Tag, APK, AAB, ZIP y RAR publicados; SHA-256 verificados.\n' >> "$GITHUB_STEP_SUMMARY"
+
+# Reintento solicitado: ajuste del editor en pantallas compactas sin omitir sus pruebas.

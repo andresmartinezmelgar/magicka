@@ -65,7 +65,7 @@ public partial class MobileSettingsPanel : Control
         frame.AddChild(scroll); Ui.VisibleVerticalScroll(scroll);
         var box = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         box.AddThemeConstantOverride("separation", 8); scroll.AddChild(box);
-        var help = Ui.Label("Ajusta los controles y el HUD. Puedes recuperar los elementos ocultos desde la lista.", 16, Ui.Muted);
+        var help = Ui.Label("Ajusta los controles y el HUD. Si no hay espacio para mover un botón, reduce su tamaño individual o el tamaño general. Recupera los elementos ocultos desde la lista.", 16, Ui.Muted);
         help.AutowrapMode = TextServer.AutowrapMode.WordSmart; box.AddChild(help);
         _sliders = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }; _sliders.AddThemeConstantOverride("separation", 8); box.AddChild(_sliders);
         BuildFields();

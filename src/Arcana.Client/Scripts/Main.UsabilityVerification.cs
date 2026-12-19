@@ -12,6 +12,7 @@ public partial class Main
     private UsabilityFixture? _usabilityFixture;
     private string? _usabilityCaptures;
     private Vector2 _controlBefore;
+    private float _usabilityTouchSize;
     private async void StartUsabilitySmoke(string[] args)
     {
         _usabilitySmoke = true; _usabilityStarted = Time.GetTicksMsec();
@@ -167,6 +168,24 @@ public partial class Main
                         VerifyTouchClearance(editing);
                         destination = FindDestination();
                     }
+                    // En el editor se ven simultáneamente todos los paneles,
+                    // incluso los que no aparecen durante una partida. Si siguen
+                    // llenando la pantalla, liberar espacio ajustando uno de ellos
+                    // mediante su control de tamaño real.
+                    if (!destination.HasValue)
+                    {
+                        foreach (var panelArea in editing.HudAreas.Where(a => a.Widget != null && a.OccupiesSpace(editing.Settings, editing.EditorMode))
+                            .OrderByDescending(a => a.Bounds.Size.X * a.Bounds.Size.Y).ToArray())
+                        {
+                            var before = editing.LayoutRectangles.ToDictionary(p => p.Key, p => p.Value);
+                            if (!editing.SelectEditorControl(panelArea.Name) || !editing.ResizeSelectedControl(TouchSettings.MinimumControlScale)) continue;
+                            foreach (var (key, rect) in before)
+                                Check(editing.LayoutRectangles[key] == rect, "Ajustar un panel desplaza " + key);
+                            VerifyTouchClearance(editing);
+                            destination = FindDestination();
+                            if (destination.HasValue) break;
+                        }
+                    }
                     var source = editing.LayoutRectangles[editedKey];
                     var grabs = new[] { source.GetCenter(), source.Position + Vector2.One * 3,
                         new Vector2(source.End.X - 3, source.Position.Y + 3),
@@ -218,7 +237,7 @@ public partial class Main
                     Check(!ControlsOpen, "Guardar no cierra los ajustes.");
                     Check(_accountProfilePanel?.IsVisibleInTree() == true, "Guardar no devuelve al perfil.");
                     var config = DevicePreferences.Read<TouchSettings>("touch-controls")!;
-                    Check(config.LeftHanded && config.Positions.ContainsKey("TouchSelf") && Math.Abs(config.Size - 1.15f) < .01 && Math.Abs(config.DeadZone - .2f) < .01,
+                    Check(config.LeftHanded && config.Positions.ContainsKey("TouchSelf") && Math.Abs(config.Size - _usabilityTouchSize) < .01 && Math.Abs(config.DeadZone - .2f) < .01,
                         "Los ajustes táctiles no se guardan en disco.");
                     Check(Math.Abs(config.ControlScale("TouchElementFire") - .85f) < .01f && config.ControlScale("TouchElementWater") == 1,
                         "El tamaño individual no se guarda en disco.");
@@ -259,7 +278,11 @@ public partial class Main
                     var touchSettings = (Button)_accountProfilePanel!.FindChild("ProfileTouchControls", true, false);
                     Check(!touchSettings.Disabled, "Mi perfil desactiva los ajustes locales.");
                     touchSettings.EmitSignal(BaseButton.SignalName.Pressed);
-                    ((HSlider)_controlsSettings!.FindChild("TouchSize", true, false)).Value = 1.15;
+                    // En teléfonos compactos, editar con el tamaño mínimo permitido
+                    // deja espacio para un desplazamiento real. Los tamaños extremos
+                    // se comprueban por separado en VerifyTouchLayoutVariants.
+                    _usabilityTouchSize = GetViewport().GetVisibleRect().Size.X <= 800 ? .75f : 1.15f;
+                    ((HSlider)_controlsSettings!.FindChild("TouchSize", true, false)).Value = _usabilityTouchSize;
                     ((HSlider)_controlsSettings.FindChild("TouchDeadZone", true, false)).Value = .2;
                     ((HSlider)_controlsSettings.FindChild("TouchSensitivity", true, false)).Value = 1.2;
                     ((CheckBox)_controlsSettings.FindChild("TouchLeftHanded", true, false)).ButtonPressed = true;
