@@ -12,6 +12,10 @@ on:
         description: 'Generar el AAB firmado de Google Play para pruebas de compras'
         type: boolean
         default: false
+      require_permanent_signature:
+        description: 'Exigir el certificado Android permanente en la APK candidata'
+        type: boolean
+        default: false
       publish_stable:
         description: 'Publicar versión estable y tag desde main (solo por petición expresa)'
         type: boolean
@@ -44,6 +48,7 @@ jobs:
           python3 scripts/test-raspberry-auto-update.py
           python3 scripts/test-raspberry-generations.py
           python3 scripts/test-rolling-deploy.py
+          python3 scripts/test-server-security.py
       - name: Verificar aislamiento e integridad de publicaciones de prueba
         run: |
           python3 scripts/test-preview-release.py
@@ -710,7 +715,7 @@ jobs:
             mv -f "$apk.signed" "$apk"
             status="PERMANENTE"
             echo 'APK firmada con el certificado estable para Google OAuth.'
-          elif [[ "${{ inputs.publish_preview }}" == "true" || "${{ inputs.publish_stable }}" == "true" ]]; then
+          elif [[ "${{ inputs.publish_preview }}" == "true" || "${{ inputs.publish_stable }}" == "true" || "${{ inputs.require_permanent_signature }}" == "true" ]]; then
             echo '::error::La APK solicitada necesita la firma permanente de Arcana Arena.'
             exit 1
           else

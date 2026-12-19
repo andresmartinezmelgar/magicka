@@ -1,5 +1,13 @@
 # Cambios
 
+## 0.29.83
+
+- Inventario: cuadrícula constante de dos columnas, incluso con un solo objeto.
+- Supervivencia: la primera oleada tiene un 25 % menos de vida y daño; desde la segunda se mantienen los multiplicadores normales de cada dificultad.
+- Observatorio: títulos y cabeceras claros, ayudas breves bajo demanda y tablas legibles.
+- Seguridad: verificación de tags firmados para publicaciones y actualizaciones, aislamiento de montajes del servidor e integridad de herramientas de compilación.
+- Cliente, servidor y Observatorio comparten la versión 0.29.83.
+
 ## 0.29.82
 
 - Inventario: acciones de venta, equipo y mejora en una fila, tarjetas adaptadas al número de objetos y menos espacio desaprovechado.

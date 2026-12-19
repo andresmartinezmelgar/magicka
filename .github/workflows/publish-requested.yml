@@ -1,138 +1,48 @@
-name: Publicacion estable 0.29.82 solicitada
+name: Compilacion solicitada 0.29.83
 
-# Petición expresa: publicar la versión estable de main y entregar la APK firmada.
-# Conservar el candidato firmado por separado mientras se ejecutan todas las pruebas.
-# Solo la versión 0.29.82 solicitada se publica. La compilación manual comprueba todas las pruebas antes de etiquetar.
-# Publica después de comprobar cliente, servidor y la exclusión del instalador en el AAB.
-# Valida el inventario compacto, las partidas locales contra IA y el Observatorio responsive.
+# La APK candidata utiliza la firma Android permanente. No se crea una release
+# estable ni se despliega hasta autorizar el tag con la firma SSH del propietario.
 on:
   push:
     branches: [main]
     paths: [.github/workflows/publish-requested.yml]
 
 concurrency:
-  group: arcana-publicar-0-29-82
+  group: arcana-compilar-0-29-83
   cancel-in-progress: true
 
 permissions:
-  contents: write
+  contents: read
   actions: write
 
 jobs:
-  publish-requested-version:
-    if: >-
-      github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publicar Arcana Arena 0.29.82'
+  build-requested-version:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Preparar Arcana Arena 0.29.83'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
     env:
       TARGET_SHA: ${{ github.sha }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 100
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.TARGET_SHA }}
-      - name: Verificar que la revisión solicitada sigue vigente
-        id: preflight
-        env:
-          GH_TOKEN: ${{ github.token }}
+          persist-credentials: false
+      - name: Validar version y lanzar CI sin publicar
         shell: bash
         run: |
           set -euo pipefail
-          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
-          if [[ "$(tr -d '\r\n' < VERSION)" != '0.29.82' || "$current" != "$TARGET_SHA" ]]; then
-            echo 'eligible=false' >> "$GITHUB_OUTPUT"
-            echo 'Revisión o versión sustituida: no se publica.' >> "$GITHUB_STEP_SUMMARY"
-          elif gh release view v0.29.82 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo 'eligible=false' >> "$GITHUB_OUTPUT"
-            echo 'La publicación solicitada ya existe; no se sobrescribe.' >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo 'eligible=true' >> "$GITHUB_OUTPUT"
-          fi
-      - name: Comprobar la versión y activar la publicación estable
-        if: steps.preflight.outputs.eligible == 'true'
-        id: build
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$GITHUB_REF_NAME" = main
-          test "$(tr -d '\r\n' < VERSION)" = '0.29.82'
-          python3 scripts/version-support.py check .
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')" = "$TARGET_SHA"
-          gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref main -f publish_preview=false -f publish_stable=true -f build_play_bundle=true
-          run_id=''
+          test "$(tr -d '\r\n' < VERSION)" = 0.29.83
+          python3 scripts/version-support.py check .
+          gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref main \
+            -f publish_preview=false -f publish_stable=false -f build_play_bundle=false -f require_permanent_signature=true
+          run_id=""
           for attempt in $(seq 1 60); do
-            run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$TARGET_SHA&event=workflow_dispatch&per_page=10" \
-              --jq ".workflow_runs[] | select(.head_sha == \"$TARGET_SHA\" and .head_branch == \"main\") | .id" | head -n1)
+            run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$TARGET_SHA&event=workflow_dispatch&per_page=20" --jq '.workflow_runs[] | select(.head_branch == "main") | .id' | head -n1)
             if [ -n "$run_id" ]; then break; fi
             sleep 3
           done
           test -n "$run_id"
-          printf 'ci_run_id=%s\n' "$run_id" >> "$GITHUB_OUTPUT"
-          printf 'Compilación y publicación: https://github.com/%s/actions/runs/%s\n' "$GITHUB_REPOSITORY" "$run_id" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Compilacion: https://github.com/%s/actions/runs/%s\n' "$GITHUB_REPOSITORY" "$run_id" >> "$GITHUB_STEP_SUMMARY"
           gh run watch "$run_id" --repo "$GITHUB_REPOSITORY" --exit-status --interval 20
-      - name: Verificar tag, publicación y SHA-256 de APK y paquetes Windows
-        if: steps.preflight.outputs.eligible == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          version=0.29.82
-          tag="v$version"
-          release="repos/$GITHUB_REPOSITORY/releases/tags/$tag"
-          test "$(gh api "$release" --jq '.target_commitish')" = "$TARGET_SHA"
-          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq '.object.sha')" = "$TARGET_SHA"
-          test "$(gh api "$release" --jq '.draft')" = false
-          test "$(gh api "$release" --jq '.prerelease')" = false
-          mkdir -p "$RUNNER_TEMP/published-release"
-          gh release download "$tag" --repo "$GITHUB_REPOSITORY" \
-            --pattern "ArcanaArena-v$version-Android-arm64.apk" \
-            --pattern "ArcanaArena-v$version-Windows-x64.zip" \
-            --pattern "ArcanaArena-v$version-Windows-x64.rar" \
-            --pattern "ArcanaArena-v$version-GooglePlay-arm64.aab" --pattern SHA256SUMS-GooglePlay.txt --pattern SHA256SUMS.txt --dir "$RUNNER_TEMP/published-release"
-          test "$(stat -c %s "$RUNNER_TEMP/published-release/ArcanaArena-v$version-Android-arm64.apk")" -gt 1048576
-          test "$(stat -c %s "$RUNNER_TEMP/published-release/ArcanaArena-v$version-Windows-x64.zip")" -gt 1048576
-          test "$(stat -c %s "$RUNNER_TEMP/published-release/ArcanaArena-v$version-Windows-x64.rar")" -gt 1048576
-          (cd "$RUNNER_TEMP/published-release" && sha256sum --check SHA256SUMS.txt --ignore-missing)
-          (cd "$RUNNER_TEMP/published-release" && sha256sum --check SHA256SUMS-GooglePlay.txt)
-          printf 'Tag, APK, AAB, ZIP y RAR publicados; SHA-256 verificados.\n' >> "$GITHUB_STEP_SUMMARY"
-
-  verify-public-deployment:
-    name: Comprobar servidor Raspberry y Observatorio publicado
-    needs: publish-requested-version
-    if: github.event.head_commit.message == 'Publicar Arcana Arena 0.29.82'
-    runs-on: ubuntu-latest
-    timeout-minutes: 70
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.sha }}
-      - name: Esperar actualización automática y comprobar las dos versiones
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PUBLIC_URL: https://familiamelgar.duckdns.org
-          EXPECTED_VERSION: '0.29.82'
-        shell: bash
-        run: |
-          set -euo pipefail
-          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v$EXPECTED_VERSION" --jq '.target_commitish')" = "$GITHUB_SHA"
-          for attempt in $(seq 1 60); do
-            server=$(curl --fail --silent --show-error --max-time 10 "$PUBLIC_URL/health" 2>/dev/null | jq -r 'select(.status=="ok") | .version // empty' || true)
-            web=$(curl --fail --silent --show-error --max-time 10 "$PUBLIC_URL/version.json" 2>/dev/null | jq -r '.version // empty' || true)
-            if [[ "$server" == "$EXPECTED_VERSION" && "$web" == "$EXPECTED_VERSION" ]] &&
-              curl -fsS --max-time 10 "$PUBLIC_URL/" | grep -q 'id="build-label"' &&
-              curl -fsS --max-time 10 "$PUBLIC_URL/style.css?v=$EXPECTED_VERSION" -o "$RUNNER_TEMP/public-style.css" &&
-              cmp -s dashboard/web/style.css "$RUNNER_TEMP/public-style.css" &&
-              curl -fsS --max-time 10 "$PUBLIC_URL/match-detail.mjs?v=$EXPECTED_VERSION" -o "$RUNNER_TEMP/public-match-detail.mjs" &&
-              cmp -s dashboard/web/match-detail.mjs "$RUNNER_TEMP/public-match-detail.mjs"; then
-              echo "Servidor y Observatorio publicados: $EXPECTED_VERSION (CSS y modal idénticos al commit)" >> "$GITHUB_STEP_SUMMARY"
-              exit 0
-            fi
-            printf 'Intento %s: servidor=%s web=%s; esperando actualización por tag.\n' "$attempt" "${server:-no accesible}" "${web:-no accesible}"
-            sleep 60
-          done
-          echo "::error::La Raspberry no confirmó la versión solicitada. Revisar Nginx y el actualizador por tags."
-          exit 1
