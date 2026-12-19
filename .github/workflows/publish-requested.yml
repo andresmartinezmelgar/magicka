@@ -1,17 +1,17 @@
-name: Publicacion estable 0.29.81 solicitada
+name: Publicacion estable 0.29.82 solicitada
 
 # Petición expresa: publicar la versión estable de main y entregar la APK firmada.
 # Conservar el candidato firmado por separado mientras se ejecutan todas las pruebas.
-# Solo la versión 0.29.81 solicitada se publica. La compilación manual comprueba todas las pruebas antes de etiquetar.
+# Solo la versión 0.29.82 solicitada se publica. La compilación manual comprueba todas las pruebas antes de etiquetar.
 # Publica después de comprobar cliente, servidor y la exclusión del instalador en el AAB.
-# Valida los mapas filtrados, las tres tarjetas online y el acceso directo a Supervivencia.
+# Valida el inventario compacto, las partidas locales contra IA y el Observatorio responsive.
 on:
   push:
     branches: [main]
     paths: [.github/workflows/publish-requested.yml]
 
 concurrency:
-  group: arcana-publicar-0-29-81
+  group: arcana-publicar-0-29-82
   cancel-in-progress: true
 
 permissions:
@@ -21,7 +21,7 @@ permissions:
 jobs:
   publish-requested-version:
     if: >-
-      github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publicar Arcana Arena 0.29.81'
+      github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publicar Arcana Arena 0.29.82'
     env:
       TARGET_SHA: ${{ github.sha }}
     runs-on: ubuntu-latest
@@ -38,10 +38,10 @@ jobs:
         run: |
           set -euo pipefail
           current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
-          if [[ "$(tr -d '\r\n' < VERSION)" != '0.29.81' || "$current" != "$TARGET_SHA" ]]; then
+          if [[ "$(tr -d '\r\n' < VERSION)" != '0.29.82' || "$current" != "$TARGET_SHA" ]]; then
             echo 'eligible=false' >> "$GITHUB_OUTPUT"
             echo 'Revisión o versión sustituida: no se publica.' >> "$GITHUB_STEP_SUMMARY"
-          elif gh release view v0.29.81 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          elif gh release view v0.29.82 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo 'eligible=false' >> "$GITHUB_OUTPUT"
             echo 'La publicación solicitada ya existe; no se sobrescribe.' >> "$GITHUB_STEP_SUMMARY"
           else
@@ -56,7 +56,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$GITHUB_REF_NAME" = main
-          test "$(tr -d '\r\n' < VERSION)" = '0.29.81'
+          test "$(tr -d '\r\n' < VERSION)" = '0.29.82'
           python3 scripts/version-support.py check .
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')" = "$TARGET_SHA"
           gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref main -f publish_preview=false -f publish_stable=true -f build_play_bundle=true
@@ -78,7 +78,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          version=0.29.81
+          version=0.29.82
           tag="v$version"
           release="repos/$GITHUB_REPOSITORY/releases/tags/$tag"
           test "$(gh api "$release" --jq '.target_commitish')" = "$TARGET_SHA"
@@ -101,17 +101,20 @@ jobs:
   verify-public-deployment:
     name: Comprobar servidor Raspberry y Observatorio publicado
     needs: publish-requested-version
-    if: github.event.head_commit.message == 'Publicar Arcana Arena 0.29.81'
+    if: github.event.head_commit.message == 'Publicar Arcana Arena 0.29.82'
     runs-on: ubuntu-latest
     timeout-minutes: 70
     permissions:
       contents: read
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
       - name: Esperar actualización automática y comprobar las dos versiones
         env:
           GH_TOKEN: ${{ github.token }}
           PUBLIC_URL: https://familiamelgar.duckdns.org
-          EXPECTED_VERSION: '0.29.81'
+          EXPECTED_VERSION: '0.29.82'
         shell: bash
         run: |
           set -euo pipefail
@@ -120,8 +123,12 @@ jobs:
             server=$(curl --fail --silent --show-error --max-time 10 "$PUBLIC_URL/health" 2>/dev/null | jq -r 'select(.status=="ok") | .version // empty' || true)
             web=$(curl --fail --silent --show-error --max-time 10 "$PUBLIC_URL/version.json" 2>/dev/null | jq -r '.version // empty' || true)
             if [[ "$server" == "$EXPECTED_VERSION" && "$web" == "$EXPECTED_VERSION" ]] &&
-              curl -fsS --max-time 10 "$PUBLIC_URL/" | grep -q 'id="build-label"'; then
-              echo "Servidor y Observatorio publicados: $EXPECTED_VERSION" >> "$GITHUB_STEP_SUMMARY"
+              curl -fsS --max-time 10 "$PUBLIC_URL/" | grep -q 'id="build-label"' &&
+              curl -fsS --max-time 10 "$PUBLIC_URL/style.css?v=$EXPECTED_VERSION" -o "$RUNNER_TEMP/public-style.css" &&
+              cmp -s dashboard/web/style.css "$RUNNER_TEMP/public-style.css" &&
+              curl -fsS --max-time 10 "$PUBLIC_URL/match-detail.mjs?v=$EXPECTED_VERSION" -o "$RUNNER_TEMP/public-match-detail.mjs" &&
+              cmp -s dashboard/web/match-detail.mjs "$RUNNER_TEMP/public-match-detail.mjs"; then
+              echo "Servidor y Observatorio publicados: $EXPECTED_VERSION (CSS y modal idénticos al commit)" >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
             printf 'Intento %s: servidor=%s web=%s; esperando actualización por tag.\n' "$attempt" "${server:-no accesible}" "${web:-no accesible}"
@@ -129,42 +136,3 @@ jobs:
           done
           echo "::error::La Raspberry no confirmó la versión solicitada. Revisar Nginx y el actualizador por tags."
           exit 1
-
-  consolidate-branches:
-    name: Retirar ramas automáticas revisadas
-    if: github.event.head_commit.message == 'Publicar Arcana Arena 0.29.81'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      pull-requests: write
-    steps:
-      - name: Confirmar integración y retirar únicamente las refs inventariadas
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          api="repos/$GITHUB_REPOSITORY"
-          test "$(gh api "$api/git/ref/heads/main" --jq '.object.sha')" = "$GITHUB_SHA"
-          while read -r branch expected decision; do
-            actual=$(gh api "$api/git/ref/heads/$branch" --jq '.object.sha' 2>/dev/null || true)
-            if [[ -z "$actual" ]]; then continue; fi
-            test "$actual" = "$expected" || { echo "::error::La rama $branch cambió; no se borra."; exit 1; }
-            if [[ "$decision" == 'merge' ]]; then
-              status=$(gh api "$api/compare/$expected...$GITHUB_SHA" --jq '.status')
-              [[ "$status" == ahead || "$status" == identical ]] || { echo "::error::La rama $branch no está integrada."; exit 1; }
-            fi
-            gh api --method DELETE "$api/git/refs/heads/$branch"
-            printf 'Rama retirada: %s (%s)\n' "$branch" "$decision" >> "$GITHUB_STEP_SUMMARY"
-          done <<'BRANCHES'
-          dependabot/github_actions/actions/setup-dotnet-6.1.0 1b4a7ac88d5c334f83f384d968ed4d4af9652a14 merge
-          dependabot/github_actions/actions/setup-node-7.2.0 2214ab935fb37bf3408377d560c955afa2b78ec5 merge
-          dependabot/github_actions/docker/setup-buildx-action-4.4.1 b6e48514a93c3415c01485ce2bf606c3dad37df0 merge
-          dependabot/gradle/android/firebase-plugin/com.android.billingclient-billing-9.2.1 5d2244d798a3bf37851d1d7ba568d529b0bf71aa merge
-          dependabot/gradle/android/firebase-plugin/com.android.library-9.5.3 cd49f751e0415d7a0b8c68bf0af6673c54b6e0c1 incompatible
-          dependabot/gradle/android/firebase-plugin/org.godotengine-godot-4.8.0.stable d079abc52a47d9de5117c9d8590bd338064f2732 incompatible
-          dependabot/npm_and_yarn/tests/firebase-rules/firebase-13.5.1 672c0fdc51e647871fe3fdcd729457ac39d8a5cf merge
-          dependabot/npm_and_yarn/tests/firebase-rules/firebase-tools-15.40.0 14a3d886c498029f3fe61815033d61373e9192a6 merge
-          BRANCHES
-          remaining=$(gh api "$api/branches?per_page=100" --paginate --jq '.[].name')
-          test "$remaining" = main || { printf 'Ramas restantes:\n%s\n' "$remaining"; exit 1; }

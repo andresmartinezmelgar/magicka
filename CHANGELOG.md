@@ -1,5 +1,13 @@
 # Cambios
 
+## 0.29.82
+
+- Inventario: acciones de venta, equipo y mejora en una fila, tarjetas adaptadas al número de objetos y menos espacio desaprovechado.
+- Se recupera Contra la IA en local: duelo, arena, guerra y supervivencia con bots, mapas compatibles, dificultad y guardado, sin depender del servidor.
+- Observatorio: ocupa todo el ancho del móvil, limita el desplazamiento horizontal a las tablas y mejora filtros, gráficos y tarjetas.
+- Detalle de partida a pantalla completa en teléfonos, con cabecera fija y pestañas accesibles.
+- Cliente, servidor y Observatorio comparten la versión 0.29.82.
+
 ## 0.29.81
 
 - Versión real del Observatorio visible en la cabecera, también en móvil. El cliente, servidor y web comparten la versión de la publicación.

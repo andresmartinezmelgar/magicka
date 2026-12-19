@@ -67,6 +67,8 @@ public partial class Launcher
             OkButtonText = "Empezar nueva", CancelButtonText = "Cancelar"
         };
         AddChild(_replaceSurvival); Ui.ConfigureDialog(_replaceSurvival);
+        _replaceSurvival.GetLabel().Show();
+        _replaceSurvival.GetLabel().AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _replaceSurvival.Confirmed += BeginLocalMatch;
         RefreshLocalSettings();
     }
@@ -114,7 +116,8 @@ public partial class Launcher
         if (_busy || _page != 2 || _main.Loading || !_main.CanStartRegularMatch()) return;
         if (LocalMode == GameMode.Defense && _main.HasSurvivalSave)
         {
-            _replaceSurvival.PopupCentered();
+            var viewport = GetViewport().GetVisibleRect().Size;
+            _replaceSurvival.PopupCentered(new((int)Math.Min(500, viewport.X - 32), 200));
             _replaceSurvival.GetCancelButton().GrabFocus();
             return;
         }

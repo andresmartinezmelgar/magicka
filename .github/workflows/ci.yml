@@ -116,6 +116,25 @@ jobs:
         run: npm install --prefix tests/firebase-rules --no-audit --no-fund
       - name: Comprobar filtros, estadísticas y medias del dashboard
         run: node --test dashboard/tests/*.test.mjs
+      - name: Comprobar el ancho real del Observatorio en Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/arcana-browser" --no-audit --no-fund playwright@1.51.1
+          export ARCANA_PLAYWRIGHT_MODULE="$RUNNER_TEMP/arcana-browser/node_modules/playwright"
+          if command -v google-chrome >/dev/null; then
+            export ARCANA_CHROME="$(command -v google-chrome)"
+          else
+            "$RUNNER_TEMP/arcana-browser/node_modules/.bin/playwright" install --with-deps chromium
+          fi
+          export ARCANA_BROWSER_CAPTURES="$PWD/artifacts/dashboard-responsive"
+          node dashboard/tests/browser-responsive.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: Observatorio-Responsive
+          path: artifacts/dashboard-responsive
+          if-no-files-found: ignore
       - name: Compilar pruebas de cuentas y transacciones contra emulador
         run: dotnet build tests/Arcana.Account.Tests/Arcana.Account.Tests.csproj -c Release --nologo
       - name: Probar reglas de Firestore sin credenciales reales

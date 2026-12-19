@@ -1,0 +1,74 @@
+/** Prueba geométrica real del Observatorio en Chromium, sin conectarse a producción. */
+import assert from 'node:assert/strict';
+import {readFile,mkdir} from 'node:fs/promises';
+import {createRequire} from 'node:module';
+import {resolve,dirname,extname} from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const require=createRequire(import.meta.url);
+const {chromium}=require(process.env.ARCANA_PLAYWRIGHT_MODULE||'playwright');
+const web=resolve(dirname(fileURLToPath(import.meta.url)),'../web');
+const images=process.env.ARCANA_BROWSER_CAPTURES;
+if(images)await mkdir(images,{recursive:true});
+const origin='https://arena.example.test';
+const day=new Date().toISOString().slice(0,10);
+const version=JSON.parse(await readFile(resolve(web,'version.json'),'utf8')).version;
+const report={schemaVersion:1,runId:'a'.repeat(32),revision:7200,gameVersion:version,day,mode:'defense',map:'bastion',network:true,status:'completed',seconds:120,humans:1,bots:3,difficulty:8,winnerTeam:-1,scores:[0,0],metrics:[
+ {group:'humanElement',key:7,measure:'damage',value:100000000},
+ {group:'botElement',key:7,measure:'damage',value:25000000}
+]};
+const mime={'.html':'text/html;charset=utf-8','.css':'text/css;charset=utf-8','.mjs':'text/javascript;charset=utf-8','.json':'application/json','.svg':'image/svg+xml'};
+const browser=await chromium.launch({headless:true,...(process.env.ARCANA_CHROME?{executablePath:process.env.ARCANA_CHROME}:{})});
+try{
+ for(const [width,height] of [[320,568],[393,852],[600,900],[900,600],[1440,900]]){
+   const mobile=width<=600;
+   const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:1,isMobile:mobile,hasTouch:mobile});
+   await page.route('**/*',async route=>{
+     const url=new URL(route.request().url());
+     if(url.origin!==origin)return route.abort();
+     if(url.pathname==='/api/dashboard/history'||url.pathname==='/api/dashboard/live'){
+       return route.fulfill({json:{schemaVersion:1,start:day,end:day,reports:url.pathname.endsWith('/history')?[report]:[],telemetry:[]}});
+     }
+     const name=url.pathname==='/'?'index.html':url.pathname.slice(1);
+     if(!/^[a-zA-Z0-9._-]+$/.test(name))return route.abort();
+     try{return await route.fulfill({body:await readFile(resolve(web,name)),contentType:mime[extname(name)]||'application/octet-stream'});}
+     catch{return route.fulfill({status:404,body:'Not found'});}
+   });
+   await page.goto(origin+'/');
+   await page.locator('#source-status').filter({hasText:'Servidor conectado'}).waitFor();
+   await page.locator('[data-run]').first().waitFor();
+   await page.locator('#build-label').filter({hasText:version}).waitFor();
+   const checkWidth=async label=>{
+     const layout=await page.evaluate(()=>({document:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth,workspace:document.querySelector('.workspace').getBoundingClientRect().width,scale:visualViewport.scale}));
+     assert.ok(layout.scroll<=layout.document+2,`${width} ${label}: scroll horizontal ${JSON.stringify(layout)}`);
+     if(mobile){
+       assert.ok(layout.workspace>=width-2,`${width} ${label}: contenido encogido ${JSON.stringify(layout)}`);
+       assert.ok(Math.abs(layout.scale-1)<0.02,`${width}: el navegador reduce la escala ${layout.scale}`);
+     }
+   };
+   await checkWidth('resumen');
+   if(images&&[393,1440].includes(width))await page.screenshot({path:resolve(images,`resumen-${width}.png`)});
+   await page.locator('[data-run]').first().click();
+   await page.locator('#detail[open]').waitFor();
+   await checkWidth('detalle');
+   const modal=await page.locator('#detail').boundingBox();
+   assert.ok(modal&&modal.width<=width+2&&modal.height<=height+2&&modal.x>=-1&&modal.y>=-1,`Modal fuera de pantalla (${width}): ${JSON.stringify(modal)}`);
+   if(mobile)assert.ok(Math.abs(modal.width-width)<=2&&Math.abs(modal.height-height)<=2,`Modal móvil sin pantalla completa: ${JSON.stringify(modal)}`);
+   for(const tab of await page.locator('[data-detail-tab]').all()){
+     const box=await tab.boundingBox();
+     assert.ok(box&&box.x>=modal.x-1&&box.x+box.width<=modal.x+modal.width+1&&box.height>=43,`Pestaña inaccesible en ${width}: ${JSON.stringify(box)}`);
+   }
+   await page.locator('[data-detail-tab="combat"]').click();
+   await page.locator('#match-tab-content[aria-label="Combate"]').waitFor();
+   if(images&&[393,1440].includes(width))await page.screenshot({path:resolve(images,`detalle-${width}.png`)});
+   await page.locator('#detail button[aria-label="Cerrar"]').click();
+   await page.locator('#detail[open]').waitFor({state:'hidden'});
+   for(const view of ['matches','players','elements','connection','live']){
+     await page.locator(`#navigation a[href="#${view}"]`).click();
+     await page.waitForFunction(v=>location.hash==='#'+v,view);
+     await checkWidth(view);
+   }
+   console.log(`RESPONSIVE_OK ${width}x${height}`);
+   await page.close();
+ }
+}finally{await browser.close();}
