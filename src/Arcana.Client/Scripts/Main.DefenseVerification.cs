@@ -123,8 +123,11 @@ public partial class Main
                     var rectangles = _touch.ButtonRectanglesForVerification;
                     var selected = ((Control)_hud!.FindChild("SpellControlsPanel", true, false)).GetGlobalRect();
                     var magicks = ((Control)_touch.FindChild("TouchMagick0", true, false)).GetGlobalRect();
+                    var timer = (Control)_hud.FindChild("HudTopCenter", true, false);
+                    Check(timer.GetGlobalRect().Size.Y <= GetViewport().GetVisibleRect().Size.Y * .25f,
+                        $"La cabecera de Supervivencia ocupa demasiado espacio: {timer.GetGlobalRect()}.");
                     Check(magicks.Position.Y - selected.End.Y is >= 0 and <= 20,
-                        "Los elementos seleccionados no están pegados a los hechizos especiales.");
+                        $"Los elementos seleccionados no están pegados a los hechizos especiales: {selected} / {magicks}, pantalla {GetViewport().GetVisibleRect().Size}.");
                     Check(rectangles.Length == (_touch.AutomaticSpells ? 11 : 17) &&
                         ((Control)_touch.FindChild("TouchSpellDefense", true, false)).Visible == _touch.AutomaticSpells &&
                         ((Control)_touch.FindChild("TouchElementFire", true, false)).Visible != _touch.AutomaticSpells &&

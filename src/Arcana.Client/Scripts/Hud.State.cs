@@ -132,8 +132,7 @@ public partial class Hud
             if (GetViewportRect().Size.X < 900)
             {
                 _match.Text = (defense.Paused ? "PAUSA" : "SUPERVIVENCIA") + $"\nVIDAS {lives}/2";
-                _objective.Text = $"{DefenseRules.Clock(defense.Elapsed)} · {SurvivalDifficulties.Name(defense.SurvivalDifficulty)} · Niv. {defense.Difficulty}\nEnemigos {defense.Minions.Length}/{defense.MinionLimit}";
-                _objective.CustomMinimumSize = Vector2.Zero;
+                _objective.Text = $"{DefenseRules.Clock(defense.Elapsed)} · Niv. {defense.Difficulty}\n{SurvivalDifficulties.Name(defense.SurvivalDifficulty)} · {defense.Minions.Length}/{defense.MinionLimit}";
             }
             _feed.Visible = false;
         }

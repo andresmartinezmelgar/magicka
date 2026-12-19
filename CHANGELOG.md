@@ -1,5 +1,11 @@
 # Cambios
 
+## 0.29.79
+
+- Cabecera de combate acotada a su región, sin expandirse verticalmente por el ajuste del texto; HUD, minimapa y controles optimizados para pantallas estrechas.
+- Los hechizos especiales mantienen su posición junto a los elementos seleccionados y las preferencias táctiles se conservan cuando es necesario ajustar temporalmente la distribución.
+- Conserva las estadísticas y el Observatorio de 0.29.78.
+
 ## 0.29.78
 
 - El resumen de daño tiene prioridad sobre el botín y los avisos reservan un hueco fuera de los controles; en pantallas estrechas se prioriza el tamaño de las zonas táctiles.

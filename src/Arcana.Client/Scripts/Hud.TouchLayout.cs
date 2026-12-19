@@ -9,23 +9,61 @@ public partial class Hud
     internal Rect2 TouchPlayerRectangle => _playerPanel.GetGlobalRect();
     internal Rect2? CurrentMapRectangle => _mapPanel.IsVisibleInTree() ? _mapPanel.GetGlobalRect() : null;
 
-    private void LayoutSurvivalHeader(Vector2 screen)
+    // La caja de cabecera es una región acotada del viewport. No se debe
+    // conservar el ancho transitorio de los anclajes TopWide ni permitir que
+    // una palabra larga convierta dos líneas en una columna a pantalla completa.
+    private void SetCompactHeader(Rect2 bounds, float s, bool survival)
     {
-        var timer = SurvivalEquipmentHud.TimerRectangle(screen);
         var row = (HBoxContainer)_topScore.GetParent();
-        row.OffsetLeft = timer.Position.X / GameplayScale; row.OffsetRight = (timer.End.X - screen.X) / GameplayScale;
-        row.OffsetTop = timer.Position.Y / GameplayScale; row.OffsetBottom = timer.End.Y / GameplayScale;
+        row.SetAnchorsAndOffsetsPreset(LayoutPreset.TopLeft);
+        row.Position = bounds.Position / GameplayScale;
+        row.Scale = Vector2.One;
+        row.ClipContents = true;
+        row.AddThemeConstantOverride("separation", 0);
         foreach (int i in new[] { 0, 2 })
         {
             var spacer = row.GetChild<Control>(i);
             spacer.SizeFlagsHorizontal = SizeFlags.ShrinkBegin; spacer.CustomMinimumSize = Vector2.Zero;
         }
-        _topScore.CustomMinimumSize = Vector2.Zero; _topScore.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        float s = Math.Min(1, screen.Y / 720f);
-        _match.AddThemeFontSizeOverride("font_size", Math.Max(12, (int)(20 * s)));
-        _match.CustomMinimumSize = new(0, 42 * s);
+        _topScore.CustomMinimumSize = Vector2.Zero;
+        _topScore.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+
+        // El límite de líneas evita mínimos verticales dependientes de un ancho
+        // anterior. Supervivencia ya suministra saltos de línea explícitos.
+        _match.AutowrapMode = TextServer.AutowrapMode.Off;
+        _match.ClipText = true;
+        _match.ClipContents = true;
+        _match.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        _match.MaxLinesVisible = 2;
+        _match.AddThemeFontSizeOverride("font_size", Math.Max(12, (int)((survival ? 20 : 24) * s)));
+        _match.CustomMinimumSize = new(0, 42 * s / GameplayScale);
+        _objective.AutowrapMode = survival ? TextServer.AutowrapMode.Off : TextServer.AutowrapMode.WordSmart;
+        _objective.ClipText = true;
+        _objective.ClipContents = true;
+        _objective.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+        _objective.MaxLinesVisible = 2;
         _objective.AddThemeFontSizeOverride("font_size", Math.Max(10, (int)(16 * s)));
-        _objective.CustomMinimumSize = new(0, 46 * s);
+        _objective.CustomMinimumSize = new(0, 42 * s / GameplayScale);
+        _teams.AddThemeConstantOverride("separation", Math.Max(4, (int)(10 * s)));
+        foreach (var label in _teams.GetChildren().OfType<ElementTextLabel>())
+        {
+            label.AddThemeFontSizeOverride("font_size", Math.Max(12, (int)(24 * s)));
+            label.ClipText = true;
+            label.TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis;
+            if (label == _blueScore || label == _redScore) label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        }
+        _teams.CustomMinimumSize = new(0, 42 * s / GameplayScale);
+        // No medir simultáneamente los puntos de equipo y el título de arena.
+        _match.Visible = survival || _lastSnapshot?.Mode == Arcana.Core.GameMode.Arena;
+        _teams.Visible = !survival && _lastSnapshot != null && _lastSnapshot.Mode != Arcana.Core.GameMode.Arena &&
+            _lastSnapshot.Map != Arcana.Core.ArenaMapId.Practice;
+        row.Size = bounds.Size / GameplayScale;
+    }
+
+    private void LayoutSurvivalHeader(Vector2 screen)
+    {
+        var timer = SurvivalEquipmentHud.TimerRectangle(screen);
+        SetCompactHeader(timer, Math.Min(1, screen.Y / 720f), true);
     }
 
     private void ResizeTouchHud()
@@ -38,29 +76,13 @@ public partial class Hud
         _playerPanel.CustomMinimumSize = _playerPanel.Size = new(310, 176);
         // Acotar el bloque evita que su selección y zona reservada tapen toda la
         // cabecera en pantallas anchas. El objetivo se ajusta dentro de este ancho.
-        var topRow = (HBoxContainer)_topScore.GetParent();
-        float headerLeft = 332 * s + Arcana.Core.ScreenPlacement.MinimumGap;
-        float headerRight = screen.X - 382 * s - Arcana.Core.ScreenPlacement.MinimumGap;
-        float headerWidth = Math.Min(380 * s, Math.Max(1, headerRight - headerLeft));
-        float headerCenter = (headerLeft + headerRight) / 2;
-        topRow.OffsetLeft = (headerCenter - headerWidth / 2) / GameplayScale;
-        topRow.OffsetRight = (headerCenter + headerWidth / 2 - screen.X) / GameplayScale;
-        topRow.OffsetTop = Math.Max(8, 12 * s) / GameplayScale;
-        topRow.OffsetBottom = 120 * s / GameplayScale;
-        foreach (int i in new[] { 0, 2 })
-        {
-            var spacer = topRow.GetChild<Control>(i);
-            spacer.SizeFlagsHorizontal = SizeFlags.ShrinkBegin; spacer.CustomMinimumSize = Vector2.Zero;
-        }
-        _topScore.CustomMinimumSize = Vector2.Zero; _topScore.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        _match.AddThemeFontSizeOverride("font_size", Math.Max(12, (int)(24 * s)));
-        _match.CustomMinimumSize = new(0, 42 * s);
-        _teams.AddThemeConstantOverride("separation", (int)(18 * s));
-        foreach (var label in _teams.GetChildren().OfType<ElementTextLabel>()) label.AddThemeFontSizeOverride("font_size", Math.Max(12, (int)(24 * s)));
-        _teams.CustomMinimumSize = new(0, 42 * s);
-        _objective.AddThemeFontSizeOverride("font_size", Math.Max(10, (int)(16 * s)));
-        _objective.CustomMinimumSize = new(0, 46 * s);
+        float gap = Arcana.Core.ScreenPlacement.MinimumGap;
+        float headerLeft = 332 * s + gap;
+        float headerRight = screen.X - 382 * s - gap;
+        float headerWidth = Math.Min(380 * s, Math.Max(100, headerRight - headerLeft));
+        float headerCenter = Math.Clamp((headerLeft + headerRight) / 2, headerWidth / 2 + gap, Math.Max(headerWidth / 2 + gap, screen.X - headerWidth / 2 - gap));
         if (defense) LayoutSurvivalHeader(screen);
+        else SetCompactHeader(new Rect2(headerCenter - headerWidth / 2, Math.Max(8, 12 * s), headerWidth, 84 * s), s, false);
         _mapPanel.Visible = !defense;
         _mapPanel.Scale = Vector2.One * s;
         _mapPanel.Size = _mapPanel.CustomMinimumSize = new(205, 151);
@@ -91,7 +113,7 @@ public partial class Hud
         {
             if (MobileLayout && control == _buffs && !control.Visible) continue;
             var widget = control == _topScore ? (Control)_topScore.GetParent() : control;
-            areas.Add(new(control.Name, widget.GetGlobalRect(), widget));
+            areas.Add(new(control.Name, widget.GetGlobalRect(), widget, Floating: control == _actionNotice || control == _buffs));
         }
         areas.Add(new("HudLootNotice", _rewardBackdrop.GetGlobalRect(), _rewardBackdrop, Floating: !RewardNoticePending));
         // El HUD táctil nunca presenta los rótulos exclusivos de escritorio.

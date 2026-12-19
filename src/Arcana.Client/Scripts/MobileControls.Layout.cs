@@ -73,9 +73,16 @@ public partial class MobileControls
             float scale = ControlScale * Settings.ControlScale(action.Panel.Name);
             action.Panel.Scale = Vector2.One * scale;
             action.Panel.Size = size;
-            if (_magicks.Contains(action)) FitActionCaption(action);
+            if (_magicks.Contains(action))
+            {
+                FitActionCaption(action);
+                var selection = _hudAreas.FirstOrDefault(a => a.Name == "SpellControlsPanel" && a.OccupiesSpace(Settings, EditorMode));
+                if (selection.Bounds.Size.Y > 0 && (!custom || !Settings.Positions.ContainsKey(action.Panel.Name)))
+                    center.Y = selection.Bounds.End.Y - GlobalPosition.Y + ScreenPlacement.MinimumGap + action.Panel.Size.Y * scale / 2;
+            }
             Add(action.Panel.Name, center, action.Panel.Size * scale);
         }
+        for (int i = 0; i < _magicks.Count; i++) Button(_magicks[i], new(width / 2 - (244 - i * 124) * s, height - 90 * s), new(120, 72));
         for (int i = 0; i < _utilities.Count; i++) Button(_utilities[i], new(width - (382 - i * 124) * s, 22 * s), new(118, 62));
         for (int i = 0; i < 8; i++) Button(_actions[i], new(width - (246 - i % 2 * 116) * s, height - (572 - i / 2 * 80) * s), new(108, 72));
         if (AutomaticSpells) AddSpellGrid(result, custom);
@@ -84,7 +91,6 @@ public partial class MobileControls
             Button(_self, new(width - 382 * s, height - 452 * s), new(120, 62));
             Button(_nova, new(width - 382 * s, height - 382 * s), new(120, 62));
         }
-        for (int i = 0; i < _magicks.Count; i++) Button(_magicks[i], new(width / 2 - (244 - i * 124) * s, height - 90 * s), new(120, 72));
         return result;
     }
 
@@ -122,8 +128,26 @@ public partial class MobileControls
 
     private bool Pack(Dictionary<string, Rect2> wanted, List<ScreenRect> occupied, out Dictionary<string, Rect2> placed)
     {
+        var original = occupied.ToArray();
+        if (PackOrdered(wanted, wanted, occupied, out placed)) return true;
+        occupied.Clear(); occupied.AddRange(original);
+        // Colocar primero los grupos con menos libertad evita fragmentar el
+        // lateral derecho con los botones elementales, especialmente al importar
+        // preferencias que coinciden en la misma esquina.
+        int Priority(string key) => key is "Move" or "Aim" ? 0
+            : key.StartsWith("SurvivalEquipped_", StringComparison.Ordinal) ? 1
+            : key.StartsWith("TouchMagick", StringComparison.Ordinal) ? 2
+            : key is "TouchSelf" or "TouchNova" or "TouchSpellDefense" or "TouchSpellAttack" ? 3 : 4;
+        if (PackOrdered(wanted, wanted.OrderBy(pair => Priority(pair.Key)), occupied, out placed)) return true;
+        occupied.Clear(); occupied.AddRange(original);
+        return false;
+    }
+
+    private bool PackOrdered(Dictionary<string, Rect2> wanted, IEnumerable<KeyValuePair<string, Rect2>> ordered,
+        List<ScreenRect> occupied, out Dictionary<string, Rect2> placed)
+    {
         placed = new(StringComparer.Ordinal);
-        foreach (var (name, rect) in wanted)
+        foreach (var (name, rect) in ordered)
         {
             if (placed.ContainsKey(name)) continue;
             if (!EditorMode && Settings.Hidden(name)) { placed[name] = rect; continue; }
@@ -199,7 +223,13 @@ public partial class MobileControls
                     !ScreenPlacement.TryPlace(TouchHudLayout.Rect(local), Screen, reserved, out safeMap)) continue;
                 map = TouchHudLayout.Rect(safeMap); if (EditorMode || !Settings.Hidden(MapPosition)) reserved.Add(safeMap);
             }
-            if (!Pack(Wanted(true), reserved, out var placed)) continue;
+            if (!Pack(Wanted(true), reserved, out var placed))
+            {
+                // Las preferencias pueden venir de una pantalla mucho mayor o
+                // acumularse en una esquina. Mantener el tamaño útil antes que
+                // reducir todos los botones, sin modificar las preferencias.
+                if (Settings.Positions.Count == 0 || !Pack(Wanted(false), reserved, out placed)) continue;
+            }
             _rectangles.Clear(); foreach (var item in placed) _rectangles.Add(item.Key, item.Value);
             // La distribución de un fotograma (por ejemplo al recuperar el foco)
             // nunca sustituye las preferencias normalizadas del editor.

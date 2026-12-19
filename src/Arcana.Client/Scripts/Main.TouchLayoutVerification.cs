@@ -51,7 +51,11 @@ public partial class Main
                 }
                 _hud!.ActionNotice(string.Join(" ", Enumerable.Repeat("Necesitas más energía para lanzar este hechizo.", 8)));
                 await Frames(); UpdateTouchLayout();
-                VerifyTouchClearance(_touch!); VerifyTouchLayoutVariants(_touch!);
+                var header = _touch!.HudAreas.Single(area => area.Name == "HudTopScore").Bounds;
+                if (header.Size.Y > GetViewport().GetVisibleRect().Size.Y * .30f)
+                    throw new InvalidOperationException($"La cabecera {map} invade el área de combate: {header}.");
+                try { VerifyTouchClearance(_touch!); VerifyTouchLayoutVariants(_touch!); }
+                catch (Exception error) { throw new InvalidOperationException($"HUD: mapa {map}, pantalla {GetViewport().GetVisibleRect().Size}.", error); }
                 Capture(map + "-combate");
                 if (_practicePanel?.FindChild("PracticeOutfitPreview", true, false) is CheckButton outfit)
                 {
@@ -269,7 +273,9 @@ public partial class Main
                 controls.Configure(requested);
                 if (Protocol.Serialize(controls.Settings) != saved)
                     throw new InvalidOperationException("Un ajuste de pantalla reescribe las posiciones guardadas.");
-                VerifyTouchClearance(controls); cases++;
+                try { VerifyTouchClearance(controls); }
+                catch (Exception error) { throw new InvalidOperationException($"Configuración: automático {automatic}, tamaño {size}, separación {spacing}, zurdo {left}, apilado {stacked}.", error); }
+                cases++;
             }
         }
         controls.ConfigureSpellShortcuts(new() { Enabled = originalAutomatic });
