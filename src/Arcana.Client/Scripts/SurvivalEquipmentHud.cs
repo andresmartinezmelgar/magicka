@@ -102,13 +102,17 @@ internal partial class SurvivalEquipmentHud : Control
     {
         float s = Math.Min(1, screen.Y / 720f), gap = ScreenPlacement.MinimumGap;
         var timer = actualTimer ?? TimerRectangle(screen);
-        float left = 332 * s + gap;
+        float left = actualTimer.HasValue ? gap : 332 * s + gap;
         // La cabecera puede desplazarse o compactarse después de medir el HUD.
         // Ambas tiras conservan el mismo tamaño y ninguno de sus lados rebasa
         // el viewport, incluso cuando el temporizador no queda en su posición nominal.
         float leftSpace = (timer.Position.X - left - 3 * gap) / 3;
         float rightSpace = (screen.X - gap - timer.End.X - 3 * gap) / 3;
-        float cellWidth = Math.Max(1, Math.Min(leftSpace, rightSpace));
+        // Al medir una cabecera ya colocada, las tiras pueden bajar juntas
+        // y aprovechar toda la anchura, no solo el hueco nominal junto al jugador.
+        // Si un temporizador personalizado queda contra el borde, se conserva
+        // un tamaño manipulable; el empaquetador buscará otro hueco para las piezas.
+        float cellWidth = Math.Max(24 * s, Math.Min(leftSpace, rightSpace));
         float headerScale = Math.Min(scale, cellWidth / CellSize.X);
         var cell = CellSize * headerScale;
         var result = new Dictionary<string, Rect2>(StringComparer.Ordinal);

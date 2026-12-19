@@ -187,8 +187,10 @@ public partial class MobileControls
                     }
                     fitted = true; break;
                 }
-                if (!fitted) return false;
-                continue;
+                if (fitted) continue;
+                if (!EditorMode) return false;
+                // En el editor, una cabecera desplazada no impide manipular
+                // las piezas individualmente en los huecos libres.
             }
             if (!EditorMode && Settings.Hidden(name)) { placed[name] = rect; continue; }
             if (LinkedSpellGrid && name == _defenseShortcut.Action.Panel.Name)
