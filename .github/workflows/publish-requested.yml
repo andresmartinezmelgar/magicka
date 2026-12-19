@@ -9,14 +9,10 @@ on:
   push:
     branches: [main]
     paths: [.github/workflows/publish-requested.yml]
-  workflow_run:
-    workflows: ["Validar actualización del Observatorio"]
-    types: [completed]
-    branches: [main]
 
 concurrency:
   group: arcana-publicar-0-29-80
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 permissions:
   contents: write
@@ -25,10 +21,9 @@ permissions:
 jobs:
   publish-requested-version:
     if: >-
-      (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publicar Arcana Arena 0.29.80') ||
-      (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.head_commit.message == 'Validar actualización del Observatorio')
+      github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publicar Arcana Arena 0.29.80'
     env:
-      TARGET_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+      TARGET_SHA: ${{ github.sha }}
     runs-on: ubuntu-latest
     timeout-minutes: 75
     steps:
@@ -102,5 +97,3 @@ jobs:
           (cd "$RUNNER_TEMP/published-release" && sha256sum --check SHA256SUMS.txt --ignore-missing)
           (cd "$RUNNER_TEMP/published-release" && sha256sum --check SHA256SUMS-GooglePlay.txt)
           printf 'Tag, APK, AAB, ZIP y RAR publicados; SHA-256 verificados.\n' >> "$GITHUB_STEP_SUMMARY"
-
-# Reintento solicitado: ajuste del editor en pantallas compactas sin omitir sus pruebas.
