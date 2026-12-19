@@ -246,7 +246,7 @@ public partial class Main
                     AssertOptionAScreen("AJUSTES_DESDE_PERFIL", _controlsSettings!);
                     ((HSlider)_controlsSettings!.FindChild("TouchSize", true, false)).Value = .8;
                     _controlsSettings.HandleBack();
-                    Check(DevicePreferences.Read<TouchSettings>("touch-controls")!.Size > 1, "Cancelar guarda cambios.");
+                    Check(Math.Abs(DevicePreferences.Read<TouchSettings>("touch-controls")!.Size - _usabilityTouchSize) < .01f, "Cancelar guarda cambios.");
                     VerifyCustomTouchRouting();
                     _usabilityWait = Time.GetTicksMsec() + 400; _usabilityStage = 99; return false;
                 case 8:
