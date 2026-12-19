@@ -57,7 +57,9 @@ public partial class Hud
         _match.Visible = survival || _lastSnapshot?.Mode == Arcana.Core.GameMode.Arena;
         _teams.Visible = !survival && _lastSnapshot != null && _lastSnapshot.Mode != Arcana.Core.GameMode.Arena &&
             _lastSnapshot.Map != Arcana.Core.ArenaMapId.Practice;
-        row.Size = bounds.Size / GameplayScale;
+        // Los Container de Godot redondean los mínimos de sus hijos al píxel.
+        // Reservar cuatro unidades de margen evita que el último hijo sobresalga.
+        row.Size = new(bounds.Size.X / GameplayScale, MathF.Ceiling(bounds.Size.Y / GameplayScale) + 4);
     }
 
     private void LayoutSurvivalHeader(Vector2 screen)
@@ -113,7 +115,7 @@ public partial class Hud
         {
             if (MobileLayout && control == _buffs && !control.Visible) continue;
             var widget = control == _topScore ? (Control)_topScore.GetParent() : control;
-            areas.Add(new(control.Name, widget.GetGlobalRect(), widget, Floating: control == _actionNotice || control == _buffs));
+            areas.Add(new(control.Name, widget.GetGlobalRect(), widget));
         }
         areas.Add(new("HudLootNotice", _rewardBackdrop.GetGlobalRect(), _rewardBackdrop, Floating: !RewardNoticePending));
         // El HUD táctil nunca presenta los rótulos exclusivos de escritorio.
