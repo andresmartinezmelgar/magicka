@@ -127,35 +127,56 @@ public partial class Main
                         ((Button)_controlsSettings.FindChild("TouchEditorFold", true, false)).EmitSignal(BaseButton.SignalName.Pressed);
                         return false;
                     }
-                    var source = editing.LayoutRectangles["TouchSelf"];
-                    var origin = editing.GlobalPosition;
+                    const string editedKey = "TouchSelf";
+                    Vector2? FindDestination()
+                    {
+                        var candidateSource = editing.LayoutRectangles[editedKey];
+                        var origin = editing.GlobalPosition;
+                        var obstacles = editing.LayoutRectangles.Where(p => p.Key != editedKey).Select(p => TouchHudLayout.Rect(p.Value)).ToList();
+                        obstacles.AddRange(editing.HudAreas.Where(a => a.OccupiesSpace(editing.Settings, editing.EditorMode))
+                            .Select(a => TouchHudLayout.Rect(new Rect2(a.Bounds.Position - origin, a.Bounds.Size))));
+                        if (editing.MapRectangle is { } currentMap)
+                            obstacles.Add(TouchHudLayout.Rect(new Rect2(currentMap.Position - origin, currentMap.Size)));
+                        var screen = new ScreenRect(0, 0, editing.Size.X, editing.Size.Y);
+                        var destinations = new List<Vector2> { candidateSource.GetCenter() + new Vector2(140, -80) };
+                        for (float y = 16; y < editing.Size.Y; y += 16)
+                            for (float x = 16; x < editing.Size.X; x += 16) destinations.Add(new(x, y));
+                        foreach (var candidateDestination in destinations)
+                        {
+                            var wanted = ScreenPlacement.SnapCenters(TouchHudLayout.Rect(new Rect2(candidateDestination - candidateSource.Size / 2, candidateSource.Size)), obstacles);
+                            if (!ScreenPlacement.TryPlace(wanted, screen, obstacles, out var safe)) continue;
+                            if (TouchHudLayout.Rect(safe).GetCenter().DistanceTo(candidateSource.GetCenter()) >= 56)
+                                return candidateDestination;
+                        }
+                        return null;
+                    }
+                    var destination = FindDestination();
+                    if (!destination.HasValue)
+                    {
+                        // La pantalla llena no permite trasladar cualquier botón a su
+                        // tamaño inicial. Reducir solo el seleccionado con el mismo
+                        // mecanismo que usa el usuario; no alterar el tamaño global ni
+                        // omitir la prueba de movimiento y separación.
+                        var before = editing.LayoutRectangles.ToDictionary(p => p.Key, p => p.Value);
+                        Check(editing.SelectEditorControl(editedKey) && editing.ResizeSelectedControl(.82f),
+                            "El editor no permite reducir TouchSelf para liberar espacio.");
+                        Check(editing.LayoutRectangles[editedKey].Size.DistanceTo(before[editedKey].Size * .82f) < .1f,
+                            "El tamaño del botón no sigue el ajuste individual.");
+                        foreach (var (key, rect) in before.Where(p => p.Key != editedKey))
+                            Check(editing.LayoutRectangles[key] == rect, "Redimensionar TouchSelf desplaza " + key);
+                        VerifyTouchClearance(editing);
+                        destination = FindDestination();
+                    }
+                    var source = editing.LayoutRectangles[editedKey];
                     var grabs = new[] { source.GetCenter(), source.Position + Vector2.One * 3,
                         new Vector2(source.End.X - 3, source.Position.Y + 3),
                         new Vector2(source.Position.X + 3, source.End.Y - 3) }
-                        .Select(p => p + origin).Where(p => editing.PointerBlocked?.Invoke(p) != true).ToArray();
+                        .Select(p => p + editing.GlobalPosition).Where(p => editing.PointerBlocked?.Invoke(p) != true).ToArray();
                     Check(grabs.Length > 0, "Las herramientas impiden arrastrar TouchSelf.");
+                    Check(destination.HasValue, $"No hay hueco libre para mover TouchSelf más de 40 px: {source}, pantalla {editing.Size}.");
+                    _controlBefore = source.GetCenter() + editing.GlobalPosition;
                     var grab = grabs[0];
-                    var obstacles = editing.LayoutRectangles.Where(p => p.Key != "TouchSelf").Select(p => TouchHudLayout.Rect(p.Value)).ToList();
-                    obstacles.AddRange(editing.HudAreas.Select(a => TouchHudLayout.Rect(new Rect2(a.Bounds.Position - origin, a.Bounds.Size))));
-                    if (editing.MapRectangle is { } currentMap)
-                        obstacles.Add(TouchHudLayout.Rect(new Rect2(currentMap.Position - origin, currentMap.Size)));
-                    var screen = new ScreenRect(0, 0, editing.Size.X, editing.Size.Y);
-                    // Buscar un destino realmente libre, manteniendo la exigencia de
-                    // desplazamiento, la entrada global y la comprobación de persistencia.
-                    var destinations = new List<Vector2> { source.GetCenter() + new Vector2(140, -80) };
-                    for (float y = 16; y < editing.Size.Y; y += 24)
-                        for (float x = 16; x < editing.Size.X; x += 24) destinations.Add(new(x, y));
-                    Vector2? target = null;
-                    foreach (var destination in destinations)
-                    {
-                        var wanted = ScreenPlacement.SnapCenters(TouchHudLayout.Rect(new Rect2(destination - source.Size / 2, source.Size)), obstacles);
-                        if (!ScreenPlacement.TryPlace(wanted, screen, obstacles, out var safe)) continue;
-                        var center = TouchHudLayout.Rect(safe).GetCenter();
-                        if (center.DistanceTo(source.GetCenter()) < 56) continue;
-                        target = grab + center - source.GetCenter(); break;
-                    }
-                    Check(target.HasValue, $"No hay hueco libre para mover TouchSelf más de 40 px: {source}, pantalla {editing.Size}.");
-                    var controlTarget = target!.Value;
+                    var controlTarget = grab + destination!.Value - source.GetCenter();
                     Input.ParseInputEvent(new InputEventScreenTouch { Index = 0, Position = grab, Pressed = true });
                     Input.ParseInputEvent(new InputEventScreenDrag { Index = 0, Position = controlTarget, Relative = controlTarget - grab });
                     Input.ParseInputEvent(new InputEventScreenTouch { Index = 0, Position = controlTarget, Pressed = false });

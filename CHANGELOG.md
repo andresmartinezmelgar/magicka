@@ -1,5 +1,12 @@
 # Cambios
 
+## 0.29.80
+
+- Observatorio: el historial abre un detalle de cada partida con resumen, jugadores, combate, progreso de Supervivencia y rendimiento.
+- Estadísticas individuales, daño por elemento y a escudos, combinaciones, equipamiento, telemetría y separación de jugadores y bots cuando los datos están disponibles.
+- Corrección de la apertura del detalle y compatibilidad con los nuevos campos de los informes y con registros antiguos.
+- Conserva las mejoras de interfaz, controles táctiles y juego online de las versiones 0.29.77–0.29.79.
+
 ## 0.29.79
 
 - Cabecera de combate acotada a su región, sin expandirse verticalmente por el ajuste del texto; HUD, minimapa y controles optimizados para pantallas estrechas.

@@ -1,8 +1,8 @@
-name: Publicacion estable 0.29.79 solicitada
+name: Publicacion estable 0.29.80 solicitada
 
 # Petición expresa: publicar la versión estable de main y entregar la APK firmada.
 # Conservar el candidato firmado por separado mientras se ejecutan todas las pruebas.
-# Solo la versión 0.29.79 solicitada se publica. La compilación manual comprueba todas las pruebas antes de etiquetar.
+# Solo la versión 0.29.80 solicitada se publica. La compilación manual comprueba todas las pruebas antes de etiquetar.
 # Publica después de comprobar cliente, servidor y la exclusión del instalador en el AAB.
 # Valida los mapas filtrados, las tres tarjetas online y el acceso directo a Supervivencia.
 on:
@@ -15,7 +15,7 @@ on:
     branches: [main]
 
 concurrency:
-  group: arcana-publicar-0-29-79
+  group: arcana-publicar-0-29-80
   cancel-in-progress: false
 
 permissions:
@@ -25,7 +25,7 @@ permissions:
 jobs:
   publish-requested-version:
     if: >-
-      (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publicar Arcana Arena 0.29.79') ||
+      (github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publicar Arcana Arena 0.29.80') ||
       (github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository && github.event.workflow_run.head_commit.message == 'Validar actualización del Observatorio')
     env:
       TARGET_SHA: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
@@ -43,10 +43,10 @@ jobs:
         run: |
           set -euo pipefail
           current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
-          if [[ "$(tr -d '\r\n' < VERSION)" != '0.29.79' || "$current" != "$TARGET_SHA" ]]; then
+          if [[ "$(tr -d '\r\n' < VERSION)" != '0.29.80' || "$current" != "$TARGET_SHA" ]]; then
             echo 'eligible=false' >> "$GITHUB_OUTPUT"
             echo 'Revisión o versión sustituida: no se publica.' >> "$GITHUB_STEP_SUMMARY"
-          elif gh release view v0.29.79 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+          elif gh release view v0.29.80 --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo 'eligible=false' >> "$GITHUB_OUTPUT"
             echo 'La publicación solicitada ya existe; no se sobrescribe.' >> "$GITHUB_STEP_SUMMARY"
           else
@@ -61,7 +61,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$GITHUB_REF_NAME" = main
-          test "$(tr -d '\r\n' < VERSION)" = '0.29.79'
+          test "$(tr -d '\r\n' < VERSION)" = '0.29.80'
           python3 scripts/version-support.py check .
           test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')" = "$TARGET_SHA"
           gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref main -f publish_preview=false -f publish_stable=true -f build_play_bundle=true
@@ -83,7 +83,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          version=0.29.79
+          version=0.29.80
           tag="v$version"
           release="repos/$GITHUB_REPOSITORY/releases/tags/$tag"
           test "$(gh api "$release" --jq '.target_commitish')" = "$TARGET_SHA"
