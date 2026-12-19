@@ -312,7 +312,7 @@ public partial class Main
                 var player = state.Defense!.Defenders.Single(p => p.PlayerId == _localId);
                 var improved = player.Items.Single(i => i.Item.Id == _defenseUpgradeBefore!.Id);
                 Check(improved.Upgrades == 1 && player.Gold == DefenseSmokeGoldAfterPowers - DefenseRules.SurvivalUpgradeCost(improved.Item.Tier, 0) &&
-                    panel.EquipmentInventory?.Saving == false, $"La mejora no confirmó su efecto y coste: mejoras={improved.Upgrades}, oro={player.Gold}, guardando={panel.EquipmentInventory?.Saving}.");
+                    panel.EquipmentInventory?.Saving == false, $"La mejora no confirmó su efecto y coste: mejoras={improved.Upgrades}, oro={player.Gold}, esperado={DefenseSmokeGoldAfterPowers - DefenseRules.SurvivalUpgradeCost(improved.Item.Tier, 0)}, guardando={panel.EquipmentInventory?.Saving}, objetos={string.Join(", ", player.Items.Select(item => $"{item.Item.Slot}/{item.Item.Tier}:{item.Upgrades}"))}.");
                 Check(!improved.Equipped && player.Items.Single(i => i.Item.Id == _defenseChosenLoadout!.Boots).Upgrades == 0 &&
                     panel.EquipmentInventory!.PreviewProfile!.Loadout == _defenseChosenLoadout && panel.EquipmentInventory.PickerVisible,
                     "Mejorar otra pieza cambia la equipación, mejora la pieza equivocada o cierra el selector.");

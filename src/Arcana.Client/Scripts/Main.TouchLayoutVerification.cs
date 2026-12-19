@@ -37,7 +37,7 @@ public partial class Main
                     if (pieces.Count(r => r.End.X + ScreenPlacement.MinimumGap <= timer.Position.X + .1f) != 3 ||
                         pieces.Count(r => r.Position.X >= timer.End.X + ScreenPlacement.MinimumGap - .1f) != 3 ||
                         pieces.Any(r => Math.Abs(r.Position.Y - pieces[0].Position.Y) > .1f))
-                        throw new InvalidOperationException("El equipo no forma dos grupos de tres junto al temporizador.");
+                        throw new InvalidOperationException($"El equipo no forma dos grupos de tres junto al temporizador: {timer}; piezas {string.Join("; ", pieces)}; escala {_touch.FittedScale}.");
                     var state = _practice!.Snapshot();
                     var interrupted = state with { Players = state.Players.Select(p => p.Id != _localId ? p : p with
                         { Stunned = false, Casting = false, CastInterruption = new(state.Tick, SpellInterruptionCause.ElectricStun, Duration: .1f) }).ToArray() };

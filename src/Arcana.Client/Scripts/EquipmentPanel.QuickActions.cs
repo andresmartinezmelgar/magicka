@@ -6,11 +6,17 @@ namespace Arcana.Client;
 public partial class EquipmentPanel
 {
     private const double ItemDoubleClickSeconds = 0.35;
+    // Confirmar una mejora puede reconstruir todo el selector. El breve bloqueo
+    // de su huella protege también contra la pulsación emulada al tocar la pantalla.
+    private const ulong UpgradePointerGuardMs = 700;
     private Godot.Timer _saleClickTimer = null!;
     private string _pendingSaleClick = "", _pendingSaleAccount = "", _lastUpgradeClick = "";
     private EquipmentSlot _pendingSaleSlot;
     private ulong _pointerFrame = ulong.MaxValue, _lastUpgradeAt;
     private Rect2 _lastUpgradeRect;
+    private Vector2 _lastPointerPosition;
+    private bool _consumeUpgradeMouse;
+    private readonly HashSet<int> _consumeUpgradeTouches = [];
 
     private void BuildQuickActions()
     {
@@ -30,21 +36,30 @@ public partial class EquipmentPanel
     public override void _Input(InputEvent input)
     {
         // Solo el ratón y el tacto activan el atajo. Teclado y mando conservan la confirmación.
-        if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left } or InputEventScreenTouch)
-            _pointerFrame = Engine.GetProcessFrames();
+        bool Guard(Vector2 point) => _lastUpgradeClick.Length > 0 && PickerVisible &&
+            Time.GetTicksMsec() - _lastUpgradeAt <= UpgradePointerGuardMs && _lastUpgradeRect.Grow(3).HasPoint(point);
+        if (input is InputEventMouseButton { ButtonIndex: MouseButton.Left } mouse)
+        {
+            _pointerFrame = Engine.GetProcessFrames(); _lastPointerPosition = mouse.Position;
+            if (mouse.Pressed) _consumeUpgradeMouse = Guard(mouse.Position);
+            if (_consumeUpgradeMouse)
+            {
+                if (!mouse.Pressed) _consumeUpgradeMouse = false;
+                GetViewport().SetInputAsHandled(); return;
+            }
+        }
+        else if (input is InputEventScreenTouch touch)
+        {
+            _pointerFrame = Engine.GetProcessFrames(); _lastPointerPosition = touch.Position;
+            if (touch.Pressed && Guard(touch.Position)) _consumeUpgradeTouches.Add(touch.Index);
+            if (_consumeUpgradeTouches.Contains(touch.Index))
+            {
+                if (!touch.Pressed) _consumeUpgradeTouches.Remove(touch.Index);
+                GetViewport().SetInputAsHandled(); return;
+            }
+        }
         else if (input is InputEventKey or InputEventJoypadButton or InputEventAction)
         { _pointerFrame = ulong.MaxValue; _lastUpgradeClick = ""; }
-        Vector2? pointer = input switch
-        {
-            InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } mouse => mouse.Position,
-            InputEventScreenTouch { Pressed: true } touch => touch.Position,
-            _ => null
-        };
-        // Un mensaje de estado puede mover las tarjetas al confirmar la primera mejora.
-        // Consume el segundo toque en su posición original para no pulsar otra acción.
-        if (pointer.HasValue && _lastUpgradeClick.Length > 0 && PickerVisible &&
-            Time.GetTicksMsec() - _lastUpgradeAt <= ItemDoubleClickSeconds * 1000 && _lastUpgradeRect.HasPoint(pointer.Value))
-        { GetViewport().SetInputAsHandled(); return; }
         if (input is InputEventScreenDrag || input is InputEventMouseMotion motion &&
             (motion.ButtonMask & MouseButtonMask.Left) != 0 && motion.Relative.Length() > 4)
             CancelPendingSaleClick();
@@ -71,15 +86,15 @@ public partial class EquipmentPanel
     {
         CancelPendingSaleClick();
         if (!CanUpgradeItem(id)) return;
-        if (_pointerFrame == Engine.GetProcessFrames())
-        {
-            ulong now = Time.GetTicksMsec();
-            // El servidor puede responder y reconstruir los botones antes del segundo toque.
-            // El gesto pertenece al ID de la pieza, no a la instancia del botón.
-            if (_lastUpgradeClick == id && now - _lastUpgradeAt <= ItemDoubleClickSeconds * 1000) return;
-            _lastUpgradeClick = id; _lastUpgradeAt = now;
-            _lastUpgradeRect = _upgradeButtons[id].GetGlobalRect();
-        }
+        ulong now = Time.GetTicksMsec();
+        var rect = _upgradeButtons[id].GetGlobalRect();
+        bool pointerAction = _pointerFrame != ulong.MaxValue &&
+            Engine.GetProcessFrames() - _pointerFrame <= 2 && rect.Grow(3).HasPoint(_lastPointerPosition);
+        if (pointerAction && _lastUpgradeClick.Length > 0 && now - _lastUpgradeAt <= UpgradePointerGuardMs &&
+            (_lastUpgradeClick == id || _lastUpgradeRect.Grow(3).HasPoint(_lastPointerPosition))) return;
+        // Registrar siempre la huella ANTES de aplicar la mejora: una señal GUI
+        // puede entregarse un fotograma después del evento táctil que la originó.
+        _lastUpgradeClick = id; _lastUpgradeAt = now; _lastUpgradeRect = rect;
         if (_defensePlayer != null) UpgradeDefenseItem(id); else _ = UpgradePermanentRing(id);
     }
 

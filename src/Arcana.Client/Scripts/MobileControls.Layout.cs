@@ -61,7 +61,12 @@ public partial class MobileControls
         Add("Move", new(142 * s, height - 125 * s), Vector2.One * MoveRadius * 2);
         Add("Aim", new(width - 142 * s, height - 125 * s), Vector2.One * AimRadius * 2);
         if (GodotObject.IsInstanceValid(_equipmentHud))
-            foreach (var pair in _equipmentHud!.Desired(Size, ControlScale, Settings, custom)) result.Add(pair.Key, pair.Value);
+        {
+            var timer = _hudAreas.FirstOrDefault(a => a.Name == "HudTopScore" && a.OccupiesSpace(Settings, EditorMode));
+            Rect2? actual = timer.Bounds.Size.X > 0
+                ? new Rect2(timer.Bounds.Position - GlobalPosition, timer.Bounds.Size) : null;
+            foreach (var pair in _equipmentHud!.Desired(Size, ControlScale, Settings, custom, actual)) result.Add(pair.Key, pair.Value);
+        }
         void Button(TouchAction action, Vector2 position, Vector2 size)
         {
             if (!action.Panel.Visible) return;
@@ -150,6 +155,41 @@ public partial class MobileControls
         foreach (var (name, rect) in ordered)
         {
             if (placed.ContainsKey(name)) continue;
+            if (name.StartsWith("SurvivalEquipped_", StringComparison.Ordinal) &&
+                !Settings.Positions.ContainsKey("HudTopScore") &&
+                GodotObject.IsInstanceValid(_equipmentHud) && _equipmentHud!.Buttons.Keys.All(key =>
+                    !Settings.Positions.ContainsKey(key) && !Settings.ControlScales.ContainsKey(key) && (EditorMode || !Settings.Hidden(key))))
+            {
+                // Las seis piezas predeterminadas forman dos tiras a la misma
+                // altura junto al tiempo. No recolocar una pieza aislada si el
+                // bloque completo puede conservar su alineación.
+                var keys = _equipmentHud.Buttons.Keys.ToArray();
+                var cells = keys.Select(key => TouchHudLayout.Rect(wanted[key])).ToArray();
+                float top = cells[0].Y, height = cells[0].Height, gap = ScreenPlacement.MinimumGap;
+                float bottom = Size.Y / 2 - height;
+                var candidates = new List<float> { top, gap, bottom };
+                foreach (var obstacle in occupied)
+                {
+                    candidates.Add(obstacle.Y - height - gap);
+                    candidates.Add(obstacle.Bottom + gap);
+                }
+                bool fitted = false;
+                foreach (float y in candidates.Where(y => y >= gap - .01f && y <= bottom + .01f)
+                    .OrderBy(y => Math.Abs(y - top)))
+                {
+                    var row = cells.Select(cell => cell with { Y = y }).ToArray();
+                    if (row.Any(cell => cell.X < gap - .01f || cell.Right > Size.X - gap + .01f ||
+                        occupied.Any(other => !ScreenPlacement.Separated(cell, other)))) continue;
+                    for (int i = 0; i < keys.Length; i++)
+                    {
+                        placed[keys[i]] = TouchHudLayout.Rect(row[i]);
+                        occupied.Add(row[i]);
+                    }
+                    fitted = true; break;
+                }
+                if (!fitted) return false;
+                continue;
+            }
             if (!EditorMode && Settings.Hidden(name)) { placed[name] = rect; continue; }
             if (LinkedSpellGrid && name == _defenseShortcut.Action.Panel.Name)
             {
