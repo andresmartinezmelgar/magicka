@@ -54,3 +54,11 @@ test('los registros antiguos muestran sus totales, sin inventar participantes o 
   const partial={...report,droppedBuckets:6,participantsPartial:true};assert.match(renderMatchDetail(partial,[],true,'players'),/Desglose parcial/);assert.match(renderMatchDetail(partial,[],true,'combat'),/omitió métricas/);
   const pvp={...base,mode:'duel',map:'classic',winnerTeam:1,scores:[2,5]};assert.match(renderMatchDetail(pvp,[],true),/Equipo 2/);assert.match(renderMatchDetail(pvp,[],true),/Marcador 2 – 5/);assert.doesNotMatch(renderMatchDetail(pvp,[],true),/data-detail-tab="progress"/);
 });
+
+test('el detalle identifica las partidas locales y mantiene las advertencias dentro de la región desplazable',()=>{
+  const html=renderMatchDetail({...report,network:false,droppedBuckets:1},[],true);
+  assert.match(html,/· Local<\/span>/);
+  assert.doesNotMatch(html,/· Online<\/span>/);
+  assert.match(html,/id="match-tab-content"[^>]+role="region" aria-label="Resumen"/);
+  assert.ok(html.indexOf('match-caution')>html.indexOf('id="match-tab-content"'));
+});

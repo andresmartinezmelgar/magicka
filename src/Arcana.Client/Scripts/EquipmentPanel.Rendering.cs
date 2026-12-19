@@ -8,7 +8,7 @@ public partial class EquipmentPanel
     private void UpdateEquipmentResponsive()
     {
         float width = GetViewport().GetVisibleRect().Size.X;
-        _avatarPane.CustomMinimumSize = new(Math.Clamp(width * .32f, 178, 430), 0);
+        _avatarPane.CustomMinimumSize = new(Math.Clamp(width * .28f, 178, 390), 0);
         bool shortView = GetViewport().GetVisibleRect().Size.Y <= 500;
         _salesHelp.Visible = !shortView;
         _totalsTitle.Visible = !shortView;
@@ -28,7 +28,7 @@ public partial class EquipmentPanel
                     tab.AddThemeStyleboxOverride(state, style);
                 }
             }
-        _status.Visible = _status.Text.Length > 0 && !_routineStatus;
+        RefreshStatusVisibility();
         if (_setsScroll != null) _setsScroll.CustomMinimumSize = new(Math.Max(240, Math.Min(800, width - 100)), Math.Max(150, Math.Min(400, GetViewport().GetVisibleRect().Size.Y - 180)));
         UpdatePickerColumns(); if (_confirm.Visible) ResizeSaleModal();
     }

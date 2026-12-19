@@ -15,13 +15,14 @@ Proyecto inspirado en el combate elemental de *Magicka: Wizard Wars*, con códig
 | Funcionalidad | Estado actual |
 | --- | --- |
 | **Jugar online** | Consulta el directorio, entra en una sala o crea una partida en el servidor. |
+| **Contra la IA** | Partida en el dispositivo, sin Google, Internet ni servidor: duelo, arena, guerra de puntos y Supervivencia con bots. Sin recompensas de cuenta online. |
 | **Supervivencia** | Acceso directo al formulario de una sala online con dificultad configurable. |
 | **Google y perfil** | Inicio de sesión con Firebase Authentication en Windows y Android; perfil e inventario en Firestore. |
 | **Inventario y equipación** | Botas, gorro, peto, arma y dos anillos. Cada ranura visible sustituye a su pieza predeterminada. |
 | **Recompensas PvP** | Implementadas en el servidor, **condicionadas a Firebase configurado y a una partida válida**. |
 | **Actualizaciones** | Comprobación de GitHub Releases, descarga con aceptación del jugador, instalación y parches diferenciales cuando son compatibles. |
 
-El [menú de inicio](docs/MENU-FLEX.md) ofrece **Jugar online**, **Supervivencia** y **Mi perfil**. La ayuda permanece en la barra inferior.
+El [menú de inicio](docs/MENU-FLEX.md) ofrece **Jugar online**, **Contra la IA**, **Supervivencia** y **Mi perfil**. La ayuda permanece en la barra inferior.
 
 ### Combate
 
@@ -62,8 +63,9 @@ Los archivos con `from-vVERSION` o extensión `.delta` son **parches para actual
 
 1. Abre **Mi perfil** y conecta la cuenta de Google si el servidor la requiere.
 2. Elige **Jugar online** para ver las salas. Puedes entrar en una existente o crear una con tus propias reglas.
-3. **Supervivencia** abre directamente el formulario de creación con el modo y el mapa seleccionados. Puedes jugar en el servidor con un único humano o en cooperativo.
-4. Si recibes objetos, **Botín de la partida** separa las piezas guardadas en tu cuenta de las temporales. Las entregas pendientes se pueden actualizar sin salir.
+3. **Contra la IA** permite elegir modo, mapa y bots sin conectarse a ningún servidor. En Supervivencia local se puede guardar y continuar la partida.
+4. **Supervivencia** abre directamente el formulario de creación con el modo y el mapa seleccionados. Puedes jugar en el servidor con un único humano o en cooperativo.
+5. Si recibes objetos, **Botín de la partida** separa las piezas guardadas en tu cuenta de las temporales. Las entregas pendientes se pueden actualizar sin salir.
 
 ## Google, Firestore e inventario
 

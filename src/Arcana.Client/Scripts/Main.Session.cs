@@ -135,8 +135,9 @@ public partial class Main
         ArenaMapId map = ArenaMapId.Classic, DefenseFlow defenseFlow = DefenseFlow.Continuous,
         SurvivalDifficulty difficulty = SurvivalDifficulty.Normal)
     {
-        if (!CanStartRegularMatch()) return;
-        if (AvailabilityVerification) StartPracticeCore(name, team, mode, bots, wizardType, map, defenseFlow, difficulty);
+        if (!CanStartRegularMatch() || !Enum.IsDefined(mode) || !Enum.IsDefined(map) ||
+            !ArenaMap.Get(map).SupportsMode(mode)) return;
+        StartPracticeCore(name, team, mode, bots, wizardType, map, defenseFlow, difficulty);
     }
 
     private void StartPracticeCore(string name, int team, GameMode mode, int bots, WizardType wizardType,
@@ -160,8 +161,8 @@ public partial class Main
         ApplyPracticeEquipment();
         for (int i = 0; i < (mode == GameMode.Defense ? Math.Clamp(bots, 0, 3) : mode == GameMode.Duel ? 1 : Math.Clamp(bots, 1, 7)); i++)
             _practice.AddPlayer($"Bot {i + 1}", -1, true, (WizardType)(i % 5));
-        _serverName = "Práctica · " + _practice.Map.Name; _localSequence = 0;
-        Diagnostics.Info("practice.start", "Práctica iniciada.", new Dictionary<string, object?> { ["mode"] = mode, ["bots"] = bots, ["wizardType"] = wizardType });
+        _serverName = "Local · " + _practice.Map.Name; _localSequence = 0;
+        Diagnostics.Info("practice.start", "Partida local iniciada.", new Dictionary<string, object?> { ["mode"] = mode, ["bots"] = bots, ["wizardType"] = wizardType });
         StartGame(_practice.Snapshot());
     }
 

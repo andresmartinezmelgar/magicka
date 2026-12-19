@@ -56,7 +56,11 @@ test('la aplicación conecta, filtra, exporta, importa y vuelve al servidor con 
     const tab=(name)=>listeners.get('click')({target:{closest(selector){return selector==='[data-detail-tab]'?{dataset:{detailTab:name}}:null;}}});
     go('a'.repeat(32));assert.equal(element('detail').open,true);
     assert.match(element('detail-body').innerHTML,/Daño efectivo<\/span><b>30<\/b>/);
+    assert.match(element('detail-body').innerHTML,/id="match-tab-content"[^>]+tabindex="0" role="region" aria-label="Resumen"/);
+    element('match-tab-content').scrollTop=99;
     tab('combat');assert.match(element('detail-body').innerHTML,/Daño por elemento/);
+    assert.equal(element('match-tab-content').scrollTop,0);
+    assert.match(element('detail-body').innerHTML,/role="region" aria-label="Combate"/);
     assert.match(element('detail-body').innerHTML,/data-detail-tab="combat" aria-controls="match-tab-content" aria-pressed="true"/);
     element('detail').close();
     listeners.get('keydown')({key:'Enter',target:{dataset:{run:'a'.repeat(32)},matches:s=>s==='[data-run]'},preventDefault(){}});

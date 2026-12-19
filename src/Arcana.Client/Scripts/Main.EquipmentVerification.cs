@@ -73,9 +73,9 @@ public partial class Main
             var rect = actions[i]!.GetGlobalRect();
             if (!card.GetGlobalRect().Encloses(rect) || rect.Size.X < (Ui.IsMobile ? 64 : 48) ||
                 rect.Size.Y < (Ui.IsMobile ? 64 : 48) || i > 0 &&
-                (actions[i - 1]!.GetGlobalRect().End.Y > rect.Position.Y ||
-                 Math.Abs(actions[i - 1]!.GetGlobalRect().Position.X - rect.Position.X) > 1))
-                throw new InvalidOperationException("Los iconos no forman una columna accesible dentro de su tarjeta.");
+                (actions[i - 1]!.GetGlobalRect().End.X > rect.Position.X ||
+                 Math.Abs(actions[i - 1]!.GetGlobalRect().Position.Y - rect.Position.Y) > 1))
+                throw new InvalidOperationException("Los iconos no forman una fila accesible dentro de su tarjeta.");
         }
     }
     private void PublicEquipmentFixture(bool smoke)

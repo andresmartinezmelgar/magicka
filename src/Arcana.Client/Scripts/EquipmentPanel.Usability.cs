@@ -98,7 +98,7 @@ public partial class EquipmentPanel
     }
     private void SetPickerMessage(string text, bool bringIntoView = true)
     {
-        _pickerStatus.Text = text; _pickerStatus.Visible = true;
+        _pickerStatus.Text = text; _pickerStatus.Visible = true; RefreshStatusVisibility();
         if (!bringIntoView || !PickerVisible) return;
         // Los errores y resultados deben verse aunque haya muchas tarjetas.
         _pickerStatus.GetParent().MoveChild(_pickerStatus, 0);

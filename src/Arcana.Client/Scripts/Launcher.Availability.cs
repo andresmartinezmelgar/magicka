@@ -11,6 +11,11 @@ public partial class Launcher
         var policy = _main.GameAvailability;
         _homeMenu?.Call("set_modes", policy.OnlineEnabled,
             policy.OnlineEnabled && policy.Allows(GameMode.Defense, ArenaMapId.Bastion));
-        _connect.Disabled = _officialOnline.Disabled = _busy || !policy.OnlineEnabled;
+        _officialOnline.Disabled = _busy || !policy.OnlineEnabled;
+        _connect.Disabled = _busy || (_page != 2 && !policy.OnlineEnabled);
+        // Las opciones remotas gobiernan las salas públicas; una partida
+        // simulada en el dispositivo no depende de la disponibilidad de Internet.
+        if (_page == 2) RefreshLocalButtons();
+        else _team.Disabled = _busy;
     }
 }

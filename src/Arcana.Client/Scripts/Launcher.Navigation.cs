@@ -7,8 +7,8 @@ public partial class Launcher
 {
     private void UpdateOptionAPage(int page)
     {
-        if (_optionAHeading != null) _optionAHeading.Text = page == 1 ? "PARTIDAS ONLINE" : "ELIGE TU AVENTURA";
-        if (_connectionSettings != null) _connectionSettings.Visible = page == 1;
+        if (_optionAHeading != null) _optionAHeading.Text = page switch { 1 => "PARTIDAS ONLINE", 2 => "PARTIDA LOCAL CONTRA LA IA", _ => "ELIGE TU AVENTURA" };
+        if (_connectionSettings != null) _connectionSettings.Visible = page != 0;
         UpdateResponsiveMenu();
         _optionAChrome?.Select(page);
     }

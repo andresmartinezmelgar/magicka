@@ -10,7 +10,7 @@ const SIZES = [Vector2i(640, 450), Vector2i(720, 540), Vector2i(800, 600), Vecto
 	Vector2i(1600, 720), Vector2i(1600, 900), Vector2i(1920, 1080), Vector2i(2560, 1440)]
 const CAPTURES = [Vector2i(640, 450), Vector2i(1280, 720), Vector2i(1440, 900), Vector2i(1600, 720)]
 const NAV = ["OptionANav0", "OptionANav4", "OptionANav7", "OptionANav5", "OptionANav6"]
-const CARDS = ["HomePvp", "HomeSurvival", "HomeProfile"]
+const CARDS = ["HomePvp", "HomeAi", "HomeSurvival", "HomeProfile"]
 var frame: Control
 var home: Control
 var pressed: Array[String] = []
@@ -182,10 +182,10 @@ func _run() -> void:
 		if size == SIZES[0]:
 			await _test_particles()
 			await _test_restore()
-		_check(home.find_child("HomeAi", true, false) == null and home.find_child("TutorialMode", true, false) == null,
-			"Hay accesos a partidas locales")
+		_check(_button("HomeAi").is_visible_in_tree() and home.find_child("TutorialMode", true, false) == null,
+			"Falta el acceso local contra IA o aparece un acceso ajeno")
 		_test_bounds()
-		_check(home.get_node("%OptionAHomeCards").columns == 3, "Las tres tarjetas no comparten fila")
+		_check(home.get_node("%OptionAHomeCards").columns in [2, 4], "Las cuatro tarjetas no se distribuyen en filas completas")
 		if size in CAPTURES:
 			_save(out, size)
 		for id in NAV + CARDS:
@@ -197,7 +197,8 @@ func _run() -> void:
 			home.call("set_modes", online, survival)
 			await _settle()
 			_check(_button("HomePvp").is_visible_in_tree() == online and
-				_button("HomeProfile").is_visible_in_tree() and _button("HomeSurvival").is_visible_in_tree() == survival,
+				_button("HomeProfile").is_visible_in_tree() and _button("HomeAi").is_visible_in_tree() and
+				_button("HomeSurvival").is_visible_in_tree() == survival,
 				"Disponibilidad incorrecta")
 			_test_bounds()
 			if mask == 1 and size == Vector2i(1280, 720):

@@ -34,8 +34,12 @@ func _layout() -> void:
 	for side in ["top", "bottom"]:
 		%Gutters.add_theme_constant_override("margin_" + side, gap)
 	%Column.add_theme_constant_override("separation", gap)
-	var count := 1 + int(%HomePvp.visible) + int(%HomeSurvival.visible)
-	var columns := 3 if count == 3 and size.x >= 640 else mini(count, 2)
+	var count := 2 + int(%HomePvp.visible) + int(%HomeSurvival.visible)
+	var columns := mini(count, 2)
+	if count == 3 and size.x >= 800:
+		columns = 3
+	elif count == 4 and width >= 1120 and size.y <= 630:
+		columns = 4
 	%OptionAHomeCards.columns = 1 if size.x < 555 else columns
 	%OptionAHomeCards.add_theme_constant_override("h_separation", gap)
 	%OptionAHomeCards.add_theme_constant_override("v_separation", gap)

@@ -63,12 +63,52 @@ public partial class Main
                 Accounts.RestoreOfflineProfile(new("qa-navigation-account", "Navegación local", 0, 0, 0, new(), [])
                     { Access = new(MatchStatistics: true) });
                 NavigateOptionAMenu(0); await Frames();
-                Check(_launcher.FindChild("HomeAi", true, false) == null &&
+                Check(_launcher.FindChild("HomeAi", true, false) is Button { Visible: true } &&
                     _launcher.FindChild("LanServersScroll", true, false) == null &&
-                    _launcher.FindChild("TutorialMode", true, false) == null &&
-                    _launcher.FindChild("ContinueSurvival", true, false) == null,
-                    "Un acceso local sigue en Inicio.");
-                Capture(size.X + "-inicio-online");
+                    _launcher.FindChild("TutorialMode", true, false) == null,
+                    "Falta el acceso contra IA o se recuperó alojamiento LAN.");
+                Capture(size.X + "-inicio");
+                // El botón real debe abrir una partida incluso con el servidor
+                // desactivado y con una política antigua guardada en el dispositivo.
+                var onlinePolicy = GameAvailability;
+                try
+                {
+                    GameAvailability = onlinePolicy with { OnlineEnabled = false, LocalEnabled = false,
+                        DisabledModes = [GameMode.Duel], DisabledMaps = [ArenaMapId.Classic] };
+                    _launcher.ApplyAvailability();
+                    var localCard = (Button)_launcher.FindChild("HomeAi", true, false);
+                    ((ScrollContainer)_launcher.FindChild("HomeScroll", true, false)).EnsureControlVisible(localCard);
+                    await Frames(); await Click(localCard);
+                    Check(_launcher.PageForVerification == 2 && _launcher.RoomsForVerification == null,
+                        "Contra la IA intenta abrir el directorio online.");
+                    var mode = (OptionButton)_launcher.FindChild("LocalModeChoice", true, false);
+                    var maps = (OptionButton)_launcher.FindChild("LocalMapChoice", true, false);
+                    var bots = (OptionButton)_launcher.FindChild("LocalBotsChoice", true, false);
+                    mode.Select(mode.GetItemIndex((int)GameMode.Duel));
+                    mode.EmitSignal(OptionButton.SignalName.ItemSelected, mode.Selected);
+                    maps.Select(maps.GetItemIndex((int)ArenaMapId.Classic));
+                    await Frames();
+                    Check(mode.ItemCount == 4 && maps.ItemCount > 0 && bots.ItemCount == 1 && bots.GetSelectedId() == 1,
+                        "La configuración local no conserva el duelo contra un bot.");
+                    Capture(size.X + "-contra-ia");
+                    if (size.X == 960)
+                    {
+                        var play = _launcher.MobilePrimaryButtons.Single(b => b.Text == "Jugar en local");
+                        Check(!play.Disabled, "El modo local depende de la disponibilidad online.");
+                        await Click(play); await Ready();
+                        Check(_connection == null && _practice?.Options.Mode == GameMode.Duel &&
+                            _practice.Players.Count == 2 && _practice.Players.Values.Count(p => p.Bot) == 1,
+                            "No se inició el duelo local con un bot.");
+                        ReturnToLauncher();
+                    }
+                }
+                finally
+                {
+                    GameAvailability = onlinePolicy;
+                    _launcher.ApplyAvailability();
+                    _launcher.OpenMobileSmokePage(0);
+                }
+                await Frames();
                 foreach (int page in new[] { 0, 1, 2, 3, 4, 5, 7 })
                 {
                     if (page is 1 or 2)

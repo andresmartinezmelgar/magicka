@@ -8,7 +8,15 @@ public partial class EquipmentPanel
     private void SetStatus(string message, bool routine = false)
     {
         _status.Text = message; _status.TooltipText = message; _routineStatus = routine;
-        _status.Visible = message.Length > 0 && !routine;
+        RefreshStatusVisibility();
+    }
+
+    private void RefreshStatusVisibility()
+    {
+        if (_status == null) return;
+        bool shownInPicker = _itemPicker?.Visible == true && _pickerStatus?.Visible == true &&
+            _pickerStatus.Text == _status.Text;
+        _status.Visible = _status.Text.Length > 0 && !_routineStatus && !shownInPicker;
     }
 
     private void Busy(bool value, string message = "")

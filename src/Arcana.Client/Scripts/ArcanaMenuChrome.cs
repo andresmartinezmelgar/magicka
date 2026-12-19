@@ -45,7 +45,7 @@ public partial class ArcanaMenuChrome : Control
     public void Select(int page)
     {
         string title = _section == "Inicio"
-            ? page == 1 ? "PvP" : "Inicio"
+            ? page switch { 1 => "PvP", 2 => "Contra la IA", _ => "Inicio" }
             : _section;
         _frame.Call("select_page", page, title, _section != "Mi perfil");
     }

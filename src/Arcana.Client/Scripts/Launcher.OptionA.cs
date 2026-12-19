@@ -109,6 +109,7 @@ public partial class Launcher
         _homeMenu = GD.Load<PackedScene>("res://Menus/Home.tscn").Instantiate<Control>();
         _optionAChrome.ContentHost.AddChild(_homeMenu);
         _homeMenu.GetNode<Button>("%HomePvp").Pressed += () => OpenOnline();
+        _homeMenu.GetNode<Button>("%HomeAi").Pressed += OpenLocal;
         _homeMenu.GetNode<Button>("%HomeSurvival").Pressed += () => OpenOnline(survival: true);
         var profile = _homeMenu.GetNode<Button>("%HomeProfile");
         profile.Pressed += _main.OpenAccountProfile;

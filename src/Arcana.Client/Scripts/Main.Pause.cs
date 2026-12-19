@@ -53,7 +53,7 @@ public partial class Main
         var root = BuildPauseModal(out var box);
         _defenseInterfaceHint = Ui.Label("En red, la partida continúa mientras estás en este menú.", 17, Ui.Muted);
         _defenseInterfaceHint.AutowrapMode = TextServer.AutowrapMode.WordSmart; box.AddChild(_defenseInterfaceHint);
-        if (AvailabilityVerification) AddSurvivalSaveActions(box);
+        AddSurvivalSaveActions(box);
         AddSpellShortcutMenu(box);
         var settings = BuildSettingsGroup(box, "PauseSettings");
         _relicMenuButton = Ui.Button("Reliquias recogidas", OpenRelics);

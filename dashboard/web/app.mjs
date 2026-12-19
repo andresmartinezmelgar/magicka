@@ -107,13 +107,13 @@ function showDetail(id) {
   detailSnapshot={report,streams:d.streams,bots:state.bots};
   renderDetail('summary');
   if(!$('#detail').open)$('#detail').showModal();
-  $('#detail-body').scrollTop=0;
+  $('#match-tab-content').scrollTop=0;
 }
 function renderDetail(section,focus=false){
   if(!detailSnapshot)return;
   const {report,streams,bots}=detailSnapshot;
   $('#detail-body').innerHTML=renderMatchDetail(report,streams,bots,section);
-  $('#detail-body').scrollTop=0;
+  $('#match-tab-content').scrollTop=0;
   if(focus)$('#detail-body [data-detail-tab][aria-pressed="true"]')?.focus({preventScroll:true});
 }
 $('#detail').addEventListener('close',()=>{

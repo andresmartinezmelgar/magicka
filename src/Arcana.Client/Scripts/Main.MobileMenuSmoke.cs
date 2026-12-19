@@ -206,11 +206,11 @@ public partial class Main
                     fullPanel.Size.X < GetViewport().GetVisibleRect().Size.X * 0.75f ||
                     choices.Size.X < GetViewport().GetVisibleRect().Size.X * 0.65f)
                     throw new InvalidOperationException("INICIO: las tarjetas online han quedado encogidas.");
-                if (choices is not GridContainer home || home.Columns != 3)
-                    throw new InvalidOperationException("INICIO: las tres tarjetas online deben compartir una fila.");
+                if (choices is not GridContainer home || home.Columns is not (2 or 4))
+                    throw new InvalidOperationException("INICIO: las cuatro tarjetas deben aprovechar filas completas.");
                 var cards = choices.GetChildren().OfType<Button>().ToArray();
-                if (!cards.Select(card => card.Name.ToString()).SequenceEqual(new[] { "HomePvp", "HomeSurvival", "HomeProfile" }))
-                    throw new InvalidOperationException("INICIO: las tarjetas deben ser Online, Supervivencia y Perfil, sin juego local.");
+                if (!cards.Select(card => card.Name.ToString()).SequenceEqual(new[] { "HomePvp", "HomeAi", "HomeSurvival", "HomeProfile" }))
+                    throw new InvalidOperationException("INICIO: faltan Online, Contra la IA, Supervivencia o Perfil.");
                 foreach (Button card in cards)
                     if (card.Size.X < 170 || card.GetGlobalRect().Position.X < 0 ||
                         card.GetGlobalRect().End.X > GetViewport().GetVisibleRect().End.X)
@@ -260,11 +260,11 @@ public partial class Main
             if (frame == 45) _launcher.OpenMobileSmokePage(0);
             if (frame == 55)
             {
-                if (_launcher.FindChild("HomeAi", true, false) != null ||
-                    _launcher.FindChild("PracticeMapChoice", true, false) != null ||
+                if (_launcher.FindChild("HomeAi", true, false) is not Button { Visible: true } ||
+                    _launcher.FindChild("LocalMapChoice", true, false) is not OptionButton ||
                     _launcher.FindChild("LanServersScroll", true, false) != null ||
                     _launcher.FindChild("HomeSurvival", true, false) is not Button { Visible: true })
-                    throw new InvalidOperationException("Inicio debe ofrecer únicamente partidas online.");
+                    throw new InvalidOperationException("Inicio debe ofrecer partidas locales contra IA y online sin alojamiento LAN.");
                 _launcher.RefreshRoomsOnBuild = false;
                 ((Button)_launcher.FindChild("HomeSurvival", true, false)).EmitSignal(Button.SignalName.Pressed);
             }

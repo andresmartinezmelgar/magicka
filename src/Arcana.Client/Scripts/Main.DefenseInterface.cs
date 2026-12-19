@@ -18,7 +18,7 @@ public partial class Main
         if (!_playing || _snapshot?.Defense == null)
         {
             _lastDefenseInterface = null;
-            if (_defenseInterfaceHint != null) _defenseInterfaceHint.Text = "En red, la partida continúa mientras estás en este menú.";
+            if (_defenseInterfaceHint != null) _defenseInterfaceHint.Text = _connection == null ? "Partida local en pausa." : "En red, la partida continúa mientras estás en este menú.";
             return;
         }
         bool open = DefenseInterfaceOpen;

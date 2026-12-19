@@ -2,13 +2,13 @@
 
 ## Navegación
 
-Inicio ofrece **Jugar online**, **Supervivencia** y **Mi perfil**. Ambas entradas de juego usan el directorio del servidor. Supervivencia preselecciona la creación de una sala de oleadas. La ayuda sigue en la barra inferior.
+Inicio ofrece **Jugar online**, **Contra la IA**, **Supervivencia** y **Mi perfil**. Contra la IA inicia una partida en el dispositivo con selección de modo, mapa y bots; no requiere el directorio del servidor ni una cuenta Google. Las demás entradas de juego usan el directorio del servidor. Supervivencia preselecciona la creación de una sala de oleadas. La ayuda sigue en la barra inferior.
 
 - En el editor táctil, arrastra un control hacia el centro de otro para alinear una columna o fila. Las guías desaparecen al soltar. Se conservan 8 píxeles de margen y 48 entre el borde de la pantalla y los joysticks. La adaptación de la imagen al recuperar el foco conserva las posiciones guardadas.
 - Al acabar, **Botín de la partida** permite consultar cada pieza y sus mejoras. El inventario permanente incluye exclusivamente entregas verificadas de esa serie o de sus hitos de Supervivencia.
 
 - En Mi perfil, Ajustes agrupa sonido, partículas y controles táctiles.
-- En Inventario, la estrella protege una pieza. Detalles despliega sus atributos y la comparación. Opciones agrupa la venta automática por ranura. Solo afecta al botín nuevo de calidad inferior al límite.
+- En Inventario, las acciones de venta, equipar y mejorar se muestran en una fila con sus costes, y la rejilla no reserva columnas para objetos inexistentes. La estrella protege una pieza. Detalles despliega sus atributos y la comparación. Opciones agrupa la venta automática por ranura. Solo afecta al botín nuevo de calidad inferior al límite.
 - En Supervivencia, Partida contiene la guía. Equipo da acceso a la configuración automática desde Opciones. Estadísticas incluye Mi daño. Bots aliados aparece al jugar con aliados IA.
 - En los submenús de Supervivencia, Atrás vuelve un nivel y Continuar cierra el menú. En cooperativo, el combate sigue activo.
 
@@ -51,7 +51,7 @@ Para comprobar la integridad del vídeo y de los nueve PNG publicados, ejecuta
 
 ## Diseño adaptable
 
-[Home.tscn](../src/Arcana.Client/Menus/Home.tscn) distribuye el título y las tarjetas con los contenedores nativos de Godot. Las tres tarjetas ocupan una fila a partir de 640 píxeles de ancho. Con menos de 555 píxeles se usa una columna. Entre ambos límites se usan hasta dos columnas.
+[Home.tscn](../src/Arcana.Client/Menus/Home.tscn) distribuye el título y las tarjetas con los contenedores nativos de Godot. Las cuatro tarjetas ocupan dos filas en tamaños intermedios o una fila en pantalla panorámica suficientemente ancha. Con menos de 555 píxeles se usa una columna. El acceso contra IA permanece visible cuando las partidas online están deshabilitadas.
 
 Las ilustraciones utilizan los magos y los círculos mágicos del juego. Mi perfil muestra el mago seleccionado. Los títulos usan Cormorant Garamond, con su [licencia OFL](../src/Arcana.Client/Menus/Art/OFL.txt).
 

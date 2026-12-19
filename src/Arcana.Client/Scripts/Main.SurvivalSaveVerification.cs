@@ -69,9 +69,10 @@ public partial class Main
                 Check(SaveLocalSurvival(false) && HasSurvivalSave && _survivalSaveStatus!.Text.Contains("Partida guardada"), "No se confirmó el guardado.");
                 Check(SaveLocalSurvival(true) && !_playing && _launcher.Visible && !RetainAndroidSession,
                     "Guardar y salir no volvió al menú o dejó retenida una partida cerrada.");
-                Check(_launcher.FindChild("ContinueSurvival", true, false) == null,
-                    "Un guardado anterior vuelve a activar el acceso local.");
-                ContinueSurvival();
+                _launcher.OpenMobileSmokePage(2);
+                Check(_launcher.FindChild("ContinueSurvival", true, false) is Button { Visible: true },
+                    "No se ofrece continuar la supervivencia guardada en local.");
+                ((Button)_launcher.FindChild("ContinueSurvival", true, false)).EmitSignal(Button.SignalName.Pressed);
                 Check(Loading && HasSurvivalSave, "Preparar los recursos consume el archivo antes de activar el juego.");
                 ReturnToLauncher();
                 Check(HasSurvivalSave, "Cancelar la carga consumió la partida.");

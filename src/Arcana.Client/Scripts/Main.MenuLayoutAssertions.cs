@@ -84,10 +84,10 @@ public partial class Main
             account.Size.X < 140 || account.Size.Y > 56 || account.Position.Y < head.Position.Y ||
             account.End.Y > head.End.Y || account.End.X > screen.End.X)
             throw new InvalidOperationException($"{mode}: perfil inválido: rect={account}, header={head}, visible={summary.IsVisibleInTree()}, wrap={summary.AutowrapMode}, screen={screen}");
-        if (home.Columns != 3 || buttons.Length != 3 ||
+        if (home.Columns is not (2 or 4) || buttons.Length != 4 ||
             cards.Position.Y < head.End.Y || cards.Position.X < 0 ||
             cards.End.X > screen.End.X || cards.Position.Y > screen.End.Y - 80)
-            throw new InvalidOperationException($"{mode}: tarjetas online fuera del área central: {cards}, header={head}");
+            throw new InvalidOperationException($"{mode}: tarjetas de inicio fuera del área central: {cards}, header={head}");
         foreach (var button in buttons)
         {
             var rect = button.GetGlobalRect();

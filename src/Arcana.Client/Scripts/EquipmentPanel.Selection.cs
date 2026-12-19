@@ -27,14 +27,14 @@ public partial class EquipmentPanel
     private void BuildItemPicker()
     {
         var box = new VBoxContainer { Name = "EquipmentItemPicker" }; _itemPicker = box;
-        box.AddThemeConstantOverride("separation", 6); _rightHost.AddChild(box); Ui.Full(box);
+        box.AddThemeConstantOverride("separation", 4); _rightHost.AddChild(box); Ui.Full(box);
         BuildBulkActions(box);
         _pickerHelp = Ui.TextBlock("", 13, Ui.Muted); _pickerHelp.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _pickerStatus = Ui.TextBlock("", 14, Ui.Gold); _pickerStatus.Name = "EquipmentPickerStatus"; _pickerStatus.AutowrapMode = TextServer.AutowrapMode.WordSmart; _pickerStatus.Visible = false;
         _pickerScroll = new ContentScrollContainer { Name = "EquipmentPickerScroll", SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ExpandFill, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
         box.AddChild(_pickerScroll); Ui.VisibleVerticalScroll(_pickerScroll);
         var body = new VBoxContainer { Name = "EquipmentPickerBody", SizeFlagsHorizontal = SizeFlags.ExpandFill }; _pickerScroll.AddChild(body);
-        body.AddThemeConstantOverride("separation", 8); body.AddChild(_pickerStatus);
+        body.AddThemeConstantOverride("separation", 6); body.AddChild(_pickerStatus);
         _pickerGrid = new GridContainer { Name = "EquipmentPickerGrid", Columns = 1, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _pickerGrid.AddThemeConstantOverride("h_separation", 10); _pickerGrid.AddThemeConstantOverride("v_separation", 10); body.AddChild(_pickerGrid);
         _pickerEmpty = Ui.TextBlock("No tienes objetos para esta zona.", 17, Ui.Muted); _pickerEmpty.AutowrapMode = TextServer.AutowrapMode.WordSmart; body.AddChild(_pickerEmpty); body.AddChild(_pickerHelp);
@@ -67,10 +67,10 @@ public partial class EquipmentPanel
             bool selected = item.Id == equipped;
             var card = new PanelContainer { Name = "EquipmentCard_" + item.Id, SizeFlagsHorizontal = SizeFlags.ExpandFill };
             var style = Ui.Panel(new Color(selected ? "185184" : "122743"), 8, selected ? Ui.Gold : TierColor(item.Tier));
-            style.ContentMarginLeft = style.ContentMarginRight = 10;
-            style.ContentMarginTop = style.ContentMarginBottom = 10;
+            style.ContentMarginLeft = style.ContentMarginRight = 8;
+            style.ContentMarginTop = style.ContentMarginBottom = 6;
             card.AddThemeStyleboxOverride("panel", style); _pickerGrid.AddChild(card);
-            var body = new VBoxContainer(); body.AddThemeConstantOverride("separation", 8); card.AddChild(body);
+            var body = new VBoxContainer(); body.AddThemeConstantOverride("separation", 4); card.AddChild(body);
             var entry = _defensePlayer?.Items.FirstOrDefault(i => i.Item.Id == item.Id);
             int itemLevel = entry?.Upgrades ?? item.UpgradeLevel;
             var heading = new HBoxContainer(); body.AddChild(heading);
@@ -78,12 +78,16 @@ public partial class EquipmentPanel
             plate.SizeFlagsHorizontal = SizeFlags.ExpandFill;
             heading.AddChild(plate);
             if (!BotInventory) BuildItemPreferences(heading, item);
-            var content = new HBoxContainer(); content.AddThemeConstantOverride("separation", 10); body.AddChild(content);
+            // Toda la anchura sirve para describir la pieza, sin una columna vacía de acciones.
             var description = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-            description.AddThemeConstantOverride("separation", 8); content.AddChild(description);
+            description.AddThemeConstantOverride("separation", 3); body.AddChild(description);
             EquipmentIcons.AddBadges(description, item.Slot, item.Family, item.Affix, itemLevel);
             BuildSaleSelection(description, item);
-            if (selected) description.AddChild(Ui.TextBlock("EQUIPADA", 15, Ui.Gold));
+            if (selected) description.AddChild(Ui.TextBlock("Equipada", 14, Ui.Gold));
+            // Acciones en una sola fila, inmediatamente bajo los efectos. El coste
+            // y la etiqueta permanecen visibles; las áreas táctiles no se reducen.
+            var actions = new HBoxContainer { Name = "EquipmentCardActions", SizeFlagsHorizontal = SizeFlags.ExpandFill };
+            actions.AddThemeConstantOverride("separation", 6); body.AddChild(actions);
             var ringPreview = item.Slot == EquipmentSlot.MagicRing && _draft != null
                 ? EquipmentQuery.Preview(_draft, item, _itemLevels) : null;
             var stats = Ui.Table(2, "EquipmentItemStats_" + item.Id); body.AddChild(stats);
@@ -101,8 +105,6 @@ public partial class EquipmentPanel
             }
             else extra.Free();
             if (entry != null) description.AddChild(Ui.TextBlock($"Mejoras: {entry.Upgrades} / 10", 15, Ui.Muted));
-            var actions = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ShrinkEnd };
-            actions.AddThemeConstantOverride("separation", 8); content.AddChild(actions);
             string proceeds = BotInventory ? " para el bot." : TemporaryInventory ? " de esta partida." : ".";
             var trash = PickerAction(actions, "EquipmentTrash_", item.Id, _trashIcon, Ui.Red, $"+{item.SaleGold} oro",
                 $"Vender esta pieza por {item.SaleGold} oro" + proceeds +
@@ -146,17 +148,19 @@ public partial class EquipmentPanel
         SwitchOptionAEquipment(false); _pickerScroll.ScrollVertical = 0; UpdatePickerColumns();
     }
 
-    private static Button PickerAction(VBoxContainer actions, string prefix, string id, Texture2D icon, Color color,
+    private static Button PickerAction(HBoxContainer actions, string prefix, string id, Texture2D icon, Color color,
         string caption, string tooltip, Action pressed)
     {
-        var box = new VBoxContainer(); box.AddThemeConstantOverride("separation", 2); actions.AddChild(box);
+        var box = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }; box.AddThemeConstantOverride("separation", 1); actions.AddChild(box);
         var button = Ui.Button("", pressed);
         button.Name = prefix + id; button.SetMeta("item_id", id);
         button.Icon = icon; button.ExpandIcon = true; button.AddThemeConstantOverride("icon_max_width", 25);
         button.AddThemeColorOverride("icon_normal_color", color);
         button.CustomMinimumSize = new(Ui.IsMobile ? 64 : 48, Ui.IsMobile ? 64 : 48);
-        button.MouseFilter = MouseFilterEnum.Pass; button.TooltipText = tooltip; box.AddChild(button);
-        var label = Ui.TextBlock(caption, 14, color); label.HorizontalAlignment = HorizontalAlignment.Center;
+        button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        button.MouseFilter = MouseFilterEnum.Pass; button.TooltipText = tooltip; button.AccessibilityName = tooltip; box.AddChild(button);
+        var label = Ui.TextBlock(caption, 13, color); label.HorizontalAlignment = HorizontalAlignment.Center;
+        label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         label.MouseFilter = MouseFilterEnum.Ignore; box.AddChild(label);
         return button;
     }
@@ -187,13 +191,17 @@ public partial class EquipmentPanel
     {
         if (_pickerGrid == null) return;
         float width = _pickerScroll.Size.X > 0 ? _pickerScroll.Size.X : GetViewport().GetVisibleRect().Size.X - 100;
-        _pickerGrid.Columns = ResponsiveLayout.Columns(Math.Max(0, width - Ui.ScrollBarThickness), 290, 3, 10);
+        // No reservar columnas para tarjetas que no existen (por ejemplo, dos anillos).
+        int count = Math.Max(1, _pickerGrid.GetChildCount());
+        _pickerGrid.Columns = ResponsiveLayout.Columns(Math.Max(0, width - Ui.ScrollBarThickness),
+            Ui.IsMobile ? 272 : 260, Math.Min(3, count), 10);
     }
 
     private void CloseItemPicker()
     {
         ResetQuickActions();
         _itemPicker.Hide();
+        RefreshStatusVisibility();
         _slots[(int)_selectedSlot].GrabFocus();
     }
 

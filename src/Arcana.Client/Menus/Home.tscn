@@ -58,6 +58,16 @@ script = ExtResource("2_card")
 title = "Jugar online"
 detail = "Explora o crea una sala"
 
+[node name="HomeAi" type="Button" parent="HomeScroll/Gutters/Column/OptionAHomeCards"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+script = ExtResource("2_card")
+kind = 1
+title = "Contra la IA"
+detail = "Juega sin conexión"
+
 [node name="HomeSurvival" type="Button" parent="HomeScroll/Gutters/Column/OptionAHomeCards"]
 unique_name_in_owner = true
 layout_mode = 2
