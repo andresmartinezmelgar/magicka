@@ -62,9 +62,9 @@ jobs:
           server=$!
           trap 'kill "$server" || true' EXIT
           failed=0
-          for args in "--mobile --bestiary-smoke --smoke-viewport=720x540" "--mobile-menu-smoke --smoke-viewport=640x450" "--navigation-smoke --mobile" "--navigation-smoke" "--touch-layout-smoke --mobile --smoke-viewport=720x540" "--touch-layout-smoke --mobile --smoke-viewport=640x450" "--touch-layout-smoke --mobile --smoke-viewport=1440x720" "--defense-smoke --mobile --smoke-viewport=720x540 --quick-item-actions" "--defense-smoke --mobile --smoke-viewport=640x450" "--reconnect-smoke --reconnect-server=127.0.0.1:29115 --mobile --smoke-viewport=1024x640"; do
+          for args in "--touch-layout-smoke --mobile --smoke-viewport=720x540" "--touch-layout-smoke --mobile --smoke-viewport=640x450" "--touch-layout-smoke --mobile --smoke-viewport=1440x720" "--mobile --bestiary-smoke --smoke-viewport=720x540" "--mobile-menu-smoke --smoke-viewport=640x450" "--navigation-smoke --mobile" "--navigation-smoke" "--defense-smoke --mobile --smoke-viewport=720x540 --quick-item-actions" "--defense-smoke --mobile --smoke-viewport=640x450" "--reconnect-smoke --reconnect-server=127.0.0.1:29115 --mobile --smoke-viewport=1024x640"; do
             echo "Verificar $args"
             export XDG_DATA_HOME="$RUNNER_TEMP/case-$args"
-            timeout -k 5s 160s "$ARCANA_GODOT" --headless --audio-driver Dummy --path src/Arcana.Client -- $args || failed=1
+            timeout -k 5s 160s "$ARCANA_GODOT" --headless --audio-driver Dummy --path src/Arcana.Client -- $args || exit 1
           done
           exit "$failed"

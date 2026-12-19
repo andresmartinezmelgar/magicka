@@ -220,7 +220,7 @@ public partial class Main
             controls.Configure(saved);
             foreach (var (other, rect) in savedRectangles)
                 Check(controls.LayoutRectangles[other].Position.DistanceTo(rect.Position) < .1f && controls.LayoutRectangles[other].Size.DistanceTo(rect.Size) < .1f,
-                    "recargar " + key + " altera " + other);
+                    "recargar " + key + " altera " + other + $": esperado {rect}, obtenido {controls.LayoutRectangles[other]}; escala {controls.FittedScale}, HUD {controls.Settings.PanelLayoutScale}, equipo {controls.Settings.EquipmentLayoutScale}");
             Check(controls.SelectEditorControl(key) && controls.ResizeSelectedControl(oldScale), "no recupera el tamaño de " + key);
         }
         string cornerKey = controls.LayoutRectangles.ContainsKey("TouchElementFire") ? "TouchElementFire" : "TouchSpellAttack";

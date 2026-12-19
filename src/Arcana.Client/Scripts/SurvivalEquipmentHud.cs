@@ -115,7 +115,8 @@ internal partial class SurvivalEquipmentHud : Control
         int index = 0;
         foreach (var key in _buttons.Keys)
         {
-            var size = cell * settings.ControlScale(key);
+            bool savedPosition = custom && settings.Positions.ContainsKey(key);
+            var size = (savedPosition && settings.EquipmentLayoutScale > 0 ? CellSize * scale * settings.EquipmentLayoutScale : cell) * settings.ControlScale(key);
             float x = index < 3 ? timer.Position.X - gap - (3 - index) * cell.X - (2 - index) * gap
                 : timer.End.X + gap + (index - 3) * (cell.X + gap);
             var center = new Vector2(x + cell.X / 2, timer.Position.Y + cell.Y / 2);

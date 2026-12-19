@@ -126,7 +126,18 @@ public partial class MobileControls
     private void RememberCurrentLayout()
     {
         // Fija los demás controles antes de separar una cuadrícula o cambiar un único tamaño.
-        Settings = Settings with { LayoutScale = _fitScale };
+        float equipmentScale = Settings.EquipmentLayoutScale;
+        if (GodotObject.IsInstanceValid(_equipmentHud))
+        {
+            foreach (var key in _equipmentHud!.Buttons.Keys)
+            {
+                if (!_rectangles.TryGetValue(key, out var rect)) continue;
+                equipmentScale = rect.Size.X / (SurvivalEquipmentHud.CellSize.X * ControlScale * Settings.ControlScale(key));
+                break;
+            }
+        }
+        Settings = Settings with { LayoutScale = _fitScale, PanelLayoutScale = _panelFit,
+            EquipmentLayoutScale = equipmentScale };
         Settings.Positions.Remove(SpellGridPosition);
         foreach (var (key, rect) in _rectangles)
             Settings.Positions[key] = new(rect.GetCenter().X / Size.X, rect.GetCenter().Y / Size.Y);
