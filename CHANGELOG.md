@@ -1,5 +1,13 @@
 # Cambios
 
+## 0.29.81
+
+- Versión real del Observatorio visible en la cabecera, también en móvil. El cliente, servidor y web comparten la versión de la publicación.
+- La web local de Windows conserva la detección de cambios por commit; la comprobación Docker valida la versión web junto al servidor.
+- Mayor margen para la prueba visual de navegación en el compilador por software sin omitir ninguna aserción.
+- Integración de las actualizaciones de setup-node, setup-dotnet, Buildx, Billing y dependencias de pruebas Firebase. Se mantienen Godot 4.5.2 y AGP 8.7.3/Gradle 8.9 para evitar una migración parcial incompatible.
+- Se desactivan las PR automáticas de versiones de Dependabot para mantener main como única rama de trabajo (las alertas de seguridad no se deshabilitan).
+
 ## 0.29.80
 
 - Observatorio: el historial abre un detalle de cada partida con resumen, jugadores, combate, progreso de Supervivencia y rendimiento.

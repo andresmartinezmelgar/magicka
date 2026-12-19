@@ -38,7 +38,8 @@ try {
                 if (-not $relative.StartsWith('/') -or $relative.Contains([char]0)) { $code=400; $reason='Bad Request' }
                 elseif ($relative -eq '/version.json') {
                     $commit = (& git.exe -C $Repository rev-parse HEAD 2>$null) -join ''
-                    $body = [Text.Encoding]::UTF8.GetBytes((@{version=$commit.Trim()} | ConvertTo-Json -Compress)); $contentType='application/json; charset=utf-8'
+                    $manifest = Get-Content -LiteralPath (Join-Path $root 'version.json') -Raw | ConvertFrom-Json
+                    $body = [Text.Encoding]::UTF8.GetBytes((@{version=$manifest.version;commit=$commit.Trim()} | ConvertTo-Json -Compress)); $contentType='application/json; charset=utf-8'
                 } else {
                     if ($relative -eq '/') { $relative='/index.html' }
                     $childPath = $relative.TrimStart('/').Replace('/','\')

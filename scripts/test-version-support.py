@@ -66,11 +66,18 @@ class VersionSupportTests(unittest.TestCase):
                 major += 1; minor = patch = 0
             target_version = f'{major}.{minor}.{patch}\n'
             (root / 'VERSION').write_text(target_version)
+            manifest = root / 'dashboard/web/version.json'
+            manifest.parent.mkdir(parents=True)
+            manifest.write_text('{"version":"0.0.1"}')
             command = ['python3', str(ROOT / 'scripts/version-support.py')]
             self.assertNotEqual(subprocess.run(command + ['check', folder], capture_output=True).returncode, 0)
             subprocess.run(command + ['sync', folder], check=True)
             subprocess.run(command + ['check', folder], check=True, capture_output=True)
             self.assertEqual((root / 'VERSION').read_text(), target_version)
+            import json
+            self.assertEqual(json.loads(manifest.read_text()), {'version': target_version.strip()})
+            manifest.write_text('{"version":"0.0.2"}')
+            self.assertNotEqual(subprocess.run(command + ['check', folder], capture_output=True).returncode, 0)
 
     @unittest.skipUnless(os.environ.get('ARCANA_TEST_DOTNET') or shutil.which('dotnet'), 'Requiere SDK .NET')
     def test_msbuild_reads_version_from_file(self):

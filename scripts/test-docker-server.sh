@@ -21,6 +21,14 @@ if [ "$ready" != true ]; then docker logs "$name"; exit 1; fi
 base="http://127.0.0.1:$port"
 dashboard=$(curl -fsS "$base/")
 grep -Fq 'Arcana Arena · Observatorio' <<< "$dashboard"
+grep -Fq 'id="build-label"' <<< "$dashboard"
+expected=$(tr -d '\r\n' < VERSION)
+python3 - "$expected" "$(curl -fsS "$base/health")" "$(curl -fsS "$base/version.json")" <<'PYTEST'
+import json, sys
+expected, health, web = sys.argv[1:]
+assert json.loads(health)['version'] == expected, health
+assert json.loads(web)['version'] == expected, web
+PYTEST
 module_type=$(curl -fsS -o /dev/null -w '%{content_type}' "$base/app.mjs")
 test "$module_type" = text/javascript
 for asset_path in dashboard/web/*.mjs dashboard/web/style.css dashboard/web/mark.svg dashboard/web/version.json; do

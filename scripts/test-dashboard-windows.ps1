@@ -30,7 +30,9 @@ try {
     }
     $version = Invoke-RestMethod ($base + '/version.json') -TimeoutSec 5
     $expected = (& git -C $repository rev-parse HEAD) -join ''
-    if ($version.version -ne $expected.Trim()) { throw 'La versión del servidor no coincide con el commit.' }
+    if ($version.commit -ne $expected.Trim()) { throw 'La revisión del servidor no coincide con el commit.' }
+    $manifest = Get-Content -LiteralPath (Join-Path $repository 'dashboard\web\version.json') -Raw | ConvertFrom-Json
+    if ($version.version -ne $manifest.version) { throw 'La versión web no coincide con los metadatos.' }
     foreach ($path in @('/missing.json','/.git/config','/..%2F..%2FVERSION')) {
         try { Invoke-WebRequest ($base + $path) -UseBasicParsing -TimeoutSec 5 | Out-Null; throw ('Se expone una ruta inválida: ' + $path) }
         catch [Net.WebException] { if ([int]$_.Exception.Response.StatusCode -notin @(403,404)) { throw } }

@@ -45,7 +45,7 @@ El instalador valida el remoto y la rama antes de crear las tareas del usuario a
 
 Dirección: **http://localhost:8787/**. F11 o el botón de pantalla completa. Puedes fijar esta página como aplicación en Edge.
 
-Las estadísticas públicas se comprueban cada 15 segundos mientras la pestaña está visible. Los 30 minutos corresponden al **código del dashboard**. La página comprueba el commit cada minuto y se recarga cuando cambia, conservando pestaña y filtros básicos. La pestaña debe seguir abierta. El equipo debe estar encendido y con sesión iniciada; al recuperar una ejecución perdida, la tarea usa `StartWhenAvailable`.
+Las estadísticas públicas se comprueban cada 15 segundos mientras la pestaña está visible. Los 30 minutos corresponden al **código del dashboard**. La página muestra la versión web en la cabecera y comprueba el commit cada minuto; se recarga cuando cambia, conservando pestaña y filtros básicos. En el servidor Raspberry compara la versión del manifiesto. La pestaña debe seguir abierta. El equipo debe estar encendido y con sesión iniciada; al recuperar una ejecución perdida, la tarea usa `StartWhenAvailable`.
 
 Se rechazan cambios locales, otra rama, otro remoto y divergencias. No se usa reset, limpieza, rebase ni push forzado. Un mutex evita actualizaciones simultáneas. Registro: `%LOCALAPPDATA%\ArcanaArenaDashboard\updates.log`, con rotación de 1 MiB.
 

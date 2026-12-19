@@ -156,5 +156,23 @@ window.addEventListener('offline', () => {
 });
 setInterval(()=>{$('#clock').textContent=new Date().toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});},1000);
 setInterval(()=>{if(!document.hidden&&state.view==='live')render();},15000);
-let version;async function checkVersion(){try{const response=await fetch('./version.json',{cache:'no-store'});if(!response.ok)return;const next=(await response.json()).version;if(version&&next!==version){if(!document.querySelector('dialog[open]'))location.reload();return;}version=next;}catch{}}
+let currentRevision;
+async function checkVersion(){
+  try{
+    const response=await fetch('./version.json',{cache:'no-store'});
+    if(!response.ok)throw Error('Versión HTTP no disponible');
+    const manifest=await response.json();
+    if(typeof manifest.version!=='string'||!/^\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?$/.test(manifest.version))
+      throw Error('Versión web inválida');
+    const revision=typeof manifest.commit==='string'&&manifest.commit?manifest.commit:manifest.version;
+    if(currentRevision&&revision!==currentRevision){
+      if(!document.querySelector('dialog[open]'))location.reload();
+      return;
+    }
+    currentRevision=revision;
+    $('#build-label').textContent='Versión web: '+manifest.version;
+  }catch{
+    if(!currentRevision)$('#build-label').textContent='Versión web no disponible';
+  }
+}
 connect();checkVersion();setInterval(()=>{if(!document.hidden)checkVersion();},60000);

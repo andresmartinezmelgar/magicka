@@ -2,6 +2,7 @@
 """Deriva los metadatos de exportacion de VERSION, sin dependencias externas."""
 from pathlib import Path
 import re
+import json
 import sys
 
 
@@ -45,6 +46,12 @@ def main():
     if sys.argv[1] == 'info':
         print(version['name'], version['android_code'])
         return
+    manifest = root / 'dashboard/web/version.json'
+    if manifest.exists():
+        if sys.argv[1] == 'check' and json.loads(manifest.read_text()) != {'version': version['name']}:
+            sys.exit('La versión web no coincide con VERSION.')
+        if sys.argv[1] == 'sync':
+            manifest.write_text(json.dumps({'version': version['name']}, separators=(',', ':')) + '\n', encoding='utf-8')
     path = root / 'src/Arcana.Client/export_presets.cfg'
     with path.open(encoding='utf-8-sig', newline='') as stream:
         original = stream.read()

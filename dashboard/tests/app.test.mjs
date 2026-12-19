@@ -29,7 +29,7 @@ test('la aplicación conecta, filtra, exporta, importa y vuelve al servidor con 
   addEventListener(name,callback){listeners.set(name,callback);},removeEventListener(name){listeners.delete(name);}};
   const fetch=async(url,options={})=>{
     requests.push({url,options});
-    if(url==='./version.json')return {ok:true,json:async()=>({version:'fixture'})};
+    if(url==='./version.json')return {ok:true,json:async()=>({version:'0.29.81',commit:'fixture'})};
     if(!['https://arena.example.test/api/dashboard/history','https://arena.example.test/api/dashboard/live'].includes(url))
       throw Error('Petición no prevista: '+url);
     if (networkFailure) throw new TypeError('Network unavailable');
@@ -47,6 +47,7 @@ test('la aplicación conecta, filtra, exporta, importa y vuelve al servidor con 
     await import('../web/app.mjs');
     await settle();
     assert.match(element('source-status').innerHTML,/Servidor conectado/);
+    assert.equal(element('build-label').textContent,'Versión web: 0.29.81');
     assert.match(element('coverage').textContent,/1 documentos/);
     assert.ok(element('content').innerHTML.includes('a'.repeat(32)));
     assert.match(element('content').innerHTML,/Ver detalle/);
@@ -84,6 +85,7 @@ test('la aplicación conecta, filtra, exporta, importa y vuelve al servidor con 
 
     element('server-data').onclick();await settle();
     assert.match(element('source-status').innerHTML,/Servidor conectado/);
+    assert.equal(element('build-label').textContent,'Versión web: 0.29.81');
     element('export').onclick();csv=await blobs.at(-1).text();
     assert.ok(csv.includes('a'.repeat(32))&&!csv.includes('b'.repeat(32)));
 
