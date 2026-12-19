@@ -150,15 +150,16 @@ class ConfigurationTests(unittest.TestCase):
             "--project-name", "magicka", "-f", str(self.root / "compose.yaml"),
             "-f", str(self.root / "compose.private.yaml"), "-f", str(self.root / "compose.update.json")])
         override = json.loads(self.subject.override.read_text())["services"]["server"]
-        self.assertEqual(override["build"]["context"], str(self.root / "source"))
+        self.assertNotIn("build", override)
         self.assertNotIn("volumes", override)
         self.assertNotIn("ports", override)
 
     def test_replacement_never_deletes_volumes_or_builds(self):
-        with patch.object(updater, "command") as run:
+        with patch.object(updater, "command", return_value="{}") as run, patch.object(updater, "validate_compose") as check:
             self.subject.start("arcana-arena-server:previous")
         arguments = run.call_args.args[0]
-        self.assertEqual(arguments[-6:], ["up", "-d", "--no-build", "--no-deps", "--force-recreate", "server"])
+        check.assert_called_once_with({}, "magicka")
+        self.assertEqual(arguments[-8:], ["up", "-d", "--no-build", "--pull", "never", "--no-deps", "--force-recreate", "server"])
         self.assertNotIn("down", arguments)
         self.assertNotIn("--volumes", arguments)
 
@@ -227,8 +228,15 @@ class RealGitTests(unittest.TestCase):
             git("add", "VERSION")
             git("commit", "-m", "Stable")
             commit = git("rev-parse", "HEAD")
-            git("tag", "v0.29.51")
-            git("tag", "v0.29.52")
+            key = root / "key"
+            subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(key)], check=True)
+            git("config", "gpg.format", "ssh")
+            git("config", "user.signingkey", str(key))
+            git("tag", "-s", "v0.29.51", "-m", "signed")
+            git("tag", "-s", "v0.29.52", "-m", "wrong")
+            signers = root / "firmantes"
+            signers.write_text("test " + key.with_suffix(".pub").read_text())
+            actual_fetch = updater.fetch_release
             state = root / "state"
             state.mkdir()
             with patch.object(updater, "compose_command", return_value=["docker", "compose"]):
@@ -237,10 +245,12 @@ class RealGitTests(unittest.TestCase):
             git("init", cwd=subject.source)
             git("remote", "add", "origin", str(origin), cwd=subject.source)
             (origin / "user-file").write_text("conservar")
-            self.assertEqual(subject.fetch_source("v0.29.51"), commit)
-            self.assertEqual((subject.source / "VERSION").read_text(), "0.29.51\n")
-            with self.assertRaisesRegex(RuntimeError, "VERSION"):
-                subject.fetch_source("v0.29.52")
+            with patch.object(updater, "fetch_release", side_effect=lambda state, tag: actual_fetch(state, tag, signers, str(origin))):
+                self.assertEqual(subject.fetch_source("v0.29.51"), commit)
+                self.assertEqual((subject.source / "VERSION").read_text(), "0.29.51\n")
+                subject._verified_source.cleanup()
+                with self.assertRaisesRegex(RuntimeError, "VERSION"):
+                    subject.fetch_source("v0.29.52")
             self.assertEqual((origin / "user-file").read_text(), "conservar")
             self.assertEqual(git("symbolic-ref", "--short", "HEAD"), "main")
 

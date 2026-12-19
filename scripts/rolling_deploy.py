@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 import re
 import urllib.request
+from server_security import validate_compose
 
 
 class RollingDeployment:
@@ -98,10 +99,11 @@ class RollingDeployment:
             if isinstance(volume, dict) and not volume.get('external'):
                 volume.pop('name', None)
         config['services'] = {'server': server}; config['name'] = project
+        validate_compose(config, project, allow_missing=True)
         path = self.updater.state / (project + '.json')
         self.write_json(path, config); path.chmod(0o600)
         compose = [*self.updater.compose, '--project-name', project, '-f', str(path)]
-        self.command([*compose, 'up', '-d', '--no-build', '--no-deps', 'server'])
+        self.command([*compose, 'up', '-d', '--no-build', '--pull', 'never', '--no-deps', 'server'])
         container = self.command([*compose, 'ps', '-q', 'server'], capture=True)
         if not re.fullmatch(r'[0-9a-f]{12,64}', container):
             raise RuntimeError('No se pudo identificar el contenedor candidato.')

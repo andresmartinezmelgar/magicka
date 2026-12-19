@@ -11,6 +11,7 @@ import urllib.parse
 import uuid
 
 from server_release import TAG, stable_tag, version
+from server_security import fetch_release, validate_compose, validate_template
 
 
 REPOSITORY = "andresmartinezmelgar/magicka"
@@ -179,19 +180,14 @@ class RollingUpdater:
         raise RuntimeError("La nueva versión no supera la comprobación de arranque.")
 
     def fetch_source(self, tag):
-        self.source.mkdir(parents=True, exist_ok=True)
-        if not (self.source / ".git").exists():
-            command(["git", "init", str(self.source)])
-            command(["git", "-C", str(self.source), "remote", "add", "origin", "https://github.com/" + REPOSITORY + ".git"])
-        command(["git", "-C", str(self.source), "fetch", "--depth=1", "origin", "refs/tags/" + tag + ":refs/tags/" + tag])
-        commit = command(["git", "-C", str(self.source), "rev-parse", tag + "^{commit}"], capture=True)
-        command(["git", "-C", str(self.source), "checkout", "--detach", "--force", commit])
-        if (self.source / "VERSION").read_text().strip() != tag[1:]:
-            raise RuntimeError("VERSION no coincide con el tag.")
+        self._verified_source, self.source, commit = fetch_release(self.state, tag)
         return commit
 
     def build(self, image, tag):
-        command(["docker", "build", "--build-arg", "ARCANA_VERSION=" + tag[1:], "-t", image, str(self.source)])
+        try:
+            command(["docker", "build", "--build-arg", "ARCANA_VERSION=" + tag[1:], "-t", image, str(self.source)])
+        finally:
+            self._verified_source.cleanup()
 
     def node(self, version_name, image, commit, occupied=()):
         identifier = uuid.uuid4().hex
@@ -203,6 +199,7 @@ class RollingUpdater:
 
     def create_node(self, node):
         template = self.config["template"]
+        validate_template(template, self.config["project"])
         network = template.get("HostConfig", {}).get("NetworkMode", "host")
         peer = ""
         if network != "host":
@@ -361,12 +358,12 @@ class RollingUpdater:
             data["queued_tag"] = tag; self.save(data)
             log("Versión " + tag + " en espera: se conservan como máximo dos generaciones de juego.")
             return
+        commit = self.fetch_source(tag); image = "arcana-arena-server:auto-" + tag
+        self.build(image, tag)
         data.update(phase="starting", target=tag[1:]); self.save(data); self.publish(data)
         try:
             self.admission(data["active"], False, tag[1:])
             log("Iniciando servidor con la nueva versión " + tag + "; continúan las partidas existentes.")
-            commit = self.fetch_source(tag); image = "arcana-arena-server:auto-" + tag
-            self.build(image, tag)
             candidate = self.node(tag[1:], image, commit, [data["active"]["port"]])
             data["candidate"] = candidate; self.save(data)
             self.create_node(candidate); self.save(data)

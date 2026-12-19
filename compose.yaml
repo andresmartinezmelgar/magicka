@@ -3,6 +3,7 @@ services:
     build: .
     image: arcana-arena-server:local
     restart: unless-stopped
+    user: "app"
     ports:
       - "${GAME_PORT:-27015}:${GAME_PORT:-27015}/tcp"
       - "${DISCOVERY_PORT:-27016}:${DISCOVERY_PORT:-27016}/udp"

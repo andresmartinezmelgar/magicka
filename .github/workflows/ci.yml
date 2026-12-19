@@ -875,6 +875,20 @@ jobs:
       actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Exigir tag estable firmado previamente por el propietario
+        env:
+          ARCANA_RELEASE_SIGNERS: ${{ vars.ARCANA_RELEASE_SIGNERS }}
+        run: |
+          set -euo pipefail
+          tag="v$(tr -d '\r\n' < VERSION)"
+          test -n "$ARCANA_RELEASE_SIGNERS" || { echo "::error::Falta la lista pública de firmantes de releases."; exit 1; }
+          trust=$(mktemp -d)
+          chmod 700 "$trust"
+          trap 'rm -rf "$trust"' EXIT
+          printf '%s\n' "$ARCANA_RELEASE_SIGNERS" > "$trust/firmantes"
+          chmod 600 "$trust/firmantes"
+          git fetch --no-tags --depth=1 origin "refs/tags/$tag:refs/tags/$tag"
+          python3 scripts/verify-release-tag.py --tag "$tag" --signers "$trust/firmantes" --commit "$GITHUB_SHA"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ArcanaArena-Android-arm64
@@ -926,7 +940,7 @@ jobs:
           assets=("$apk" dist/*-Android-arm64-from-v*.delta dist/SHA256SUMS-Android.txt)
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" "${assets[@]}" --clobber
-          elif ! gh release create "$tag" "${assets[@]}" --target "$GITHUB_SHA" \
+          elif ! gh release create "$tag" "${assets[@]}" --verify-tag --target "$GITHUB_SHA" \
               --title "Arcana Arena $tag" \
               --notes-file "$RUNNER_TEMP/release-notes.md"; then
             gh release upload "$tag" "${assets[@]}" --clobber
@@ -942,6 +956,20 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Exigir tag estable firmado previamente por el propietario
+        env:
+          ARCANA_RELEASE_SIGNERS: ${{ vars.ARCANA_RELEASE_SIGNERS }}
+        run: |
+          set -euo pipefail
+          tag="v$(tr -d '\r\n' < VERSION)"
+          test -n "$ARCANA_RELEASE_SIGNERS" || { echo "::error::Falta la lista pública de firmantes de releases."; exit 1; }
+          trust=$(mktemp -d)
+          chmod 700 "$trust"
+          trap 'rm -rf "$trust"' EXIT
+          printf '%s\n' "$ARCANA_RELEASE_SIGNERS" > "$trust/firmantes"
+          chmod 600 "$trust/firmantes"
+          git fetch --no-tags --depth=1 origin "refs/tags/$tag:refs/tags/$tag"
+          python3 scripts/verify-release-tag.py --tag "$tag" --signers "$trust/firmantes" --commit "$GITHUB_SHA"
       - name: Comprobar version del tag
         shell: bash
         run: |
@@ -1039,7 +1067,7 @@ jobs:
               test "$target" = "$GITHUB_SHA" || { echo '::error::La versión pertenece a otro commit.'; exit 1; }
               gh release upload "$tag" "${assets[@]}" --clobber
             else
-              gh release create "$tag" "${assets[@]}" --target "$GITHUB_SHA" --latest \
+              gh release create "$tag" "${assets[@]}" --verify-tag --target "$GITHUB_SHA" --latest \
                 --title "Arcana Arena $tag" --notes-file "$RUNNER_TEMP/release-notes.md"
             fi
             gh release edit "$tag" --draft=false --prerelease=false --latest

@@ -5,6 +5,7 @@ from pathlib import Path
 import tempfile
 import unittest
 from types import SimpleNamespace
+from unittest.mock import patch
 from rolling_deploy import RollingDeployment
 
 
@@ -120,7 +121,9 @@ class RollingTests(unittest.TestCase):
 
     def test_candidate_has_private_port_distinct_journal_and_exact_proxy(self):
         self.candidate_commands()
-        item = RollingDeployment.candidate(self.subject, self.old, 'test-image', '0.29.70')
+        with patch("rolling_deploy.validate_compose") as check:
+            item = RollingDeployment.candidate(self.subject, self.old, 'test-image', '0.29.70')
+        check.assert_called_once()
         config = json.loads(Path(item['config']).read_text()); server = config['services']['server']
         self.assertEqual(server['ports'][0]['host_ip'], '127.0.0.1')
         self.assertEqual(server['environment']['ARCANA_TRUSTED_PROXY_IP'], '172.17.0.1')

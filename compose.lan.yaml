@@ -6,6 +6,7 @@ services:
     image: arcana-arena-server:local
     network_mode: host
     restart: unless-stopped
+    user: "app"
     environment:
       SERVER_NAME: "${SERVER_NAME:-Arcana LAN}"
       GAME_PORT: "${GAME_PORT:-27015}"

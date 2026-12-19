@@ -12,6 +12,7 @@ import signal
 import subprocess
 import sys
 import time
+from server_security import verify_tag, fetch_release, validate_template
 from arcana_rolling_update import (CONFIG, PROGRAM, STATE, UNITS, RollingUpdater,
     command, compose_command, inspect, log, version, write_json)
 
@@ -24,8 +25,18 @@ def prepare(checkout):
         raise RuntimeError("No se pudo identificar el código de la instalación.")
     if not (checkout / "src/Arcana.Server/RollingGateway.cs").is_file():
         raise RuntimeError("El código todavía no contiene la entrada por generaciones.")
+    signed = verify_tag(checkout, "v" + name)
+    if signed != commit:
+        raise RuntimeError("HEAD no corresponde a la etiqueta firmada.")
     image = "arcana-arena-server:bootstrap-" + commit[:16]
-    command(["docker", "build", "--build-arg", "ARCANA_VERSION=" + name, "-t", image, str(checkout)])
+    # No incluir archivos ajenos al tag, aunque existan en el checkout local.
+    tmp, source, verified = fetch_release(STATE, "v" + name)
+    try:
+        if verified != commit:
+            raise RuntimeError("El tag remoto no coincide con la versión firmada local.")
+        command(["docker", "build", "--build-arg", "ARCANA_VERSION=" + name, "-t", image, str(source)])
+    finally:
+        tmp.cleanup()
     return image, commit, name
 
 
@@ -81,6 +92,7 @@ def install(checkout, compose_file=None, backend_ports=(27017, 27019)):
                       bind=bind, discovery_bind="0.0.0.0" if host else (udp[0].get("HostIp") or "0.0.0.0") if udp else "127.0.0.1",
                       discovery_enabled=host or bool(udp), backend_ports=list(backend_ports), management_token=secrets.token_hex(32), template=template)
         updater = RollingUpdater(config)
+        validate_template(template, project)
         image, commit, name = prepare(checkout)
         current = inspect(template["Id"])
         if not current or current["State"]["Running"]:
@@ -96,7 +108,8 @@ def install(checkout, compose_file=None, backend_ports=(27017, 27019)):
     PROGRAM.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
     for source, target in [(Path(__file__), PROGRAM),
                            (Path(__file__).with_name("arcana_rolling_update.py"), PROGRAM.with_name("arcana_rolling_update.py")),
-                           (Path(__file__).with_name("server_release.py"), PROGRAM.with_name("server_release.py"))]:
+                           (Path(__file__).with_name("server_release.py"), PROGRAM.with_name("server_release.py")),
+                           (Path(__file__).with_name("server_security.py"), PROGRAM.with_name("server_security.py"))]:
         if source.resolve() != target.resolve():
             shutil.copyfile(source, target)
         target.chmod(0o755)

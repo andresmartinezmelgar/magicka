@@ -84,6 +84,7 @@ class RollingTests(unittest.TestCase):
         patch.object(updater, "log").start()
         patch.object(updater, "inspect", side_effect=self.subject.lookup).start()
         self.http = patch.object(updater, "get_json", return_value=dict(tag_name="v0.29.66", draft=False, prerelease=False)).start()
+        self.validation = patch.object(updater, "validate_template").start()
         self.addCleanup(patch.stopall)
 
     def routes(self):
@@ -104,10 +105,10 @@ class RollingTests(unittest.TestCase):
         self.assertEqual(len(self.routes()["nodes"]), 2)
         self.assertFalse(any(e[0] == "remove" for e in self.subject.events))
 
-    def test_admission_is_closed_before_fetch_build_or_candidate_start(self):
+    def test_signature_and_build_precede_closing_admission(self):
         self.update(); events = self.subject.events
         self.assertLess(events.index(("routes", "starting", "0.29.65")), events.index(("admit", "0.29.65", False)))
-        self.assertLess(events.index(("admit", "0.29.65", False)), events.index(("fetch", "v0.29.66")))
+        self.assertLess(events.index(("fetch", "v0.29.66")), events.index(("admit", "0.29.65", False)))
         self.assertLess(events.index(("healthy", "0.29.66")), events.index(("admit", "0.29.66", True)))
         self.assertLess(events.index(("admit", "0.29.66", True)), events.index(("routes", "ready", "0.29.66")))
 

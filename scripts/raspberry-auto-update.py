@@ -13,6 +13,7 @@ import urllib.request
 
 
 from server_release import TAG, stable_tag, version
+from server_security import fetch_release, validate_compose, validate_template
 
 
 REPOSITORY = "andresmartinezmelgar/magicka"
@@ -110,30 +111,26 @@ class Updater:
         return health["version"], humans, base
 
     def fetch_source(self, tag):
-        self.source.mkdir(parents=True, exist_ok=True)
-        if not (self.source / ".git").exists():
-            command(["git", "init", str(self.source)])
-            command(["git", "-C", str(self.source), "remote", "add", "origin",
-                     "https://github.com/" + REPOSITORY + ".git"])
-        command(["git", "-C", str(self.source), "fetch", "--depth=1", "origin",
-                 "refs/tags/" + tag + ":refs/tags/" + tag])
-        commit = command(["git", "-C", str(self.source), "rev-parse", tag + "^{commit}"], capture=True)
-        command(["git", "-C", str(self.source), "checkout", "--detach", "--force", commit])
-        if (self.source / "VERSION").read_text(encoding="utf-8").strip() != tag[1:]:
-            raise RuntimeError("VERSION no coincide con el tag; no se instalará.")
+        self._verified_source, self.source, commit = fetch_release(self.state, tag)
         return commit
 
     def image_command(self, image):
         write_json(self.override, {"services": {"server": {
-            "build": {"context": str(self.source), "dockerfile": "Dockerfile"},
             "image": image}}})
         return [*self.base_command(), "-f", str(self.override)]
 
     def build(self, image, tag):
-        command([*self.image_command(image), "build", "--build-arg", "ARCANA_VERSION=" + tag[1:], "server"])
+        try:
+            # Compilar con Dockerfile del checkout firmado, no con opciones build de Compose local.
+            command(["docker", "build", "--build-arg", "ARCANA_VERSION=" + tag[1:], "-t", image, str(self.source)])
+        finally:
+            self._verified_source.cleanup()
 
     def start(self, image):
-        command([*self.image_command(image), "up", "-d", "--no-build", "--no-deps", "--force-recreate", "server"])
+        arguments = self.image_command(image)
+        # Comprobar el resultado fusionado de todos los archivos Compose antes de arrancar.
+        validate_compose(json.loads(command([*arguments, "config", "--format", "json"], capture=True)), self.config["project"])
+        command([*arguments, "up", "-d", "--no-build", "--pull", "never", "--no-deps", "--force-recreate", "server"])
 
     def wait_healthy(self, base, expected):
         for attempt in range(30):
@@ -217,7 +214,7 @@ def install(checkout, compose_file=None, rolling_proxy=None, deployment_key_file
     PROGRAM.parent.mkdir(mode=0o755, parents=True, exist_ok=True)
     if Path(__file__).resolve() != PROGRAM:
         shutil.copyfile(__file__, PROGRAM)
-    for name in ("rolling_deploy.py", "server_release.py"):
+    for name in ("rolling_deploy.py", "server_release.py", "server_security.py"):
         helper = Path(__file__).with_name(name)
         if helper.exists() and helper.resolve() != (PROGRAM.parent / helper.name).resolve():
             shutil.copyfile(helper, PROGRAM.parent / helper.name)
