@@ -2,10 +2,11 @@ name: Compilacion solicitada 0.29.83
 
 # La APK candidata utiliza la firma Android permanente. No se crea una release
 # estable ni se despliega hasta autorizar el tag con la firma SSH del propietario.
-# Segunda compilación: regresiones de oleada inicial y ayudas interactivas corregidas.
+# La prueba de aprendizaje comprueba ahora la duración real de la primera oleada.
 on:
   push:
     branches: [main]
+    tags: [v0.29.83]
     paths: [.github/workflows/publish-requested.yml]
 
 concurrency:
@@ -47,3 +48,57 @@ jobs:
           test -n "$run_id"
           printf 'Compilacion: https://github.com/%s/actions/runs/%s\n' "$GITHUB_REPOSITORY" "$run_id" >> "$GITHUB_STEP_SUMMARY"
           gh run watch "$run_id" --repo "$GITHUB_REPOSITORY" --exit-status --interval 20
+
+  publish-signed-version:
+    name: Publicar 0.29.83 tras la autorización firmada
+    if: github.event_name == 'push' && github.ref == 'refs/tags/v0.29.83'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ARCANA_RELEASE_SIGNERS: ${{ vars.ARCANA_RELEASE_SIGNERS }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 1
+      - name: Verificar firma y revisión antes de solicitar publicación
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag=v0.29.83
+          commit=$(git rev-parse HEAD)
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')" = "$commit"
+          test "$(tr -d '\r\n' < VERSION)" = 0.29.83
+          test -n "$ARCANA_RELEASE_SIGNERS" || { echo "::error::Falta la lista de firmantes autorizados."; exit 1; }
+          trust=$(mktemp -d)
+          chmod 700 "$trust"
+          trap 'rm -rf "$trust"' EXIT
+          printf '%s\n' "$ARCANA_RELEASE_SIGNERS" > "$trust/firmantes"
+          chmod 600 "$trust/firmantes"
+          git fetch --no-tags --depth=1 origin "refs/tags/$tag:refs/tags/$tag"
+          python3 scripts/verify-release-tag.py --tag "$tag" --signers "$trust/firmantes" --commit "$commit"
+          # No se modifica una release existente ni se solicita una compilación de otro commit.
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::error::Ya existe una publicación para $tag; no se modificará."
+            exit 1
+          fi
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$commit&event=workflow_dispatch&per_page=100"
+          before=$(gh api "$runs" --jq '[.workflow_runs[].id]')
+          gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref main \
+            -f publish_preview=false -f publish_stable=true -f build_play_bundle=false -f require_permanent_signature=true
+          run_id=""
+          for attempt in $(seq 1 60); do
+            run_id=$(gh api "$runs" | jq -r --argjson before "$before" '[.workflow_runs[] | select(.head_branch == "main" and (.id as $id | ($before | index($id) | not)))] | .[0].id // empty')
+            if [ -n "$run_id" ]; then break; fi
+            sleep 3
+          done
+          test -n "$run_id"
+          echo "Publicación: https://github.com/$GITHUB_REPOSITORY/actions/runs/$run_id" >> "$GITHUB_STEP_SUMMARY"
+          gh run watch "$run_id" --repo "$GITHUB_REPOSITORY" --exit-status --interval 20
+          release="repos/$GITHUB_REPOSITORY/releases/tags/$tag"
+          test "$(gh api "$release" --jq '.target_commitish')" = "$commit"
+          test "$(gh api "$release" --jq '.draft or .prerelease')" = false
+          gh api "$release" --jq '.assets[].name' | grep -Fx "ArcanaArena-v0.29.83-Android-arm64.apk"
+          gh api "$release" --jq '.assets[].name' | grep -Fx "SHA256SUMS.txt"
+          echo "Release estable y APK comprobadas." >> "$GITHUB_STEP_SUMMARY"

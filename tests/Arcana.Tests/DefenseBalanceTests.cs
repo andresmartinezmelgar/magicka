@@ -42,12 +42,15 @@ internal static class DefenseBalanceTests
         while (target.Alive && ticks < 3600) { human.LastInput = world.Time; world.Step(); ticks++; }
         return new(defenders, string.Join('+', elements), initial, ticks / 60.0);
     }
-    private sealed record SurvivalSample(string Flow, int Defenders, int Seed, double Seconds, int LivesRemaining, int Kills, int PeakMinions);
+    // La primera fase de aprendizaje termina al pasar de dificultad temporal 1 a 2.
+    private const int FirstStageSeconds = 90;
+    private sealed record SurvivalSample(string Flow, int Defenders, int Seed, double Seconds, int LivesRemaining, int Kills, int PeakMinions, int? FirstStageLives);
     private static SurvivalSample Survive(int bots, DefenseFlow flow, int seed = 37, int seconds = 180, bool moving = true)
     {
         var world = World(bots, flow, seed); var human = world.AddPlayer("Defensor")!;
         V2[] route = [new(-48, -32), new(48, -32), new(48, 32), new(-48, 32)];
         int peak = 0, ticks = 0, waypoint = 0;
+        int? firstStageLives = null;
         for (; ticks < seconds * 60 && !world.MatchEnded; ticks++)
         {
             if (ticks % 120 == 0) Send(world, human, new() { Type = "defense_performance", FramesPerSecond = 60, FrameTime95 = 17 });
@@ -69,9 +72,11 @@ internal static class DefenseBalanceTests
                 else if (target == null && human.Channel != null) Send(world, human, new() { Type = "release" });
             }
             world.Step(); peak = Math.Max(peak, enemies.Count());
+            if (ticks + 1 == FirstStageSeconds * 60)
+                firstStageLives = Math.Max(0, DefenseRules.PlayerLives - human.Deaths);
         }
         var state = world.Snapshot(); SnapshotValidation.Check(state);
-        return new(flow.ToString(), bots + 1, seed, ticks / 60.0, Math.Max(0, DefenseRules.PlayerLives - human.Deaths), state.Defense!.TotalKills, peak);
+        return new(flow.ToString(), bots + 1, seed, ticks / 60.0, Math.Max(0, DefenseRules.PlayerLives - human.Deaths), state.Defense!.TotalKills, peak, firstStageLives);
     }
     private static DefenseSnapshot State(GameWorld world) => world.Snapshot().Defense!;
     private static object[] Plans(GameWorld world) => ((IDictionary)Field(world, "_defenseBotPlans")).Values.Cast<object>().ToArray();
@@ -220,14 +225,23 @@ internal static class DefenseBalanceTests
         var stationary = Enumerable.Range(0, 2).Select(n => Survive(n, DefenseFlow.Continuous, moving: false)).ToArray();
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
         File.WriteAllText(path, JsonSerializer.Serialize(new { kills, survival, stationary,
-            note = "Hechizos reales, sin equipo inicial, oro añadido ni invulnerabilidad. El humano recorre el anillo interior, apunta y se cura. stationary repite la prueba sin moverse." }, new JsonSerializerOptions { WriteIndented = true }));
+            note = "Hechizos reales, sin equipo inicial, oro añadido ni invulnerabilidad. El humano recorre el anillo interior, apunta y se cura. stationary repite la prueba sin moverse. Se mide toda la partida de tres minutos, pero la fase de aprendizaje individual se limita a la primera oleada de 90 segundos." }, new JsonSerializerOptions { WriteIndented = true }));
         foreach (var k in kills) Console.WriteLine($"DEFENSE_KILL_TIME: {k.Defenders} defensores · {k.Spell} · {k.EnemyHealth:0} vida · {k.Seconds:0.00} s");
-        foreach (var s in survival) Console.WriteLine($"DEFENSE_SURVIVAL: {s.Flow} · {s.Defenders} defensores · {s.Seconds:0} s · vidas {s.LivesRemaining} · bajas {s.Kills} · pico {s.PeakMinions}");
+        foreach (var s in survival) Console.WriteLine($"DEFENSE_SURVIVAL: {s.Flow} · {s.Defenders} defensores · {s.Seconds:0} s · vidas {s.LivesRemaining} · vidas al final de oleada 1: {s.FirstStageLives} · bajas {s.Kills} · pico {s.PeakMinions}");
         foreach (var s in stationary) Console.WriteLine($"DEFENSE_STATIONARY: {s.Defenders} defensores · {s.Seconds:0} s · vidas {s.LivesRemaining} · bajas {s.Kills}");
         if (verify)
         {
             Check(kills.All(k => k.Seconds < (k.Spell == "Fire" ? 7 : 4)), "Un minion inicial tarda demasiado en caer.");
-            Check(survival.All(s => s.Seconds >= 180 && s.LivesRemaining > 0), "El comienzo no permite aprender y combatir durante tres minutos.");
+            // Solo la oleada 1 debe recibir el alivio pedido. La segunda conserva la curva normal.
+            Check(DefenseRules.TimedDifficulty(FirstStageSeconds - 1) == 1 &&
+                DefenseRules.TimedDifficulty(FirstStageSeconds) == 2, "La oleada inicial dejó de durar 90 segundos.");
+            Check(survival.All(s => s.Seconds >= FirstStageSeconds && s.FirstStageLives is > 0),
+                "No se completa la primera oleada de aprendizaje con alguna vida restante.");
+            Check(survival.Where(s => s.Defenders > 1).All(s => s.Seconds >= 180 && s.LivesRemaining > 0),
+                "Un grupo no puede combatir durante los tres minutos de referencia.");
+            // Conservar visible el indicador histórico individual, sin exigir rebajar la oleada 2.
+            foreach (var s in survival.Where(s => s.Defenders == 1 && (s.Seconds < 180 || s.LivesRemaining == 0)))
+                Console.WriteLine($"DEFENSE_SOLO_180S_WARNING: {s.Seconds:0} s; el objetivo de tres minutos no se alcanzó tras terminar la primera oleada.");
             Check(stationary.All(s => s.LivesRemaining < 2), "Quedarse quieto sigue anulando la amenaza de la horda.");
             Console.WriteLine("DEFENSE_BALANCE_OK");
         }

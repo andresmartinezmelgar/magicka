@@ -53,3 +53,7 @@ el nombre exacto de la etiqueta, el commit y VERSION antes de compilar un checko
 nuevo y limpio. Una firma válida autentica las fuentes, no garantiza que las
 dependencias externas o imágenes base mutables sean seguras: fijarlas por digest
 y verificar su procedencia es una mejora adicional.
+
+Para v0.29.83, la subida del tag firmado activa automáticamente el flujo
+`publish-requested.yml`: comprueba firma y commit en main, solicita CI estable
+y comprueba la release y sus artefactos. No se sustituye una release existente.

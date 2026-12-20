@@ -231,3 +231,5 @@ El total se conserva entre vidas, al continuar un guardado y al reconectar a la 
 Las hordas respetan un intervalo mínimo de aparición de 0,4 s con presupuesto de hasta 48 enemigos, 0,25 s hasta 96 y 0,18 s por encima. Los refuerzos llegan en paquetes de uno, dos o tres según el presupuesto. La reducción de población retira únicamente enemigos lejanos.
 
 El [equipamiento compartido de bots](EQUIPAMIENTO-BOTS-ANALISIS.md) queda analizado y sin implementar.
+
+Desde 0.29.83, la simulación de aprendizaje exige terminar los primeros 90 s con alguna vida restante; conserva la referencia de 180 s para grupos y registra por separado si el jugador solitario llega a 180 s. Este indicador individual no modifica la dificultad de la segunda oleada ni oculta la duración real de la simulación. Las comprobaciones de daño y vida por nivel conservan la curva nominal desde la oleada 2.

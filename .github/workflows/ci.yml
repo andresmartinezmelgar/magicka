@@ -1068,13 +1068,11 @@ jobs:
             shopt -s nullglob
             assets=(dist/*.zip dist/*.rar dist/*.apk dist/*.aab dist/*.delta dist/SHA256SUMS*.txt dist/DELTAS-*.json)
             if gh release view "$tag" >/dev/null 2>&1; then
-              target=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq '.target_commitish')
-              test "$target" = "$GITHUB_SHA" || { echo '::error::La versión pertenece a otro commit.'; exit 1; }
-              gh release upload "$tag" "${assets[@]}" --clobber
-            else
-              gh release create "$tag" "${assets[@]}" --verify-tag --target "$GITHUB_SHA" --latest \
-                --title "Arcana Arena $tag" --notes-file "$RUNNER_TEMP/release-notes.md"
+              echo '::error::Ya existe una publicación para esta versión; no se modificará.'
+              exit 1
             fi
+            gh release create "$tag" "${assets[@]}" --verify-tag --target "$GITHUB_SHA" --draft \
+              --title "Arcana Arena $tag" --notes-file "$RUNNER_TEMP/release-notes.md"
             gh release edit "$tag" --draft=false --prerelease=false --latest
           elif [[ "$GITHUB_REF" == "refs/heads/main" ]]; then
             # APK firmada: solo publish-android-first. Este job solo publica Windows.
