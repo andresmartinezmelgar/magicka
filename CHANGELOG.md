@@ -1,5 +1,9 @@
 # Cambios
 
+## 0.29.84
+
+- Reedición de 0.29.83 sin cambios funcionales para activar la detección y descarga de la nueva versión en todas las plataformas.
+
 ## 0.29.83
 
 - Inventario: cuadrícula constante de dos columnas, incluso con un solo objeto.
