@@ -54,7 +54,7 @@ internal static class DefenseThreatTests
             var (mage, runtime) = Enemy(w, MinionKind.Mage, p.Position + new V2(5, 0));
             mage.Facing = new(-1, 0); Set(runtime, "SpellTurn", 3);
             Step(w, 70);
-            Check(p.Health < p.MaxHealth - 90, $"El haz apenas daña durante su ataque: {p.MaxHealth - p.Health}.");
+            Check(p.Health < p.MaxHealth - 90 * SurvivalDifficulties.FirstStageMultiplier, $"El haz apenas daña durante su ataque: {p.MaxHealth - p.Health}.");
             Check(mage.Channel != null, "El enemigo soltó el canal antes de la medición.");
         });
         test("Supervivencia: tres magos helados no renuevan la congelación ni precargan la siguiente", () =>

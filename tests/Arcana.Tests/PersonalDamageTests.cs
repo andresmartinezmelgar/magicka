@@ -34,7 +34,7 @@ internal static class PersonalDamageTests
                 Hit(world, player, enemy, 13, Element.Fire);
                 var protectedOnly = DamageOf(world, player)!;
                 Near(protectedOnly.Total, 0, "La absorción se sumó al daño infligido.");
-                Near(protectedOnly.PersonalShieldAbsorbed, 13, "No cuenta si el jugador todavía no ha atacado.");
+                Near(protectedOnly.PersonalShieldAbsorbed, 13 * (mode == GameMode.Defense ? SurvivalDifficulties.FirstStageMultiplier : 1f), "No cuenta si el jugador todavía no ha atacado.");
                 Hit(world, player, enemy, 10000, Element.Fire); Call(world, "Respawn", player);
                 Near(DamageOf(world, player)!.PersonalShieldAbsorbed, 30, "Pierde la absorción al morir o suma exceso.");
                 var transported = JsonSerializer.Deserialize<WorldSnapshot>(Protocol.Serialize(world.Snapshot()), Protocol.Json)!;
@@ -48,7 +48,7 @@ internal static class PersonalDamageTests
         {
             var world = World(GameMode.Defense); var a = world.AddPlayer("A")!; var b = world.AddPlayer("B")!;
             var enemy = Enemy(world); a.Invulnerable = b.Invulnerable = enemy.Invulnerable = 0;
-            float power = DefenseRules.PartyDamageMultiplier(2);
+            float power = DefenseRules.PartyDamageMultiplier(2) * SurvivalDifficulties.FirstStageMultiplier;
             foreach (var p in new[] { a, b }) { p.Shield = p.ShieldMax = 100; p.ShieldTime = 5; }
             Hit(world, a, enemy, 31, Element.Fire); Hit(world, b, enemy, 7, Element.Fire);
             Near(DamageOf(world, a)!.PersonalShieldAbsorbed, 31 * power, "Mezcla jugadores de la misma clase.");

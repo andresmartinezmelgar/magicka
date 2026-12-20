@@ -2,6 +2,7 @@ name: Compilacion solicitada 0.29.83
 
 # La APK candidata utiliza la firma Android permanente. No se crea una release
 # estable ni se despliega hasta autorizar el tag con la firma SSH del propietario.
+# Segunda compilación: regresiones de oleada inicial y ayudas interactivas corregidas.
 on:
   push:
     branches: [main]

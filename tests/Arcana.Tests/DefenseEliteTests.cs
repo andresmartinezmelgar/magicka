@@ -86,7 +86,7 @@ internal static class DefenseEliteTests
             for (int i = 0; i < 99; i++) Call(w, "TickWallsAndFields", GameWorld.StepSeconds);
             Check(p.Health == 10000 && ally.Health == allyHealth, "El bombardeo golpeó antes del aviso o dañó a un aliado.");
             for (int i = 0; i < 10; i++) Call(w, "TickWallsAndFields", GameWorld.StepSeconds);
-            Check(Math.Abs(p.Health - (10000 - DefenseRules.OracleStrikeDamage)) < 0.01f && ally.Health == allyHealth, "El cristal no resolvió el impacto anunciado.");
+            Check(Math.Abs(p.Health - (10000 - DefenseRules.OracleStrikeDamage * SurvivalDifficulties.FirstStageMultiplier)) < 0.01f && ally.Health == allyHealth, "El cristal no resolvió el impacto anunciado.");
             Call(w, "Damage", oracle, 100000f, p.Id, new[] { Element.Fire });
             Call(w, "TickWallsAndFields", GameWorld.StepSeconds);
             Check(!w.Snapshot().Fields.Any(f => f.Kind == "oracle_bombardment"), "El oráculo muerto conservó ataques pendientes.");
@@ -98,16 +98,16 @@ internal static class DefenseEliteTests
             var (near, nearState) = Spawn(w, MinionKind.Melee, new(12, 0));
             var (far, _) = Spawn(w, MinionKind.Melee, new(16, 0));
             Call(w, "TickOracleShield", oracle, 4f);
-            Check(near.Shield == 220 && near.ShieldMax == 220 && far.Shield == 0 && p.Shield == 0, "El aura no respeta radio o bando.");
+            Check(near.Shield == DefenseRules.OracleShield * SurvivalDifficulties.FirstStageMultiplier && near.ShieldMax == DefenseRules.OracleShield * SurvivalDifficulties.FirstStageMultiplier && far.Shield == 0 && p.Shield == 0, "El aura no respeta radio o bando.");
             Call(w, "Damage", near, 80f, p.Id, new[] { Element.Fire });
             var (_, other) = Spawn(w, MinionKind.Oracle, new(1, 0));
             Call(w, "TickOracleShield", other, 4f);
-            Check(near.Shield == 140, "Dos oráculos multiplicaron la frecuencia de reparación.");
+            Check(near.Shield == DefenseRules.OracleShield * SurvivalDifficulties.FirstStageMultiplier - 80, "Dos oráculos multiplicaron la frecuencia de reparación.");
             Set(nearState, "AuraRepairCooldown", 0f); Call(w, "TickOracleShield", oracle, 4f);
-            Check(near.Shield == 220 && near.ShieldMax == 220 && near.ShieldTime == 6, "La reparación acumuló capacidad o no reactivó el escudo.");
+            Check(near.Shield == DefenseRules.OracleShield * SurvivalDifficulties.FirstStageMultiplier && near.ShieldMax == DefenseRules.OracleShield * SurvivalDifficulties.FirstStageMultiplier && near.ShieldTime == 6, "La reparación acumuló capacidad o no reactivó el escudo.");
             var (sentinel, sentinelState) = Spawn(w, MinionKind.Sentinel, new(2, 0));
             Call(w, "UpdateDefenseEnemyDefense", sentinelState, 0f); Call(w, "TickOracleShield", oracle, 4f);
-            Check(sentinel.Shield == 280 && sentinel.Ward.SequenceEqual(new[] { Element.Earth }), "El apoyo sustituyó la protección propia del guardián.");
+            Check(sentinel.Shield == DefenseRules.SentinelShield * SurvivalDifficulties.FirstStageMultiplier && sentinel.Ward.SequenceEqual(new[] { Element.Earth }), "El apoyo sustituyó la protección propia del guardián.");
         });
         test("Coloso: las fisuras se anuncian, se interrumpen y no duplican el daño", () =>
         {

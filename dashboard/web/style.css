@@ -118,6 +118,8 @@ body:has(#detail[open]){overflow:hidden}
 .kpi-label{align-items:flex-start;flex-wrap:wrap;font-size:12px}
 .kpi-label>span{flex:1}
 .kpi{min-height:112px}
+/* El borde ornamental no puede interceptar los controles del KPI. */
+.kpi::after{pointer-events:none}
 .match-section .metric-heading h3{margin:8px 0 10px}
 .table th{text-transform:none;letter-spacing:0;font-size:11px;color:#aab8ca}
 .table td{font-size:12px}
