@@ -10,6 +10,7 @@ import tempfile
 from server_release import TAG
 
 SIGNERS = Path("/etc/arcana-server-updater/firmantes")
+PERMANENT_SIGNER = "arcana-release ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQDHzwEHAltDGD3dQTyJnJag1kTfSa29SbkrdSOU3ybgojPmBtFDLa6q7YfXGgBmbTiHW20UDExx/Bh86r2dh2fQ8WJPr/1LOmWNgy9XWHhpZsxgnmkEttEQSo+RcnxpxYOxDNi0D4ZQwr2Fis/csi7UfgP+9TlPRo6KwAkZC9Qy1/jpy9m50V4Q4xJ6SbH6L1aC4xcMmFejQGx3Soo8B+WpWL21bvKTWcHxs5fSm/dYuHglHnTvJSJ/5kz/Wa+Z3pZTDA7f2r+XgPlE7f5+hxnP/tchWVsi8l1ZvrcjXshWUQsZcX1kpfo4GLWsrVLq5nd/yx62tFmY0LTZqF1Bg8kbp8j2CpLV/l2Dh1lNZoY6pneIprxhkuuK/Y2V2z6WlS4md+E0eGaWchKYOwDU8Yrmkl3UtsAek6/5f/dYjxMpS89xtHpAi0uNUYlbSEbrpZqFLCWjbvoalk+w6rJKcS/A34hvsy9tMxkq/0Q5Bum+HW9XswvyUg+ufYyhcxClKP8="
 SOURCE_URL = "https://github.com/andresmartinezmelgar/magicka.git"
 DATA_TARGETS = {"/app/data": "server-data", "/app/logs": "server-logs"}
 # Dos archivos exactos de Firebase, nunca un directorio completo.
@@ -42,7 +43,18 @@ def git(repo, *args):
         raise RuntimeError("Git rechazó la operación o la firma de la versión; se conserva el servidor actual.") from None
 
 
-def verify_tag(repo, tag, signers=SIGNERS):
+def verify_tag(repo, tag, signers=None):
+    # La clave pública está fijada en el código instalado, no se acepta una
+    # clave descargada junto con el tag. Un pin local explícito sigue vigente.
+    if signers is None:
+        if SIGNERS.exists() or SIGNERS.is_symlink():
+            return verify_tag(repo, tag, SIGNERS)
+        with tempfile.TemporaryDirectory(prefix="arcana-release-trust-") as directory:
+            path = Path(directory) / "firmantes"
+            path.write_text(PERMANENT_SIGNER + "\n")
+            path.chmod(0o600)
+            return verify_tag(repo, tag, path)
+
     if not TAG.fullmatch(tag):
         raise RuntimeError("Etiqueta de versión inválida.")
     trust = trusted_signers(signers)
@@ -62,9 +74,8 @@ def verify_tag(repo, tag, signers=SIGNERS):
     return headers[0].split()[1]
 
 
-def fetch_release(state, tag, signers=SIGNERS, remote=SOURCE_URL):
+def fetch_release(state, tag, signers=None, remote=SOURCE_URL):
     """Un checkout nuevo por intento: no incorporar archivos locales sin firma."""
-    trusted_signers(signers)
     if not TAG.fullmatch(tag):
         raise RuntimeError("Etiqueta inválida.")
     tmp = tempfile.TemporaryDirectory(prefix="verified-source-", dir=state)

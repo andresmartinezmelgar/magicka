@@ -43,6 +43,15 @@ class SourceTests(unittest.TestCase):
         finally:
             tmp.cleanup()
 
+    def test_builtin_signer_without_extra_local_configuration(self):
+        missing = self.trust / "not-installed"
+        pinned = "arcana-release " + self.key.with_suffix(".pub").read_text().strip()
+        with patch("server_security.SIGNERS", missing), patch("server_security.PERMANENT_SIGNER", pinned):
+            self.assertEqual(verify_tag(self.repo, "v1.2.3"), self.run_cmd("git", "rev-parse", "HEAD"))
+        with patch("server_security.SIGNERS", missing):
+            with self.assertRaises(RuntimeError):
+                verify_tag(self.repo, "v1.2.3")
+
     def test_unsigned_lightweight_tag(self):
         self.run_cmd("git", "tag", "v1.2.4")
         with self.assertRaises(RuntimeError):

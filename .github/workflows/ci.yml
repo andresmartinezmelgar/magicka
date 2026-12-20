@@ -24,6 +24,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: arcana-ci-${{ github.ref }}
+  cancel-in-progress: false
+
 # El editor 4.5.2 declara runtime 8. El juego y los servidores usan el SDK 10.
 env:
   DOTNET_ROLL_FORWARD: LatestMajor
@@ -815,7 +819,7 @@ jobs:
           fi
           python3 scripts/generate-update-deltas.py --platform android --target "artifacts/android/ArcanaArena-v$version-Android-arm64.apk" --version "$version" --output artifacts/android --repository "${{ github.repository }}" "${delta_options[@]}"
       - name: Exportar AAB release de Google Play con API 36
-        if: inputs.build_play_bundle
+        if: inputs.build_play_bundle || inputs.publish_stable
         run: |
           set -euo pipefail
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" 'platforms;android-36'
@@ -839,7 +843,7 @@ jobs:
                                          "android.permission.REQUEST_INSTALL_PACKAGES", "android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"})
           PYPLAY
       - name: Firmar AAB con la clave registrada y verificar integridad
-        if: inputs.build_play_bundle
+        if: inputs.build_play_bundle || inputs.publish_stable
         env:
           ARCANA_KEYSTORE_BASE64: ${{ secrets.ARCANA_KEYSTORE_BASE64 }}
           ARCANA_KEYSTORE_PASSWORD: ${{ secrets.ARCANA_KEYSTORE_PASSWORD }}
@@ -870,119 +874,15 @@ jobs:
             artifacts/android/DELTAS-Android-arm64.json
           retention-days: 14
 
-  publish-android-first:
-    name: Publicar APK Android firmada sin esperar a Windows
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [build, docker-server, firestore-rules, visual-audit, package-android]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-      actions: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Exigir tag estable firmado previamente por el propietario
-        env:
-          ARCANA_RELEASE_SIGNERS: ${{ vars.ARCANA_RELEASE_SIGNERS }}
-        run: |
-          set -euo pipefail
-          tag="v$(tr -d '\r\n' < VERSION)"
-          test -n "$ARCANA_RELEASE_SIGNERS" || { echo "::error::Falta la lista pública de firmantes de releases."; exit 1; }
-          trust=$(mktemp -d)
-          chmod 700 "$trust"
-          trap 'rm -rf "$trust"' EXIT
-          printf '%s\n' "$ARCANA_RELEASE_SIGNERS" > "$trust/firmantes"
-          chmod 600 "$trust/firmantes"
-          git fetch --no-tags --depth=1 origin "refs/tags/$tag:refs/tags/$tag"
-          python3 scripts/verify-release-tag.py --tag "$tag" --signers "$trust/firmantes" --commit "$GITHUB_SHA"
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: ArcanaArena-Android-arm64
-          path: dist
-      - name: Instalar herramientas de firma Android
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq apksigner
-      - name: Firmar Android con el certificado permanente y verificar
-        env:
-          ARCANA_KEYSTORE_BASE64: ${{ secrets.ARCANA_KEYSTORE_BASE64 }}
-          ARCANA_KEYSTORE_PASSWORD: ${{ secrets.ARCANA_KEYSTORE_PASSWORD }}
-          ARCANA_KEY_ALIAS: ${{ secrets.ARCANA_KEY_ALIAS }}
-          ARCANA_KEY_PASSWORD: ${{ secrets.ARCANA_KEY_PASSWORD }}
-        run: |
-          set -euo pipefail
-          for key in ARCANA_KEYSTORE_BASE64 ARCANA_KEYSTORE_PASSWORD ARCANA_KEY_ALIAS ARCANA_KEY_PASSWORD; do
-            test -n "${!key}" || { echo "::error::Falta la clave de firma: $key"; exit 1; }
-          done
-          version=$(tr -d '\r\n' < VERSION)
-          apk="dist/ArcanaArena-v$version-Android-arm64.apk"
-          test -s "$apk"
-          printf '%s' "$ARCANA_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/arcana-release.jks"
-          chmod 600 "$RUNNER_TEMP/arcana-release.jks"
-          printf '%s' "$ARCANA_KEYSTORE_PASSWORD" > "$RUNNER_TEMP/storepass"
-          printf '%s' "$ARCANA_KEY_PASSWORD" > "$RUNNER_TEMP/keypass"
-          chmod 600 "$RUNNER_TEMP/storepass" "$RUNNER_TEMP/keypass"
-          apksigner sign --ks "$RUNNER_TEMP/arcana-release.jks" --ks-key-alias "$ARCANA_KEY_ALIAS" --ks-pass "file:$RUNNER_TEMP/storepass" --key-pass "file:$RUNNER_TEMP/keypass" "$apk"
-          apksigner verify --verbose --print-certs "$apk"
-          (cd dist && sha256sum "ArcanaArena-v$version-Android-arm64.apk" > SHA256SUMS-Android.txt)
-          rm -f "$RUNNER_TEMP/arcana-release.jks" "$RUNNER_TEMP/storepass" "$RUNNER_TEMP/keypass"
-      - name: Generar parches despues de la firma final Android
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          version=$(tr -d '\r\n' < VERSION)
-          python3 scripts/generate-update-deltas.py --platform android --target "dist/ArcanaArena-v$version-Android-arm64.apk" --version "$version" --output dist --repository "${{ github.repository }}"
-      - name: Publicar APK firmada antes que Windows
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          version=$(tr -d '\r\n' < VERSION)
-          tag="v$version"
-          apk="dist/ArcanaArena-v$version-Android-arm64.apk"
-          python3 scripts/release_notes.py --output "$RUNNER_TEMP/release-notes.md"
-          shopt -s nullglob
-          assets=("$apk" dist/*-Android-arm64-from-v*.delta dist/SHA256SUMS-Android.txt)
-          if gh release view "$tag" >/dev/null 2>&1; then
-            gh release upload "$tag" "${assets[@]}" --clobber
-          elif ! gh release create "$tag" "${assets[@]}" --verify-tag --target "$GITHUB_SHA" \
-              --title "Arcana Arena $tag" \
-              --notes-file "$RUNNER_TEMP/release-notes.md"; then
-            gh release upload "$tag" "${assets[@]}" --clobber
-          fi
-          gh release edit "$tag" --notes-file "$RUNNER_TEMP/release-notes.md"
-
   release-on-tag:
-    name: Publicar artefactos al crear un tag
-    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'workflow_dispatch' && inputs.publish_stable && github.ref == 'refs/heads/main')
+    name: Publicar una única versión estable de todas las plataformas
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_stable && github.ref == 'refs/heads/main'
     needs: [build, docker-server, firestore-rules, visual-audit, package-windows, package-android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Exigir tag estable firmado previamente por el propietario
-        env:
-          ARCANA_RELEASE_SIGNERS: ${{ vars.ARCANA_RELEASE_SIGNERS }}
-        run: |
-          set -euo pipefail
-          tag="v$(tr -d '\r\n' < VERSION)"
-          test -n "$ARCANA_RELEASE_SIGNERS" || { echo "::error::Falta la lista pública de firmantes de releases."; exit 1; }
-          trust=$(mktemp -d)
-          chmod 700 "$trust"
-          trap 'rm -rf "$trust"' EXIT
-          printf '%s\n' "$ARCANA_RELEASE_SIGNERS" > "$trust/firmantes"
-          chmod 600 "$trust/firmantes"
-          git fetch --no-tags --depth=1 origin "refs/tags/$tag:refs/tags/$tag"
-          python3 scripts/verify-release-tag.py --tag "$tag" --signers "$trust/firmantes" --commit "$GITHUB_SHA"
-      - name: Comprobar version del tag
-        shell: bash
-        run: |
-          set -euo pipefail
-          version=$(tr -d '\r\n' < VERSION)
-          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
-            test "$GITHUB_REF_NAME" = "v$version" || { echo "::error::El tag no coincide con VERSION ($version)."; exit 1; }
-          fi
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ArcanaArena-Windows-x64
@@ -991,56 +891,26 @@ jobs:
         with:
           name: ArcanaArena-Android-arm64
           path: dist
-      - name: Validar artefactos y generar hashes
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Instalar herramientas de verificación Android
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq apksigner
+      - name: Verificar instaladores y certificado permanente
         shell: bash
         run: |
           set -euo pipefail
           version=$(tr -d '\r\n' < VERSION)
           test -s "dist/ArcanaArena-v$version-Windows-x64.zip"
           test -s "dist/ArcanaArena-v$version-Android-arm64.apk"
-          cd dist
-          sha256sum "ArcanaArena-v$version-Windows-x64.zip" "ArcanaArena-v$version-Android-arm64.apk" > SHA256SUMS.txt
-      - name: Instalar herramientas de firma Android
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq apksigner
-      - name: Firmar APK con clave permanente y verificarla
-        if: github.ref != 'refs/heads/main'
-        env:
-          ARCANA_KEYSTORE_BASE64: ${{ secrets.ARCANA_KEYSTORE_BASE64 }}
-          ARCANA_KEYSTORE_PASSWORD: ${{ secrets.ARCANA_KEYSTORE_PASSWORD }}
-          ARCANA_KEY_ALIAS: ${{ secrets.ARCANA_KEY_ALIAS }}
-          ARCANA_KEY_PASSWORD: ${{ secrets.ARCANA_KEY_PASSWORD }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          for key in ARCANA_KEYSTORE_BASE64 ARCANA_KEYSTORE_PASSWORD ARCANA_KEY_ALIAS ARCANA_KEY_PASSWORD; do
-            if [ -z "${!key}" ]; then
-              echo "::error::Falta el secreto $key; no se publicara ninguna APK con firma temporal."
-              exit 1
-            fi
-          done
-          version=$(tr -d '\r\n' < VERSION)
-          apk="dist/ArcanaArena-v$version-Android-arm64.apk"
-          printf '%s' "$ARCANA_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/arcana-release.jks"
-          chmod 600 "$RUNNER_TEMP/arcana-release.jks"
-          printf '%s' "$ARCANA_KEYSTORE_PASSWORD" > "$RUNNER_TEMP/storepass"
-          printf '%s' "$ARCANA_KEY_PASSWORD" > "$RUNNER_TEMP/keypass"
-          chmod 600 "$RUNNER_TEMP/storepass" "$RUNNER_TEMP/keypass"
-          apksigner sign --ks "$RUNNER_TEMP/arcana-release.jks" --ks-key-alias "$ARCANA_KEY_ALIAS" --ks-pass "file:$RUNNER_TEMP/storepass" --key-pass "file:$RUNNER_TEMP/keypass" "$apk"
-          apksigner verify --verbose --print-certs "$apk"
-          (cd dist && sha256sum "ArcanaArena-v$version-Windows-x64.zip" "ArcanaArena-v$version-Android-arm64.apk" > SHA256SUMS.txt)
-          rm -f "$RUNNER_TEMP/arcana-release.jks" "$RUNNER_TEMP/storepass" "$RUNNER_TEMP/keypass"
-      - name: Regenerar parches de tag tras firmar Android
-        if: github.ref != 'refs/heads/main'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          version=$(tr -d '\r\n' < VERSION)
-          python3 scripts/generate-update-deltas.py --platform android --target "dist/ArcanaArena-v$version-Android-arm64.apk" --version "$version" --output dist --repository "${{ github.repository }}"
-          cat dist/SHA256SUMS-Windows.txt dist/SHA256SUMS-Android.txt > dist/SHA256SUMS.txt
+          test -s "dist/ArcanaArena-v$version-GooglePlay-arm64.aab"
+          grep -qx 'Tipo de firma: PERMANENTE' dist/FIRMA-ANDROID.txt
+          apksigner verify --print-certs "dist/ArcanaArena-v$version-Android-arm64.apk" | grep -Fx 'Signer #1 certificate SHA-256 digest: f49dac1893129388c9292f3257a90ab3d890d9d931dbbff2c7e6d6d6b913bd0c'
+          (cd dist && sha256sum --check SHA256SUMS-Android.txt && sha256sum --check SHA256SUMS-Windows.txt && sha256sum --check SHA256SUMS-GooglePlay.txt)
+          (cd dist && sha256sum "ArcanaArena-v$version-Windows-x64.zip" "ArcanaArena-v$version-Android-arm64.apk" "ArcanaArena-v$version-GooglePlay-arm64.aab" > SHA256SUMS.txt)
       - name: Crear RAR de Windows y verificar su contenido
         shell: bash
         run: |
@@ -1052,7 +922,28 @@ jobs:
           python3 scripts/test-windows-rar.py --rar "$RUNNER_TEMP/rar/rar"
           python3 scripts/package-windows-rar.py "dist/ArcanaArena-v$version-Windows-x64.zip" "dist/ArcanaArena-v$version-Windows-x64.rar" --rar "$RUNNER_TEMP/rar/rar"
           (cd dist && sha256sum "ArcanaArena-v$version-Windows-x64.rar" > SHA256SUMS-RAR.txt && cat SHA256SUMS-RAR.txt >> SHA256SUMS.txt)
-      - name: Crear Release de GitHub
+      - name: Crear y verificar automáticamente el tag firmado
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARCANA_KEYSTORE_BASE64: ${{ secrets.ARCANA_KEYSTORE_BASE64 }}
+          ARCANA_KEYSTORE_PASSWORD: ${{ secrets.ARCANA_KEYSTORE_PASSWORD }}
+          ARCANA_KEY_ALIAS: ${{ secrets.ARCANA_KEY_ALIAS }}
+          ARCANA_KEY_PASSWORD: ${{ secrets.ARCANA_KEY_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="v$(tr -d '\r\n' < VERSION)"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')" = "$GITHUB_SHA"
+          if git ls-remote --exit-code origin "refs/tags/$tag" >/dev/null; then
+            git fetch --no-tags --depth=1 origin "refs/tags/$tag:refs/tags/$tag"
+            python3 scripts/verify-release-tag.py --tag "$tag" --commit "$GITHUB_SHA"
+          else
+            test "$?" -eq 2
+            bash scripts/sign-release-tag.sh "$tag" "$GITHUB_SHA"
+            git push origin "refs/tags/$tag"
+          fi
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq '.sha')" = "$GITHUB_SHA"
+      - name: Publicar todos los paquetes conjuntamente
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -1060,45 +951,30 @@ jobs:
           set -euo pipefail
           version=$(tr -d '\r\n' < VERSION)
           tag="v$version"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')" = "$GITHUB_SHA"
+          python3 scripts/verify-release-tag.py --tag "$tag" --commit "$GITHUB_SHA"
           python3 scripts/release_notes.py --output "$RUNNER_TEMP/release-notes.md"
-          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && "$GITHUB_REF" == "refs/heads/main" ]]; then
-            test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')" = "$GITHUB_SHA" || { echo '::error::main ha avanzado; no se publica un binario de una revisión anterior.'; exit 1; }
-            grep -qx 'Tipo de firma: PERMANENTE' dist/FIRMA-ANDROID.txt
-            apksigner verify "dist/ArcanaArena-v$version-Android-arm64.apk"
-            shopt -s nullglob
-            assets=(dist/*.zip dist/*.rar dist/*.apk dist/*.aab dist/*.delta dist/SHA256SUMS*.txt dist/DELTAS-*.json)
-            if gh release view "$tag" >/dev/null 2>&1; then
-              echo '::error::Ya existe una publicación para esta versión; no se modificará.'
-              exit 1
-            fi
+          shopt -s nullglob
+          assets=(dist/*.zip dist/*.rar dist/*.apk dist/*.aab dist/*.delta dist/SHA256SUMS*.txt dist/DELTAS-*.json dist/FIRMA-ANDROID.txt)
+          if gh release view "$tag" --json isDraft,isPrerelease > "$RUNNER_TEMP/release-state.json" 2>/dev/null; then
+            jq -e '.isDraft and (.isPrerelease | not)' "$RUNNER_TEMP/release-state.json" >/dev/null || { echo '::error::Ya existe una publicación; no se modificará.'; exit 1; }
+            test "$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" --jq '.target_commitish')" = "$GITHUB_SHA"
+            gh release upload "$tag" "${assets[@]}" --clobber
+          else
             gh release create "$tag" "${assets[@]}" --verify-tag --target "$GITHUB_SHA" --draft \
               --title "Arcana Arena $tag" --notes-file "$RUNNER_TEMP/release-notes.md"
-            gh release edit "$tag" --draft=false --prerelease=false --latest
-          elif [[ "$GITHUB_REF" == "refs/heads/main" ]]; then
-            # APK firmada: solo publish-android-first. Este job solo publica Windows.
-            # Así no compiten dos trabajos por el mismo asset y nunca se borra la APK.
-            if gh release view "$tag" >/dev/null 2>&1; then
-              gh release upload "$tag" dist/*.zip dist/SHA256SUMS-Windows.txt --clobber
-            elif ! gh release create "$tag" dist/*.zip dist/SHA256SUMS-Windows.txt \
-                --target "$GITHUB_SHA" \
-                --title "Arcana Arena $tag" \
-                --notes-file "$RUNNER_TEMP/release-notes.md"; then
-              # El trabajo Android puede haber creado la Release simultáneamente.
-              sleep 3
-              gh release view "$tag" >/dev/null
-              gh release upload "$tag" dist/*.zip dist/SHA256SUMS-Windows.txt --clobber
-            fi
-          elif gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            shopt -s nullglob
-            gh release upload "$GITHUB_REF_NAME" dist/*.zip dist/*.apk dist/*.delta dist/SHA256SUMS*.txt --clobber
-          else
-            shopt -s nullglob
-            gh release create "$GITHUB_REF_NAME" dist/*.zip dist/*.apk dist/*.delta dist/SHA256SUMS*.txt \
-              --title "Arcana Arena $GITHUB_REF_NAME" \
-              --notes-file "$RUNNER_TEMP/release-notes.md" \
-              --verify-tag
           fi
-          gh release edit "$tag" --notes-file "$RUNNER_TEMP/release-notes.md"
+          gh release view "$tag" --json isDraft,assets > "$RUNNER_TEMP/uploaded.json"
+          python3 - "$RUNNER_TEMP/uploaded.json" "${assets[@]}" <<'PYASSETS'
+          import json, sys
+          from pathlib import Path
+          release = json.loads(Path(sys.argv[1]).read_text())
+          assert release["isDraft"]
+          actual = {a["name"]: a["size"] for a in release["assets"] if a["state"] == "uploaded"}
+          assert actual == {Path(p).name: Path(p).stat().st_size for p in sys.argv[2:]}
+          PYASSETS
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')" = "$GITHUB_SHA"
+          gh release edit "$tag" --draft=false --prerelease=false --latest
 
   publish-preview:
     name: Publicar versiones de prueba de otras ramas
