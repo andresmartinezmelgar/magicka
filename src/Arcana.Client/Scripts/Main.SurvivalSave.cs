@@ -192,6 +192,13 @@ public partial class Main
     internal void ContinueSurvival()
     {
         if (_playing || Loading || !HasSurvivalSave || !CanStartRegularMatch()) return;
+        if (RequireSurvivalOverview(GameMode.Defense, ContinueSurvivalCore)) return;
+        ContinueSurvivalCore();
+    }
+
+    private void ContinueSurvivalCore()
+    {
+        if (_playing || Loading || !HasSurvivalSave || !CanStartRegularMatch()) return;
         try
         {
             // Leer y validar todo antes de sustituir la vista del launcher.

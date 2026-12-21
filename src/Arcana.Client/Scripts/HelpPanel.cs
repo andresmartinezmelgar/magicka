@@ -165,6 +165,11 @@ public partial class HelpPanel : Control
         {
             _title.Text = "Ayuda";
             if (_inGame && _match.Length > 0) Note("Tu objetivo", _match);
+            if (!_inGame)
+            {
+                var guide = ActionCard("Guía rápida de Supervivencia", "Repasa la pantalla, los elementos, los poderes y el equipo antes de jugar.", _main.OpenSurvivalOverview);
+                guide.Name = "HelpSurvivalOverview"; _body.AddChild(guide);
+            }
             var topics = Grid(3, 285); topics.Name = "HelpTopicCards";
             foreach (var section in HelpCatalogue.Sections)
             {

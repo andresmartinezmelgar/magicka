@@ -136,12 +136,18 @@ public partial class RoomLobby
             return;
         }
         string serverPassword = _serverPasswordEntry.Text;
-        Loading("Entrando en " + room.Name + "…");
-        _ = _main.ConnectOnline(_address, _playerName, Ui.SelectedTeam(_teamChoice),
-            serverPassword, room.Id, roomPassword, _wizardType, error => { if (Active) ShowError(error); });
+        int team = Ui.SelectedTeam(_teamChoice);
+        void EnterRoom()
+        {
+            if (!Active || _busy || !_main.CanStartRegularMatch()) return;
+            Loading("Entrando en " + room.Name + "…");
+            _ = _main.ConnectOnline(_address, _playerName, team,
+                serverPassword, room.Id, roomPassword, _wizardType, error => { if (Active) ShowError(error); });
+        }
+        if (!_main.RequireSurvivalOverview(room.Mode, EnterRoom)) EnterRoom();
     }
 
-    private async void Create()
+    private void Create()
     {
         if (_serverStarting) { ShowStartup(); return; }
         if (_busy || _mode.ItemCount == 0 || _map.ItemCount == 0 || !RoomAvailability.OnlineEnabled) return;
@@ -152,6 +158,12 @@ public partial class RoomLobby
             BestOf = (GameMode)_mode.GetSelectedId() is GameMode.Arena or GameMode.Defense ? 1 : _bestOf.GetSelectedId(),
             DefenseFlow = DefenseFlow.Continuous, SurvivalDifficulty = (SurvivalDifficulty)_survivalDifficulty.GetSelectedId(),
             Password = _roomPassword.Text, ServerPassword = _serverPasswordEntry.Text };
+        if (!_main.RequireSurvivalOverview(request.Mode, () => CreateRoom(request, team))) CreateRoom(request, team);
+    }
+
+    private async void CreateRoom(CreateRoomRequest request, int team)
+    {
+        if (!Active || _busy || !RoomAvailability.OnlineEnabled || !_main.CanStartRegularMatch()) return;
         Loading("Creando sala…");
         try
         {

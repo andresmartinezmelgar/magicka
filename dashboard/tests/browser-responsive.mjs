@@ -47,18 +47,40 @@ try{
      }
    };
    await checkWidth('resumen');
-   const note=page.locator('#content .metric-note').first();
-   await note.locator('summary').click();
-   assert.ok(await note.evaluate(el=>el.open),'Comentario inaccesible');
-   assert.ok(await note.locator('p').isVisible(),'Comentario no visible');
-   await checkWidth('comentario abierto');
-   await note.locator('summary').click();
-   assert.ok(!(await note.locator('p').isVisible()),'Comentario permanente');
+   const verifyNotes=async selector=>{
+     const notes=await page.locator(selector).all();
+     for(const note of notes){
+       if(!await note.isVisible())continue;
+       const header=note.locator('summary'),title=header.locator('.metric-title'),info=header.locator('.metric-info');
+       const geometry=async()=>note.evaluate(el=>{
+         const rect=selector=>{const r=el.querySelector(selector).getBoundingClientRect();return [r.x,r.y,r.width,r.height]};
+         return {header:rect('summary'),title:rect('.metric-title'),info:rect('.metric-info')};
+       });
+       await header.scrollIntoViewIfNeeded();
+       const before=await geometry();
+       await header.click();
+       assert.ok(await note.evaluate(el=>el.open),'Comentario inaccesible');
+       assert.ok(await note.locator('p').isVisible(),'Comentario no visible');
+       const after=await geometry();
+       for(const key of ['header','title','info']){
+         // Comparar geometría horizontal y altura. El scroll puede cambiar al expandir.
+         for(const axis of [0,2,3])assert.ok(Math.abs(before[key][axis]-after[key][axis])<=1,
+           `${width} ${selector} ${key}: la cabecera se mueve al abrir ${JSON.stringify({before,after})}`);
+       }
+       assert.ok(after.info[0]>=after.title[0]+after.title[2]-1,'El icono invade el título');
+       assert.ok(await note.locator('p').evaluate(p=>p.getBoundingClientRect().top>=p.previousElementSibling.getBoundingClientRect().bottom-1),'El texto no queda debajo de la cabecera');
+       await checkWidth('comentario abierto');
+       await header.click();
+       assert.ok(!(await note.locator('p').isVisible()),'Comentario permanente');
+     }
+   };
+   await verifyNotes('#content .metric-note');
    assert.ok(await page.locator('#content table thead').count()>0,'Tabla sin cabecera semántica');
    if(images&&[393,1440].includes(width))await page.screenshot({path:resolve(images,`resumen-${width}.png`)});
    await page.locator('[data-run]').first().click();
    await page.locator('#detail[open]').waitFor();
    await checkWidth('detalle');
+   await verifyNotes('#detail .metric-note');
    const modal=await page.locator('#detail').boundingBox();
    assert.ok(modal&&modal.width<=width+2&&modal.height<=height+2&&modal.x>=-1&&modal.y>=-1,`Modal fuera de pantalla (${width}): ${JSON.stringify(modal)}`);
    if(mobile)assert.ok(Math.abs(modal.width-width)<=2&&Math.abs(modal.height-height)<=2,`Modal móvil sin pantalla completa: ${JSON.stringify(modal)}`);
@@ -75,6 +97,7 @@ try{
      await page.locator(`#navigation a[href="#${view}"]`).click();
      await page.waitForFunction(v=>location.hash==='#'+v,view);
      await checkWidth(view);
+     await verifyNotes('#content .metric-note');
    }
    console.log(`RESPONSIVE_OK ${width}x${height}`);
    await page.close();

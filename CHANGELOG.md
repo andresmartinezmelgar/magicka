@@ -1,5 +1,11 @@
 # Cambios
 
+## 0.29.85
+
+- Guía rápida de Supervivencia obligatoria antes de iniciar la primera partida local u online, con pasos sobre controles, elementos, mezclas, poderes y equipo. Repetición configurable desde Ajustes y acceso desde Ayuda.
+- Observatorio: los títulos y los iconos de información mantienen su geometría al abrir las explicaciones, también en móvil.
+- Cliente, servidor y Observatorio comparten la versión 0.29.85.
+
 ## 0.29.84
 
 - Reedición de 0.29.83 sin cambios funcionales para activar la detección y descarga de la nueva versión en todas las plataformas.

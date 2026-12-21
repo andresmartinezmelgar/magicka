@@ -30,7 +30,7 @@ public partial class Main
         _tutorialProgress = Enum.IsDefined((TutorialChapter)stored) ? (TutorialChapter)stored : TutorialChapter.Basics;
     }
 
-    internal bool CanStartRegularMatch() => !TutorialActive;
+    internal bool CanStartRegularMatch() => !TutorialActive && !SurvivalOverviewOpen;
 
     internal void OpenTutorial() => OpenTutorialAt(TutorialCompleted ? TutorialChapter.Basics : _tutorialProgress, firstWave: false);
     internal void OpenFirstWaveTutorial() => OpenTutorialAt(TutorialChapter.Survival, firstWave: true);
@@ -38,7 +38,7 @@ public partial class Main
     private void OpenTutorialAt(TutorialChapter chapter, bool firstWave)
     {
         if (!AvailabilityVerification) return;
-        if (TutorialActive || _playing || Loading || _reconnecting) return;
+        if (TutorialActive || SurvivalOverviewOpen || _playing || Loading || _reconnecting) return;
         if (GodotObject.IsInstanceValid(_equipmentPanel) && !_equipmentPanel!.IsQueuedForDeletion())
         { _equipmentPanel.Close(() => OpenTutorialAt(chapter, firstWave)); return; }
         CloseAccountProfile();

@@ -44,6 +44,7 @@ public partial class Main
         settings.AddThemeConstantOverride("separation", 10);
         Ui.Disclosure(parent, settings, "Ajustes", name);
         BuildAudioControls(settings);
+        BuildSurvivalOverviewSettings(settings, name);
         return settings;
     }
 

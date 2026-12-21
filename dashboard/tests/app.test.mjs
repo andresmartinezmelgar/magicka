@@ -55,7 +55,7 @@ test('la aplicación conecta, filtra, exporta, importa y vuelve al servidor con 
     const go=(id)=>listeners.get('click')({target:{closest(selector){return selector==='[data-run]'?{dataset:{run:id}}:null;}}});
     const tab=(name)=>listeners.get('click')({target:{closest(selector){return selector==='[data-detail-tab]'?{dataset:{detailTab:name}}:null;}}});
     go('a'.repeat(32));assert.equal(element('detail').open,true);
-    assert.match(element('detail-body').innerHTML,/Daño efectivo<\/span><b>30<\/b>/);
+    assert.match(element('detail-body').innerHTML,/Daño efectivo<\/span><span class="metric-info" aria-hidden="true">i<\/span><\/summary><p>[^<]*<\/p><\/details><b>30<\/b>/);
     assert.match(element('detail-body').innerHTML,/id="match-tab-content"[^>]+tabindex="0" role="region" aria-label="Resumen"/);
     element('match-tab-content').scrollTop=99;
     tab('combat');assert.match(element('detail-body').innerHTML,/Daño por elemento/);
@@ -70,7 +70,7 @@ test('la aplicación conecta, filtra, exporta, importa y vuelve al servidor con 
     assert.ok(requests.filter(request=>request.url.includes('/api/dashboard/')).every(request=>request.options.credentials==='omit'));
 
     const bots=element('include-bots');bots.checked=false;bots.onchange({target:bots});
-    go('a'.repeat(32));assert.match(element('detail-body').innerHTML,/Daño efectivo<\/span><b>10<\/b>/);element('detail').close();
+    go('a'.repeat(32));assert.match(element('detail-body').innerHTML,/Daño efectivo<\/span><span class="metric-info" aria-hidden="true">i<\/span><\/summary><p>[^<]*<\/p><\/details><b>10<\/b>/);element('detail').close();
     element('export').onclick();
     let csv=await blobs.at(-1).text();
     assert.equal(csv.split('\r\n')[1].split(';')[8],'"10"');

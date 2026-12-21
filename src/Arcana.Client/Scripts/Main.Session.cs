@@ -137,6 +137,7 @@ public partial class Main
     {
         if (!CanStartRegularMatch() || !Enum.IsDefined(mode) || !Enum.IsDefined(map) ||
             !ArenaMap.Get(map).SupportsMode(mode)) return;
+        if (RequireSurvivalOverview(mode, () => StartPracticeCore(name, team, mode, bots, wizardType, map, defenseFlow, difficulty))) return;
         StartPracticeCore(name, team, mode, bots, wizardType, map, defenseFlow, difficulty);
     }
 

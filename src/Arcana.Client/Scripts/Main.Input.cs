@@ -114,7 +114,7 @@ public partial class Main
     {
         if (input is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.Escape })
         { NavigateBack(); GetViewport().SetInputAsHandled(); return; }
-        if (Loading)
+        if (Loading || SurvivalOverviewOpen)
         {
             GetViewport().SetInputAsHandled(); return;
         }

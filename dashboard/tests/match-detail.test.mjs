@@ -27,8 +27,8 @@ test('acepta los informes recientes de Supervivencia y los campos públicos del 
 });
 test('el resumen, los jugadores, el combate y el progreso pertenecen a la partida seleccionada',()=>{
   const summary=renderMatchDetail(report,[telemetry],false);
-  assert.match(summary,/Daño efectivo<\/span><b>120<\/b>/);assert.match(summary,/Bajas de jugadores<\/span><b>5<\/b>/);assert.match(summary,/Dificultad alcanzada<\/span><b>8<\/b>/);assert.match(summary,/125 %/);assert.match(summary,/Curación efectiva/);
-  assert.match(renderMatchDetail(report,[],true),/Daño efectivo<\/span><b>170<\/b>/);
+  assert.match(summary,/Daño efectivo<\/span><span class="metric-info" aria-hidden="true">i<\/span><\/summary><p>[^<]*<\/p><\/details><b>120<\/b>/);assert.match(summary,/Bajas de jugadores<\/span><span class="metric-info" aria-hidden="true">i<\/span><\/summary><p>[^<]*<\/p><\/details><b>5<\/b>/);assert.match(summary,/Dificultad alcanzada<\/span><span class="metric-info" aria-hidden="true">i<\/span><\/summary><p>[^<]*<\/p><\/details><b>8<\/b>/);assert.match(summary,/125 %/);assert.match(summary,/Curación efectiva/);
+  assert.match(renderMatchDetail(report,[],true),/Daño efectivo<\/span><span class="metric-info" aria-hidden="true">i<\/span><\/summary><p>[^<]*<\/p><\/details><b>170<\/b>/);
   const players=renderMatchDetail(report,[telemetry],false,'players');
   assert.match(players,/Jugador 1/);assert.doesNotMatch(players,/Bot 2/);assert.match(players,/Primera muerte/);assert.match(players,/Mítico · Fuego · \+6/);assert.match(players,/Daño hostil por elemento/);assert.match(players,/&lt;img/);assert.doesNotMatch(players,/<img src=/);
   assert.match(renderMatchDetail(report,[],true,'players'),/Bot 2/);

@@ -55,7 +55,7 @@ public partial class Main : Node
     private RenderProfiler? _profiler;
     private JsonElement? _lastRenderProfile;
 
-    internal bool CanApplyUpdates => !_playing && !Loading && !_reconnecting && _connection == null && _pendingConnection == null &&
+    internal bool CanApplyUpdates => !SurvivalOverviewOpen && !_playing && !Loading && !_reconnecting && _connection == null && _pendingConnection == null &&
         !_exporting && !_launcher.Hosting;
 
     public override void _Ready()
@@ -138,6 +138,7 @@ public partial class Main : Node
         }
         InitializeAvailability();
         if (arguments.Contains("--regression-smoke")) _ = RunBugRegressionSmoke(arguments);
+        if (arguments.Contains("--survival-overview-smoke")) _ = RunSurvivalOverviewSmoke();
         if (arguments.Contains("--navigation-smoke")) _ = RunNavigationSmoke(arguments);
         if (arguments.Contains("--reconnect-smoke")) _ = VerifyReconnectInterface(arguments);
         if (arguments.Contains("--defense-smoke")) StartDefenseSmoke(arguments);
