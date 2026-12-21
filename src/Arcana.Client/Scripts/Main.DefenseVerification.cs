@@ -45,13 +45,14 @@ public partial class Main
         void Call(string name, params object[] values) => typeof(GameWorld).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(world, values);
         // La escena comprueba compras sobre ocho piezas conocidas. La velocidad de render
         // del runner no debe permitir que el bot genere botín adicional antes de abrir la tienda.
-        // Los enemigos de este escenario infligen 600 de daño: el bot debe llegar vivo
-        // a la comprobación de inventario, independientemente de los FPS. Su caída y
-        // reaparición se prueban explícitamente en VerifyBotEconomyControls.
+        // Los enemigos de este escenario infligen 600 de daño. El bot debe llegar
+        // vivo a la comprobación de economía: su protección se renueva en cada
+        // fotograma de prueba, sin superar el máximo de 1,2 s del protocolo.
+        // Su caída y reaparición se comprueban explícitamente más adelante.
         foreach (var bot in world.Players.Values.Where(p => p.Bot))
         {
             bot.BotDecision = 10000;
-            bot.Invulnerable = 10000f;
+            bot.Invulnerable = 1.2f;
         }
         typeof(GameWorld).GetField("_spawnClock", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(world, 10000f);
         var p = world.Players[_localId];
@@ -93,6 +94,11 @@ public partial class Main
         if (_defenseLootReview != null) return CheckDefenseLootReview();
         try
         {
+            // Evita que la velocidad del runner determine si el bot llega vivo a
+            // la tienda. Solo afecta a este escenario, no al juego ni al protocolo.
+            if (_defenseSmokePhase < 3)
+                foreach (var bot in _practice!.Players.Values.Where(p => p.Bot && p.Alive))
+                    bot.Invulnerable = 1.2f;
             if (++_defenseSmokeFrame < (_defenseSmokePhase >= 4 ? 15 : 45)) return false;
             _defenseSmokeFrame = 0;
             void Check(bool value, string reason) { if (!value) throw new InvalidOperationException(reason); }
@@ -538,6 +544,7 @@ public partial class Main
         Press(inventoryButton);
         check(panel.EquipmentInventory?.DefenseInventoryPlayerId == bot.Id, "No se abrió el inventario del bot vivo.");
         float health = bot.Health;
+        bot.Invulnerable = 0;
         bot.Health = 0;
         Sync();
         check(panel.EquipmentInventory == null && panel.FindChild(inventoryButton, true, false) == null,
