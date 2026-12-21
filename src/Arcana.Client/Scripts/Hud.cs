@@ -102,7 +102,7 @@ public partial class Hud : Control
         Scale = Vector2.One * GameplayScale; ResizeLayout(); GetViewport().SizeChanged += ResizeLayout;
         _server = Ui.Label("", 15, Ui.Gold); _server.Position = new(28, 24);
         _server.AutowrapMode = TextServer.AutowrapMode.WordSmart; AddChild(_server);
-        var controls = Ui.Label("F1  Controles     TAB  Clasificación     ESC  Menú", 14, Ui.Muted);
+        var controls = Ui.Label("F1  Controles     TAB  Clasificación     ESC  Menú", 14, Ui.Muted); controls.Name = "HudKeyboardControls";
         _controls = controls;
         controls.SetAnchorsAndOffsetsPreset(LayoutPreset.TopLeft); controls.Position = new(0, 24); controls.Size = new(420, 24); AddChild(controls);
         controls.Visible = !MobileLayout;
@@ -117,7 +117,7 @@ public partial class Hud : Control
         _topScore.AddThemeConstantOverride("separation", 0);
         topCenter.AddChild(_topScore);
         topCenter.AddChild(new Control { SizeFlagsHorizontal = SizeFlags.ExpandFill, MouseFilter = MouseFilterEnum.Ignore });
-        _match = Ui.Label("", 24); _match.HorizontalAlignment = HorizontalAlignment.Center;
+        _match = Ui.Label("", 24); _match.Name = "HudSurvivalLives"; _match.HorizontalAlignment = HorizontalAlignment.Center;
         _match.CustomMinimumSize = new Vector2(0, 42);
         _match.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _topScore.AddChild(_match);
@@ -145,7 +145,7 @@ public partial class Hud : Control
         _shieldFill = (StyleBoxFlat)_shield.GetThemeStylebox("fill");
         _shieldTrack = (StyleBoxFlat)_shield.GetThemeStylebox("background");
         info.AddChild(Meter(_shield, "ShieldValue", out _shieldText));
-        _energy = Bar(Ui.Energy, 100, MobileLayout ? 26 : 20); info.AddChild(Meter(_energy, "EnergyValue", out _energyText, 12));
+        _energy = Bar(Ui.Energy, 100, MobileLayout ? 26 : 20); _energy.Name = "EnergyBar"; info.AddChild(Meter(_energy, "EnergyValue", out _energyText, 12));
         _status = Ui.Label("", 13, Ui.Muted); _status.AutowrapMode = TextServer.AutowrapMode.WordSmart; info.AddChild(_status);
         var spells = new PanelContainer { Name = "SpellControlsPanel", CustomMinimumSize = new(690, 0), MouseFilter = MouseFilterEnum.Ignore };
         _buffs = Ui.Label("", 13, Ui.Gold); _buffs.Name = "ActiveBuffs"; _buffs.AutowrapMode = TextServer.AutowrapMode.WordSmart;
@@ -163,7 +163,7 @@ public partial class Hud : Control
         _actionNotice.AddChild(_actionNoticeBackdrop); Ui.Full(_actionNoticeBackdrop); _actionNotice.MoveChild(_actionNoticeBackdrop, 0);
         var stack = new VBoxContainer(); stack.AddThemeConstantOverride("separation", 9); spells.AddChild(stack);
         var first = new HBoxContainer(); first.AddThemeConstantOverride("separation", 14); stack.AddChild(first);
-        var queue = new HBoxContainer(); queue.AddThemeConstantOverride("separation", 8); first.AddChild(queue);
+        var queue = new HBoxContainer { Name = "HudSpellQueue" }; queue.AddThemeConstantOverride("separation", 8); first.AddChild(queue);
         for (int i = 0; i < 3; i++)
         {
             var panel = new PanelContainer { CustomMinimumSize = new(76, 51), MouseFilter = MouseFilterEnum.Ignore };
@@ -174,19 +174,19 @@ public partial class Hud : Control
             var icon = new ElementIcon(); row.AddChild(icon); _selectedIcons.Add(icon);
             var label = Ui.Label("—", 21, Ui.Muted); row.AddChild(label); _selected.Add(label);
         }
-        var hint = Ui.Label("Derecho: lanzar\nCentral: sobre ti · Mayús + derecho: área", 14, Ui.Muted); first.AddChild(hint);
+        var hint = Ui.Label("Derecho: lanzar\nCentral: sobre ti · Mayús + derecho: área", 14, Ui.Muted); hint.Name = "HudCastControls"; first.AddChild(hint);
         hint.Visible = !MobileLayout;
         _charge = Bar(Ui.Gold, 1, 5); _charge.Name = "ChargeBar"; stack.AddChild(_charge);
         var elements = new HBoxContainer(); elements.AddThemeConstantOverride("separation", 7); stack.AddChild(elements);
         foreach (var e in Enum.GetValues<Element>())
         {
-            elements.AddChild(Ui.ElementTile(e, true));
+            var tile = Ui.ElementTile(e, true); tile.Name = "HudElement" + e; elements.AddChild(tile);
         }
         elements.Visible = !MobileLayout;
         var magicks = new HBoxContainer(); magicks.AddThemeConstantOverride("separation", 12); stack.AddChild(magicks);
         foreach (string text in SpellBalance.Magicks.Select((m, i) => $"{i + 1} {m.Name}"))
         {
-            var label = Ui.Label(text, 13, Ui.Gold); label.SizeFlagsHorizontal = SizeFlags.ExpandFill; magicks.AddChild(label); _magicks.Add(label);
+            var label = Ui.Label(text, 13, Ui.Gold); label.Name = "HudMagick" + _magicks.Count; label.SizeFlagsHorizontal = SizeFlags.ExpandFill; magicks.AddChild(label); _magicks.Add(label);
             if (_magicks.Count == 3)
             {
                 label.Name = "DesktopMeteorAction";

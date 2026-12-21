@@ -3,330 +3,264 @@ using Godot;
 
 namespace Arcana.Client;
 
-/// <summary>Visita previa independiente de la simulación y de los datos de la partida.</summary>
+/// <summary>Recorrido sobre controles reales. El rectángulo se mide después de
+/// aplicar el layout de juego, también cuando el viewport cambia de tamaño.</summary>
 public partial class SurvivalOverviewPanel : Control
 {
-    internal const int StepCount = 6;
-    private static readonly string[] Titles = ["Tu pantalla de juego", "Los ocho elementos", "Combina y lanza",
-        "El menú de Supervivencia", "Equipo e inventario", "Antes de entrar"];
+    private sealed record GuideStep(OverviewScene Scene, string Target, string Title, string Text, bool Optional = false);
+    private readonly List<GuideStep> _steps = [];
+    private SurvivalOverviewPreview _preview = null!;
     private Action? _cancel;
     private Func<bool, bool>? _finish;
-    private Panel _panel = null!;
-    private VBoxContainer _header = null!, _footer = null!;
-    private ContentScrollContainer _scroll = null!;
-    private VBoxContainer _body = null!;
-    private Label _counter = null!;
-    private Label _error = null!;
-    private ProgressBar _progress = null!;
+    private Panel _card = null!;
+    private ScrollContainer _scroll = null!;
+    private VBoxContainer _footer = null!;
+    private Label _counter = null!, _title = null!, _description = null!, _error = null!;
     private Button _next = null!;
     private CheckButton _repeatCheck = null!;
-    private readonly List<(GridContainer Grid, int MaxColumns, float MinimumWidth)> _grids = [];
-    private bool _resizePending;
-    private bool _repeat, _startMatch;
+    private Rect2? _highlight;
+    private bool _startMatch, _dirty = true;
     private int _step;
     internal int Step => _step;
+    internal int StepCount => _steps.Count;
+    internal Rect2? Highlight => _highlight;
+    internal Rect2 CalloutRect => _card.GetGlobalRect();
+    internal bool OptionalTarget => _steps[_step].Optional;
+    internal string TargetName => _steps[_step].Target;
 
-    internal void Build(bool repeat, bool startMatch, Action cancel, Func<bool, bool> finish)
+    internal void Build(SurvivalOverviewPreview preview, bool repeat, bool startMatch, Action cancel, Func<bool, bool> finish)
     {
-        _repeat = repeat; _startMatch = startMatch; _cancel = cancel; _finish = finish;
-        Name = "SurvivalOverview"; Theme = Ui.Theme(); MouseFilter = MouseFilterEnum.Stop;
-        Ui.Full(this);
-        var shade = new ColorRect { Color = Ui.ModalDim, MouseFilter = MouseFilterEnum.Stop };
-        AddChild(shade); Ui.Full(shade);
-        // El marco no debe heredar la altura mínima del contenido desplazable.
-        // Cabecera y navegación son hermanos del scroll y se sitúan en el viewport.
-        _panel = new Panel { Name = "OverviewFrame", MouseFilter = MouseFilterEnum.Stop, ClipContents = true };
-        var frame = Ui.ModalPanel(); frame.BorderColor = Ui.Gold;
-        _panel.AddThemeStyleboxOverride("panel", frame); AddChild(_panel);
-        _header = new VBoxContainer { Name = "OverviewHeader", MouseFilter = MouseFilterEnum.Ignore };
-        _header.AddThemeConstantOverride("separation", 6); _panel.AddChild(_header);
-        var header = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
-        header.AddThemeConstantOverride("separation", 8); _header.AddChild(header);
-        var title = new Label { Text = "GUÍA RÁPIDA · SUPERVIVENCIA", SizeFlagsHorizontal = SizeFlags.ExpandFill,
-            ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, MouseFilter = MouseFilterEnum.Ignore };
-        title.AddThemeFontSizeOverride("font_size", 19); title.AddThemeColorOverride("font_color", Ui.Gold); header.AddChild(title);
+        _preview = preview; _startMatch = startMatch; _cancel = cancel; _finish = finish;
+        BuildSteps();
+        Name = "SurvivalOverview"; Theme = Ui.Theme(); MouseFilter = MouseFilterEnum.Stop; Ui.Full(this);
+        _card = new Panel { Name = "OverviewFrame", MouseFilter = MouseFilterEnum.Stop, ClipContents = true };
+        var frame = Ui.ModalPanel(); frame.BorderColor = Ui.Gold; _card.AddThemeStyleboxOverride("panel", frame); AddChild(_card);
         _counter = new Label { MouseFilter = MouseFilterEnum.Ignore };
-        _counter.AddThemeFontSizeOverride("font_size", 15); _counter.AddThemeColorOverride("font_color", Ui.Muted); header.AddChild(_counter);
-        _progress = new ProgressBar { MinValue = 0, MaxValue = StepCount, ShowPercentage = false, CustomMinimumSize = new(0, 6),
-            MouseFilter = MouseFilterEnum.Ignore };
-        _progress.AddThemeStyleboxOverride("background", CompactStyle(new("263249"), 0));
-        _progress.AddThemeStyleboxOverride("fill", CompactStyle(Ui.Gold, 0));
-        _header.AddChild(_progress);
-        _scroll = new ContentScrollContainer { Name = "OverviewScroll", ClipContents = true };
-        Ui.VisibleVerticalScroll(_scroll); _panel.AddChild(_scroll);
-        _body = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _body.AddThemeConstantOverride("separation", 8); _scroll.AddChild(_body);
-        _footer = new VBoxContainer { Name = "OverviewFooter", MouseFilter = MouseFilterEnum.Ignore };
-        _footer.AddThemeConstantOverride("separation", 6); _panel.AddChild(_footer);
-        _error = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = MouseFilterEnum.Ignore };
-        _error.AddThemeFontSizeOverride("font_size", 14); _error.AddThemeColorOverride("font_color", Ui.Red);
-        _error.Hide(); _footer.AddChild(_error);
-        _repeatCheck = new CheckButton { Text = "Mostrar antes de jugar Supervivencia", Name = "OverviewRepeat",
-            ButtonPressed = _repeat, CustomMinimumSize = new(0, 44), SizeFlagsHorizontal = SizeFlags.ExpandFill,
-            AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        _repeatCheck.AddThemeFontSizeOverride("font_size", 16);
-        _repeatCheck.Toggled += value => _repeat = value;
-        _footer.AddChild(_repeatCheck);
-        var footer = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
-        footer.AddThemeConstantOverride("separation", 8); _footer.AddChild(footer);
-        Button NavigationButton(string text, Action action, bool primary, string name)
+        _counter.AddThemeFontSizeOverride("font_size", 13); _counter.AddThemeColorOverride("font_color", Ui.Muted); _card.AddChild(_counter);
+        _scroll = new ContentScrollContainer { Name = "OverviewScroll", ClipContents = true,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        Ui.VisibleVerticalScroll(_scroll); _card.AddChild(_scroll);
+        var body = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        body.AddThemeConstantOverride("separation", 3); _scroll.AddChild(body);
+        _title = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _title.AddThemeFontSizeOverride("font_size", 20); _title.AddThemeColorOverride("font_color", Ui.Gold); body.AddChild(_title);
+        _description = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _description.AddThemeFontSizeOverride("font_size", 16); _description.AddThemeColorOverride("font_color", Ui.Text); body.AddChild(_description);
+        _error = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, Visible = false };
+        _error.AddThemeFontSizeOverride("font_size", 15); _error.AddThemeColorOverride("font_color", Ui.Red); body.AddChild(_error);
+        _footer = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        _footer.AddThemeConstantOverride("separation", 4); _card.AddChild(_footer);
+        _repeatCheck = new CheckButton { Text = "Repetir antes de jugar", Name = "OverviewRepeat", ButtonPressed = repeat,
+            CustomMinimumSize = new(0, 44), SizeFlagsHorizontal = SizeFlags.ExpandFill, AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        _repeatCheck.AddThemeFontSizeOverride("font_size", 15); _footer.AddChild(_repeatCheck);
+        var navigation = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        navigation.AddThemeConstantOverride("separation", 4); _footer.AddChild(navigation);
+        Button Nav(string text, string name, Action action, bool primary = false)
         {
-            var button = ButtonFor(text, action, primary, name);
-            button.AutowrapMode = TextServer.AutowrapMode.Off;
-            button.ClipText = true;
-            button.CustomMinimumSize = new(44, Ui.IsMobile ? 56 : 48);
-            return button;
+            var button = Ui.Button(text, action, primary); button.Name = name;
+            button.CustomMinimumSize = new(44, 44); button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+            button.ClipText = true; button.AddThemeFontSizeOverride("font_size", 15);
+            foreach (var state in new[] { "normal", "hover", "pressed", "disabled" })
+                if (button.GetThemeStylebox(state) is StyleBoxFlat old)
+                {
+                    var style = (StyleBoxFlat)old.Duplicate();
+                    style.ContentMarginLeft = style.ContentMarginRight = 5;
+                    style.ContentMarginTop = style.ContentMarginBottom = 3;
+                    button.AddThemeStyleboxOverride(state, style);
+                }
+            navigation.AddChild(button); return button;
         }
-        footer.AddChild(NavigationButton("Cerrar", Cancel, false, "OverviewCancel"));
-        footer.AddChild(NavigationButton("Atrás", Previous, false, "OverviewBack"));
-        footer.AddChild(_next = NavigationButton("Siguiente", Next, true, "OverviewNext"));
-        _header.MinimumSizeChanged += QueueResizeGuide;
-        _footer.MinimumSizeChanged += QueueResizeGuide;
-        Resized += ResizeGuide; Render();
+        Nav("Salir", "OverviewCancel", Cancel); Nav("Atrás", "OverviewBack", Previous);
+        _next = Nav("Siguiente", "OverviewNext", Next, true);
+        Resized += () => _dirty = true;
+        RenderStep();
     }
 
-    private static ElementTextLabel Text(string text, int size = 16, Color? color = null)
+    private void BuildSteps()
     {
-        var label = Ui.Label(text, size, color); label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        label.SizeFlagsHorizontal = SizeFlags.ExpandFill; return label;
+        void Add(string target, string title, string description, OverviewScene scene = OverviewScene.Manual, bool optional = false)
+            => _steps.Add(new(scene, target, title, description, optional));
+        bool mobile = Ui.IsMobile;
+        Add("HudSurvivalLives", "Tus vidas", "Dispones de dos vidas. Si agotas ambas, dejas de combatir. Esta escena está detenida; aún no has entrado en una partida.");
+        Add("MatchObjective", "Tiempo y amenaza", "Tiempo transcurrido, dificultad y enemigos. Vigila también la aparición del siguiente coloso.");
+        Add("HealthBar", "Vida", "Si se vacía, pierdes una vida. Usa Vida para curarte y evita quedarte rodeado.");
+        Add("ShieldBar", "Escudo", "Absorbe daño mientras está activo. Puedes renovarlo con tus hechizos de protección.");
+        Add("EnergyBar", "Energía", "Las magias especiales consumen energía. Revisa el coste y espera a recuperarla.");
+        Add("DefenseProgress", "Progreso de Supervivencia", "Nivel, experiencia, oro, bajas y vidas. Consigue oro para mejorar poderes y equipo.");
+        Add("DefenseMetrics", "Rendimiento y conexión", "Aquí aparecen los FPS y los datos de red durante una partida online.");
+        if (!mobile) Add("MiniMapPanel", "Minimapa", "En las pantallas donde está visible, orienta tu desplazamiento y localiza objetivos.", optional: true);
+        if (mobile)
+        {
+            Add("Move", "Movimiento", "Mueve el joystick para escapar de grupos y buscar botín.");
+            Add("Aim", "Dirección del hechizo", "Apunta con este joystick para lanzar hacia los enemigos; las rocas se pueden cargar.");
+        }
+        string[] elements = ["Moja al enemigo y prepara la congelación.", "Cura a tu mago o a un aliado.",
+            "Crea protección personal o barreras, según la mezcla.", "Enfría y congela objetivos mojados.",
+            "Descargas eléctricas; evita lanzarlo mientras estés mojado.", "Haz de energía recto; atraviesa aliados en Supervivencia.",
+            "Lanza rocas. Mantén para cargar y suelta para disparar.", "Quema a los enemigos; sobre ti, sirve para secarte."];
+        foreach (var element in Enum.GetValues<Element>())
+            Add((mobile ? "TouchElement" : "HudElement") + element,
+                Ui.ElementName(element) + (mobile ? "" : " · " + Ui.ElementKey(element)), elements[(int)element]);
+        Add("HudSpellQueue", "Mezcla de elementos", "Puedes seleccionar hasta tres cargas, incluso repetidas. Aquí ves la combinación que vas a lanzar.");
+        if (mobile)
+        {
+            Add("TouchSelf", "Sobre mí", "Aplica la mezcla a tu propio mago: cura, protección o eliminación de estados.");
+            Add("TouchNova", "En área", "Lanza la mezcla alrededor de tu mago; útil cuando los enemigos te rodean.");
+            Add("TouchSpellDefense", "Defensa automática", "Si activas Hechizos automáticos, prepara una combinación defensiva según la situación.", OverviewScene.Automatic);
+            Add("TouchSpellAttack", "Ataque automático", "Prepara una combinación de daño según el enemigo. Puedes regresar a la selección manual desde Menú.", OverviewScene.Automatic);
+        }
+        else Add("HudCastControls", "Cómo lanzar", "Clic derecho: frontal. Botón central: sobre ti. Mayús + derecho: en área. Retroceso borra la combinación.");
+        string[] magicks = ["Aumenta temporalmente la velocidad para escapar o recolocarte.", "Desplázate rápidamente a otro punto.",
+            "Inflige daño en una zona. Puedes dirigirlo al grupo más numeroso.", "Recupera a un aliado cuando hay un objetivo válido y energía suficiente."];
+        for (int i = 0; i < SpellBalance.Magicks.Count(); i++)
+            Add(mobile ? "TouchMagick" + i : i == 2 ? "DesktopMeteorAction" : "HudMagick" + i,
+                SpellBalance.Magicks[i].Name, magicks[i], mobile ? OverviewScene.Automatic : OverviewScene.Manual);
+        var slots = new[] {
+            (EquipmentSlot.Hat, "Gorro"), (EquipmentSlot.Chest, "Pechera"), (EquipmentSlot.Weapon, "Arma"),
+            (EquipmentSlot.GoldRing, "Anillo de oro"), (EquipmentSlot.Boots, "Botas"), (EquipmentSlot.MagicRing, "Anillo mágico") };
+        string[] pieces = ["Consulta los atributos del gorro y sus mejoras.", "Revisa las bonificaciones y protección que aporta la pechera.",
+            "El arma aporta atributos y efectos. Compara los que benefician tus hechizos.", "Consulta los efectos de oro y las mejoras de este anillo.",
+            "Consulta los atributos de las botas; compara las que favorecen tu movilidad.", "Revisa los efectos de esta ranura de apoyo, escudo o magia."];
+        for (int i = 0; i < slots.Length; i++)
+            Add(SurvivalEquipmentHud.Key(slots[i].Item1), slots[i].Item2,
+                pieces[i] + " Pulsa la pieza en una partida para ver sus detalles. El equipo mostrado aquí es de ejemplo.");
+        if (mobile)
+        {
+            Add("TouchUtility0", "Ayuda", "Consulta los controles y hechizos durante la partida.");
+            Add("TouchUtility1", "Clasificación", "Consulta las estadísticas de los participantes.");
+            Add("TouchUtility2", "Menú general", "Abre las opciones y controles generales del juego.");
+        }
+        Add("DefenseShopButton", "Menú de Supervivencia", "Desde aquí compras mejoras y consultas tu progreso. Con un solo humano, el menú pausa la partida.");
+        Add("DefenseTab0", "Partida", "Consulta vidas, tiempo, dificultad y acceso a la guía de botín y enemigos.", OverviewScene.Menu);
+        Add("DefenseTab1", "Equipo", "Abre el inventario temporal de esta partida. Aquí no se modifica tu inventario de cuenta.", OverviewScene.Menu);
+        Add("DefenseTab2", "Poderes", "Compra habilidades automáticas y auras con el oro de la partida.", OverviewScene.Menu);
+        Add("DefenseTab3", "Estadísticas", "Consulta bonificaciones del equipo, mejoras de partida y daño personal.", OverviewScene.Menu);
+        Add("DefenseTab5", "Reliquias", "Consulta las mejoras recogidas y los efectos acumulados durante esta partida.", OverviewScene.Menu);
+        Add("DefenseTab7", "Bots aliados", "Si juegas con bots aliados, puedes consultar su inventario y gestionar sus poderes.", OverviewScene.Menu, optional: true);
+        Add("DefenseMatchResult", "Estado de la partida", "El resumen indica vidas, duración, amenaza y situación de los colosos.", OverviewScene.Match);
+        Add("DefenseGuide", "Guía de botín y enemigos", "Consulta las reglas y los enemigos especiales de Supervivencia desde Partida.", OverviewScene.Match);
+        Add("EquipmentActions", "Opciones de inventario", "Desde Opciones puedes comprar equipo de partida y acceder a la configuración automática.", OverviewScene.Inventory);
+        Add("EquipmentSlotHat", "Equipar y comparar", "Selecciona la ranura del personaje para comparar piezas, equipar o mejorar. La estrella protege los favoritos.", OverviewScene.Inventory);
+        Add("EquipmentItemsTab", "Objetos", "Abre las alternativas de la ranura seleccionada. No se modifica ningún objeto durante esta visita.", OverviewScene.Inventory);
+        Add("EquipmentTotalsTab", "Atributos", "Consulta las bonificaciones totales del equipo y de la partida.", OverviewScene.Inventory);
+        Add("SurvivalSetupElement", "Equipo automático", "Elige el elemento a potenciar: el sistema compara todas las ranuras y las bonificaciones del conjunto.", OverviewScene.Setup);
+        Add("SurvivalSetupPriority0", "Prioridades Míticas", "Ordena los afijos por importancia. Los efectos diferentes no se cuentan dos veces.", OverviewScene.Setup);
+        Add("SurvivalSetupApply", "Aplicar y activar", "Equipa la mejor combinación y vende los descartes no protegidos según las reglas. Las piezas Míticas, favoritas y protegidas se conservan.", OverviewScene.Setup);
+        Add("DefensePassiveTab", "Habilidades automáticas", "Se activan conforme a su efecto y recarga. Puedes invertir oro para subir sus niveles.", OverviewScene.Passive);
+        Add("DefensePassive0", "Comprar o mejorar", "Cada habilidad muestra su nivel, efecto y coste. Las compras solo se realizan durante una partida real.", OverviewScene.Passive);
+        Add("DefenseAuraTab", "Auras", "Sus efectos alcanzan una zona alrededor del mago. Consulta el radio y qué aporta cada nivel.", OverviewScene.Aura);
+        Add("DefenseAura0", "Mejorar un aura", "Gasta oro para aumentar el nivel y los efectos del aura elegida.", OverviewScene.Aura);
+        Add("DefenseCollectedRelics", "Reliquias recogidas", "Estas mejoras se conservan durante la partida, también al morir.", OverviewScene.Relics);
+        Add("DefensePersonalDamage", "Mi daño", "Abre el resumen de daño personal para comprobar qué elementos y poderes están funcionando.", OverviewScene.Statistics);
+        Add("DefenseShopButton", "Listo para Supervivencia",
+            _startMatch ? "Pulsa Jugar para comenzar la partida que has elegido. Puedes repetir esta visita cuando quieras."
+                : "Pulsa Terminar para volver a la pantalla de origen. Puedes volver a consultar la visita desde Ayuda o Ajustes.");
     }
 
-    private static StyleBoxFlat CompactStyle(Color color, int margin, Color? border = null)
+    private void RenderStep()
     {
-        var style = Ui.Panel(color, 6, border);
-        style.ContentMarginLeft = style.ContentMarginRight = margin;
-        style.ContentMarginTop = style.ContentMarginBottom = margin;
-        return style;
+        var step = _steps[_step];
+        _preview.ShowScene(step.Scene);
+        _counter.Text = $"VISTA GUIADA · {_step + 1}/{StepCount}";
+        _title.Text = step.Title; _description.Text = step.Text;
+        _error.Hide(); _repeatCheck.Visible = _step == StepCount - 1;
+        _next.Text = _step < StepCount - 1 ? "Siguiente" : _startMatch ? "Jugar" : "Terminar";
+        _scroll.ScrollVertical = 0; _dirty = true;
+        RefreshHighlight(); _next.GrabFocus();
     }
 
-    private static Button ButtonFor(string title, Action action, bool primary = false, string name = "")
+    internal void RefreshHighlight()
     {
-        var button = Ui.Button(title, action, primary);
-        if (name.Length > 0) button.Name = name;
-        button.CustomMinimumSize = new(0, 44); button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        button.AutowrapMode = TextServer.AutowrapMode.WordSmart; button.AddThemeFontSizeOverride("font_size", 16);
-        foreach (var state in new[] { "normal", "hover", "pressed", "disabled" })
-            if (button.GetThemeStylebox(state) is StyleBoxFlat old)
+        if (_card == null || !IsVisibleInTree()) return;
+        var viewport = new Rect2(Vector2.Zero, Size);
+        var rect = _preview.Target(_steps[_step].Target)?.Intersection(viewport);
+        if (rect is { } target && !target.HasArea()) rect = null;
+        var highlight = rect?.Grow(4).Intersection(viewport);
+        if (!_dirty && _highlight == highlight) return;
+        _dirty = false; _highlight = highlight;
+        var step = _steps[_step];
+        _description.Text = step.Text + (highlight == null ? "\nControl no visible con esta distribución." : "");
+        PlaceCallout(viewport, highlight);
+        QueueRedraw();
+    }
+
+    private void PlaceCallout(Rect2 screen, Rect2? target)
+    {
+        // Buscar espacio arriba, debajo o a los lados del control, con margen.
+        // Si un control ocupa casi toda la pantalla, se reduce primero la tarjeta.
+        const float gap = 9, minimumWidth = 250, minimumHeight = 142;
+        var inner = screen.Grow(-gap);
+        float idealHeight = _repeatCheck.Visible ? 234 : 184;
+        float requiredHeight = minimumHeight + (_repeatCheck.Visible ? 48 : 0);
+        var spaces = new List<Rect2>();
+        if (target is { } t)
+        {
+            spaces.Add(new(inner.Position, new(inner.Size.X, t.Position.Y - gap - inner.Position.Y)));
+            spaces.Add(new(new(inner.Position.X, t.End.Y + gap), new(inner.Size.X, inner.End.Y - t.End.Y - gap)));
+            spaces.Add(new(inner.Position, new(t.Position.X - gap - inner.Position.X, inner.Size.Y)));
+            spaces.Add(new(new(t.End.X + gap, inner.Position.Y), new(inner.End.X - t.End.X - gap, inner.Size.Y)));
+        }
+        else spaces.Add(inner);
+        var free = spaces.Where(r => r.Size.X >= minimumWidth && r.Size.Y >= requiredHeight)
+            .Select(r => (Area: r, Fit: new Vector2(Math.Min(420, r.Size.X), Math.Min(idealHeight, r.Size.Y))))
+            .OrderByDescending(r => r.Fit.X * r.Fit.Y).FirstOrDefault();
+        Vector2 size, pos;
+        if (free.Fit.X > 0)
+        {
+            size = free.Fit;
+            var center = target?.GetCenter() ?? inner.GetCenter();
+            pos = new(Math.Clamp(center.X - size.X / 2, free.Area.Position.X, free.Area.End.X - size.X),
+                Math.Clamp(center.Y - size.Y / 2, free.Area.Position.Y, free.Area.End.Y - size.Y));
+        }
+        else
+        {
+            // Pantalla excepcionalmente estrecha o un objetivo grande: mantener
+            // la navegación visible y minimizar el área cubierta del control.
+            size = new(Math.Min(350, inner.Size.X), Math.Min(idealHeight, inner.Size.Y));
+            var candidates = new[] { inner.Position, new Vector2(inner.End.X - size.X, inner.Position.Y),
+                new Vector2(inner.Position.X, inner.End.Y - size.Y), inner.End - size };
+            float Covered(Vector2 p)
             {
-                var style = (StyleBoxFlat)old.Duplicate(); style.ContentMarginLeft = style.ContentMarginRight = 8;
-                style.ContentMarginTop = style.ContentMarginBottom = 5; button.AddThemeStyleboxOverride(state, style);
+                if (target == null) return 0;
+                var intersection = new Rect2(p, size).Intersection(target.Value);
+                return intersection.Size.X * intersection.Size.Y;
             }
-        return button;
-    }
-
-    private void QueueResizeGuide()
-    {
-        if (_resizePending) return;
-        _resizePending = true;
-        Callable.From(() =>
-        {
-            _resizePending = false;
-            if (IsVisibleInTree() && !IsQueuedForDeletion()) ResizeGuide();
-        }).CallDeferred();
-    }
-
-    private void ResizeGuide()
-    {
-        if (_footer == null) return;
-        float width = Math.Max(0, Math.Min(1080, Size.X - 20));
-        float height = Math.Max(0, Size.Y - 16);
-        _panel.Position = new((Size.X - width) / 2, 8);
-        _panel.Size = new(width, height);
-
-        const float side = 12, margin = 10, gap = 6;
-        float innerWidth = Math.Max(0, width - side * 2);
-        // Primero se fija el ancho; si un texto cambia de altura, MinimumSizeChanged
-        // solicita otra pasada. Nunca se calcula el pie a partir del mínimo del cuerpo.
-        _header.Position = new(side, margin);
-        _header.Size = new(innerWidth, _header.GetCombinedMinimumSize().Y);
-        _footer.Size = new(innerWidth, _footer.GetCombinedMinimumSize().Y);
-        _footer.Position = new(side, Math.Max(margin, height - margin - _footer.Size.Y));
-        float top = _header.Position.Y + _header.Size.Y + gap;
-        _scroll.Position = new(side, top);
-        _scroll.Size = new(innerWidth, Math.Max(0, _footer.Position.Y - gap - top));
-
-        float contentWidth = Math.Max(0, innerWidth - Ui.ScrollBarThickness);
-        foreach (var (grid, maxColumns, minimumWidth) in _grids)
-            grid.Columns = ResponsiveLayout.Columns(contentWidth, minimumWidth, maxColumns, 8);
-    }
-
-    private GridContainer Grid(int maxColumns = 2, float minimumWidth = 250)
-    {
-        var grid = new GridContainer { Columns = 1, SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        grid.AddThemeConstantOverride("h_separation", 8); grid.AddThemeConstantOverride("v_separation", 7);
-        _body.AddChild(grid); _grids.Add((grid, maxColumns, minimumWidth)); return grid;
-    }
-
-    private static VBoxContainer Card(Container parent, string title, string description, Color? color = null, Control? icon = null)
-    {
-        var card = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        card.AddThemeStyleboxOverride("panel", CompactStyle(new("142238"), 8, color ?? new Color("405372")));
-        parent.AddChild(card);
-        var row = new HBoxContainer(); row.AddThemeConstantOverride("separation", 9); card.AddChild(row);
-        if (icon != null) row.AddChild(icon);
-        var box = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        box.AddThemeConstantOverride("separation", 3); row.AddChild(box);
-        box.AddChild(Text(title, 17, color ?? Ui.Gold));
-        if (description.Length > 0) box.AddChild(Text(description, 15, Ui.Text));
-        return box;
-    }
-
-    private void Render()
-    {
-        foreach (Node child in _body.GetChildren()) { _body.RemoveChild(child); child.QueueFree(); }
-        _grids.Clear(); _error.Hide();
-        _counter.Text = $"{_step + 1} / {StepCount}";
-        _progress.Value = _step + 1;
-        _body.AddChild(Text(Titles[_step], 23, Ui.Gold));
-        _next.Text = NextTitle();
-        _repeatCheck.Visible = _step == StepCount - 1;
-        switch (_step)
-        {
-            case 0: Screen(); break;
-            case 1: Elements(); break;
-            case 2: Spells(); break;
-            case 3: Menu(); break;
-            case 4: Equipment(); break;
-            case 5: ReadyToPlay(); break;
+            pos = candidates.OrderBy(Covered).First();
         }
-        _scroll.ScrollVertical = 0;
-        ResizeGuide();
-        QueueResizeGuide();
-        _next.GrabFocus();
+        _card.Position = pos; _card.Size = size;
+        const float pad = 10;
+        float width = Math.Max(0, size.X - 2 * pad);
+        _counter.Position = new(pad, 6); _counter.Size = new(width, 20);
+        _footer.Size = new(width, _repeatCheck.Visible ? 92 : 44);
+        _footer.Position = new(pad, size.Y - pad - _footer.Size.Y);
+        _scroll.Position = new(pad, 29);
+        _scroll.Size = new(width, Math.Max(1, _footer.Position.Y - _scroll.Position.Y - 4));
     }
 
-    private string NextTitle() => _step == StepCount - 1 ? (_startMatch ? "Jugar" : "Terminar") : "Siguiente";
-    // Los controles reproducen el orden general del HUD, no una captura fija:
-    // al tocar un punto se explica su función sin lanzar una partida.
-    private void ScreenMap()
+    public override void _Draw()
     {
-        var map = new PanelContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        map.AddThemeStyleboxOverride("panel", CompactStyle(new("0b1628"), 7, Ui.Blue));
-        _body.AddChild(map);
-        var col = new VBoxContainer(); col.AddThemeConstantOverride("separation", 5); map.AddChild(col);
-        var hint = Text("Toca una zona del esquema para identificarla.", 15, Ui.Blue);
-        var upper = new HBoxContainer(); upper.AddThemeConstantOverride("separation", 5); col.AddChild(upper);
-        void Point(HBoxContainer row, string label, string description, Color color)
-        {
-            var button = ButtonFor(label, () => { hint.Text = description; });
-            button.AddThemeColorOverride("font_color", color); row.AddChild(button);
-        }
-        Point(upper, "Vida / escudo", "Barras de vida y escudo: revisa tu protección antes de atacar.", Ui.Health);
-        Point(upper, "Dificultad", "El nivel de dificultad y los avisos indican el avance de las oleadas.", Ui.Gold);
-        Point(upper, "Mapa", "El minimapa te ayuda a localizar tu posición y el entorno.", Ui.Blue);
-        var middle = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center }; col.AddChild(middle);
-        foreach (var e in Enum.GetValues<Element>())
-            middle.AddChild(new ElementIcon { Value = e, CustomMinimumSize = new(25, 25) });
-        var lower = new HBoxContainer(); lower.AddThemeConstantOverride("separation", 5); col.AddChild(lower);
-        Point(lower, Ui.IsMobile ? "Mover" : "Clic izq.", "Desplázate y recoge el botín que encuentres.", Ui.Blue);
-        Point(lower, "Menú", "Consulta las compras, el equipo, poderes y estadísticas.", Ui.Gold);
-        Point(lower, Ui.IsMobile ? "Apuntar" : "Clic der.", "Apunta y lanza la mezcla que hayas preparado.", Ui.Blue);
-        col.AddChild(hint);
-    }
-
-    private void Screen()
-    {
-        _body.AddChild(Text("Identifica los controles antes de combatir. Su posición se puede personalizar en el móvil.", 16, Ui.Muted));
-        ScreenMap();
-        var grid = Grid();
-        Card(grid, "Vida · Escudo · Energía", "Vigila las barras. Vida indica cuánto puedes resistir; el escudo absorbe daño y la energía alimenta tus magias especiales.", Ui.Health);
-        Card(grid, "Mapa y dificultad", "El minimapa muestra tu posición y alrededores. Vigila el nivel de dificultad y los avisos de enemigos especiales.", Ui.Blue);
-        Card(grid, Ui.IsMobile ? "Joystick izquierdo" : "Movimiento · clic izquierdo", Ui.IsMobile ? "Arrástralo para moverte. Recoge oro, objetos y reliquias al pasar por ellos." : "Indica adónde moverte. Recoge oro, objetos y reliquias al pasar por ellos.");
-        Card(grid, Ui.IsMobile ? "Joystick derecho" : "Lanzar · clic derecho", Ui.IsMobile ? "Apunta y mantén para lanzar. Suelta para detener el canal o disparar una roca cargada." : "Mantén para lanzar o cargar una roca. Suelta para detener el canal o disparar.");
-        Card(grid, "Elementos · carga del hechizo", "Prepara hasta tres elementos; los iconos elegidos indican la mezcla que vas a lanzar.");
-        Card(grid, "Menú · Tabla · Ayuda", "Abre las compras y el equipo, consulta la clasificación o vuelve a consultar los controles.");
-    }
-
-    private void Elements()
-    {
-        _body.AddChild(Text("Los colores y símbolos son los mismos que verás en combate. Puedes repetir elementos hasta tener tres cargas.", 16, Ui.Muted));
-        string[] roles = ["Moja al enemigo y prepara la congelación.", "Cura a tu mago o a un aliado.", "Protección personal y barreras; depende de la mezcla.",
-            "Enfría y congela objetivos mojados.", "Descargas eléctricas; evita lanzarlo si estás mojado.", "Haz de energía recto; atraviesa aliados en Supervivencia.",
-            "Rocas: mantén para cargar y suelta para disparar.", "Quema a enemigos; sobre ti, sirve para secarte."];
-        var grid = Grid();
-        foreach (var e in Enum.GetValues<Element>())
-        {
-            var icon = new ElementIcon { Value = e, CustomMinimumSize = new(38, 38), SizeFlagsVertical = SizeFlags.ShrinkCenter };
-            Card(grid, Ui.ElementName(e) + (Ui.IsMobile ? "" : " · " + Ui.ElementKey(e)), roles[(int)e], Ui.ElementColor(e), icon);
-        }
-    }
-
-    private void Spells()
-    {
-        var grid = Grid();
-        Card(grid, "Frontal", Ui.IsMobile ? "Apunta con el joystick derecho." : "Apunta y mantén clic derecho.");
-        Card(grid, "Sobre mí", Ui.IsMobile ? "Toca Sobre mí para curarte, protegerte o secarte." : "Botón central para aplicarte la mezcla.");
-        Card(grid, "En área", Ui.IsMobile ? "Toca En área: el pulso ocurre alrededor de ti." : "Mayús + clic derecho: pulso alrededor de ti.");
-        Card(grid, "Hechizos automáticos", Ui.IsMobile ? "Menú → Hechizos automáticos: Defensa prepara protección o cura; Ataque prepara daño. También puedes combinar a mano." : "Selecciona QWER / ASDF; Retroceso limpia la mezcla.");
-        _body.AddChild(Text("Prueba una mezcla sin gastar nada", 18, Ui.Gold));
-        var book = new SpellBook { Name = "OverviewSpellBook", ShowPreview = true };
-        _body.AddChild(book); book.SelectCombination("WW", CastMode.Self);
-    }
-
-    private void Menu()
-    {
-        _body.AddChild(Text("Compra y consulta mejoras con el oro de esta partida. En solitario, los menús de Supervivencia pausan la simulación; con otros humanos, la partida continúa.", 16, Ui.Muted));
-        var grid = Grid();
-        Card(grid, "Partida", "Consulta el botín y los enemigos descubiertos. Tienes dos vidas.");
-        Card(grid, "Equipo", "Compra piezas, abre Inventario y compara los atributos de lo que llevas.");
-        Card(grid, "Poderes", "Compra auras y habilidades pasivas; se activan según su efecto. Las auras afectan a la zona que te rodea.", Ui.Blue);
-        Card(grid, "Cuatro magias especiales", "Celeridad: velocidad. Traslación: desplazamiento. Meteoro: daño. Reanimación: recupera a un aliado cuando es posible.");
-        Card(grid, "Reliquias · Guía", "Recoge reliquias y consulta sus efectos. La guía recuerda reglas y objetivos.");
-        Card(grid, "Estadísticas · Bots aliados", "Consulta tu daño y premios; revisa las opciones de tus aliados controlados por IA.");
-    }
-
-    private void Equipment()
-    {
-        _body.AddChild(Text("Menú → Equipo → Inventario. Toca una ranura para comparar piezas, equipar o mejorar. La estrella protege los favoritos.", 16, Ui.Muted));
-        var slots = Grid(3, 145);
-        foreach (var (slot, title) in new[] { (EquipmentSlot.Hat, "Gorro"), (EquipmentSlot.Chest, "Pecho"), (EquipmentSlot.Weapon, "Arma"),
-            (EquipmentSlot.GoldRing, "Anillo de oro"), (EquipmentSlot.Boots, "Botas"), (EquipmentSlot.MagicRing, "Anillo mágico") })
-            Card(slots, title, "", Ui.Gold, EquipmentIcons.View(EquipmentIcons.Slot(slot), 30));
-        _body.AddChild(Text("Equipo automático · ejemplo", 18, Ui.Gold));
-        var example = Grid();
-        var selector = Card(example, "Elemento principal", "Selecciona qué quieres potenciar. Este ejemplo no cambia tu equipo.");
-        var choices = new HBoxContainer(); choices.AddThemeConstantOverride("separation", 4); selector.AddChild(choices);
-        var chosen = Text("Fuego · daño elemental", 15, Ui.ElementColor(Element.Fire));
-        foreach (var e in new[] { Element.Fire, Element.Life, Element.Shield })
-        {
-            var item = e;
-            var button = ButtonFor(Ui.ElementName(e), () =>
-            {
-                chosen.Text = Ui.ElementName(item) + (item == Element.Life ? " · curación" : item == Element.Shield ? " · absorción" : " · daño elemental");
-                chosen.AddThemeColorOverride("font_color", Ui.ElementColor(item));
-            });
-            choices.AddChild(button);
-        }
-        selector.AddChild(chosen);
-        Card(example, "Prioridades Míticas", "En Equipo automático elige afijos distintos, del más importante al menos importante. Aplicar y activar compara todas las ranuras.");
-        _body.AddChild(Text("Las piezas equipadas manualmente se respetan. Los Míticos, favoritos y piezas protegidas no se venden automáticamente.", 15, Ui.Gold));
-    }
-
-    private void ReadyToPlay()
-    {
-        var grid = Grid();
-        Card(grid, "Mantente en movimiento", "Tienes dos vidas. Los portales del mismo color están conectados; vigila las oleadas y los colosos.");
-        Card(grid, "Adapta tu magia", "Usa Vida y Escudo para resistir, mezcla elementos y compra habilidades con el oro de partida.");
-        Card(grid, "Ajustes", Ui.IsMobile ? "En Ajustes puedes configurar los controles táctiles; en Menú activa o desactiva Hechizos automáticos." : "En Ajustes puedes configurar tus preferencias; consulta Ayuda para recordar las teclas.");
-        Card(grid, "Repasar cuando quieras", "Abre Ayuda o Ajustes para volver a la guía. Si marcas la casilla de abajo, se abrirá antes de cada nueva entrada a Supervivencia.");
-        _body.AddChild(Text(_startMatch ? "Al pulsar Jugar se iniciará la partida que has seleccionado. Hasta ese momento no se modifica ninguna partida." : "Al pulsar Terminar volverás a la pantalla anterior.", 15, Ui.Gold));
+        var screen = new Rect2(Vector2.Zero, Size);
+        var shade = new Color(0.025f, 0.045f, 0.075f, .76f);
+        void Fill(Rect2 r) { if (r.HasArea()) DrawRect(r, shade); }
+        if (_highlight is not { } target) { Fill(screen); return; }
+        Fill(new(Vector2.Zero, new(Size.X, target.Position.Y)));
+        Fill(new(new(0, target.End.Y), new(Size.X, Size.Y - target.End.Y)));
+        Fill(new(new(0, target.Position.Y), new(target.Position.X, target.Size.Y)));
+        Fill(new(new(target.End.X, target.Position.Y), new(Size.X - target.End.X, target.Size.Y)));
+        DrawRect(target, Ui.Gold, false, 3);
     }
 
     private void Previous()
     {
         if (_step == 0) { Cancel(); return; }
-        _step--; Render();
+        _step--; RenderStep();
     }
 
     private void Next()
     {
-        // El scroll es opcional: avanzar nunca depende de haber llegado al final.
-        if (_step < StepCount - 1) { _step++; Render(); return; }
-        if (_finish?.Invoke(_repeat) != true)
-        {
-            _error.Text = "No se pudo guardar. Reintenta o cierra la guía.";
-            _error.Show(); QueueResizeGuide();
-        }
+        if (_step < StepCount - 1) { _step++; RenderStep(); return; }
+        if (_finish?.Invoke(_repeatCheck.ButtonPressed) != true)
+        { _error.Text = "No se pudo guardar. Reintenta o sal de la guía."; _error.Show(); }
     }
 
     internal void Cancel() => _cancel?.Invoke();

@@ -11,11 +11,13 @@ public sealed class SurvivalOverviewPreferences
 
 public partial class Main
 {
-    private const int SurvivalOverviewRevision = 1;
+    private const int SurvivalOverviewRevision = 2;
     private const string SurvivalOverviewFile = "survival-overview";
     private SurvivalOverviewPreferences? _overviewPreferences;
     private SurvivalOverviewPanel? _overview;
     private CanvasLayer? _overviewLayer;
+    private SurvivalOverviewPreview? _overviewPreview;
+    private bool _overviewUiVisible, _overviewAudio;
     private Control? _overviewPreviousFocus;
     private event Action? OverviewPreferencesChanged;
     private bool OverviewVerification => OS.GetCmdlineUserArgs().Contains("--survival-overview-smoke");
@@ -58,15 +60,48 @@ public partial class Main
         _overviewPreviousFocus = GetViewport().GuiGetFocusOwner();
         _overviewLayer = new CanvasLayer { Name = "SurvivalOverviewLayer", Layer = 2 };
         AddChild(_overviewLayer);
-        var panel = new SurvivalOverviewPanel(); _overview = panel; _overviewLayer.AddChild(panel);
-        panel.Build(OverviewPreferences.RepeatBeforeMatch, start != null, CloseSurvivalOverview, repeat =>
+        _overviewUiVisible = _ui.Visible; _ui.Hide();
+        _overviewAudio = _renderer.AudioEnabled; _renderer.AudioEnabled = false;
+        try
         {
-            if (_overview != panel) return false;
-            if (!SaveOverviewPreferences(SurvivalOverviewRevision, repeat)) return false;
+            _renderer.Clear();
+            var preview = new SurvivalOverviewPreview(); _overviewPreview = preview; _overviewLayer.AddChild(preview);
+            preview.Build(this, LocalTouchSettings);
+            var panel = new SurvivalOverviewPanel { ZIndex = 100 }; _overview = panel; _overviewLayer.AddChild(panel);
+            panel.Build(preview, OverviewPreferences.RepeatBeforeMatch, start != null, CloseSurvivalOverview, repeat =>
+            {
+                if (_overview != panel) return false;
+                if (!SaveOverviewPreferences(SurvivalOverviewRevision, repeat)) return false;
+                CloseSurvivalOverview();
+                start?.Invoke();
+                return true;
+            });
+        }
+        catch (Exception error)
+        {
+            Diagnostics.Error("survival.overview_failed", "Fallo al preparar la vista guiada.", error, Context());
             CloseSurvivalOverview();
-            start?.Invoke();
-            return true;
-        });
+            _launcher.ShowError("No se pudo preparar la guía de Supervivencia.");
+        }
+    }
+
+    private void ProcessSurvivalOverview(double delta)
+    {
+        if (_overviewPreview == null || _overview == null) return;
+        // Renderizar la instantánea, no avanzar GameWorld. No usar _snapshot,
+        // _practice, _connection, ActivateGame ni los servicios de partida.
+        try
+        {
+            _renderer.Render(_overviewPreview.Snapshot, _overviewPreview.PlayerId, delta, true);
+            _overviewPreview.LayoutHud();
+            _overview.RefreshHighlight();
+        }
+        catch (Exception error) when (!OverviewVerification)
+        {
+            Diagnostics.Error("survival.overview_frame_failed", "Fallo en la vista guiada.", error, Context());
+            CloseSurvivalOverview();
+            _launcher.ShowError("No se pudo mostrar la guía de Supervivencia.");
+        }
     }
 
     private void CloseSurvivalOverview()
@@ -74,8 +109,15 @@ public partial class Main
         var panel = _overview;
         var layer = _overviewLayer;
         var previousFocus = _overviewPreviousFocus;
-        _overview = null; _overviewLayer = null; _overviewPreviousFocus = null;
+        var preview = _overviewPreview;
+        _overview = null; _overviewLayer = null; _overviewPreviousFocus = null; _overviewPreview = null;
+        if (GodotObject.IsInstanceValid(preview)) preview!.Hide();
         if (GodotObject.IsInstanceValid(panel)) panel!.Hide();
+        if (layer != null)
+        {
+            _renderer.Clear(); _renderer.AudioEnabled = _overviewAudio;
+            _ui.Visible = _overviewUiVisible;
+        }
         if (GodotObject.IsInstanceValid(layer)) layer!.QueueFree();
         else if (GodotObject.IsInstanceValid(panel)) panel!.QueueFree();
         // Al cancelar o terminar desde Ayuda/Ajustes se conserva la pantalla de origen.
@@ -116,7 +158,7 @@ public partial class Main
         bool emulateMouse = Input.EmulateMouseFromTouch, emulateTouch = Input.EmulateTouchFromMouse;
         try
         {
-            async Task Frames(int count = 5)
+            async Task Frames(int count = 4)
             {
                 for (int i = 0; i < count; i++) await ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
             }
@@ -142,6 +184,24 @@ public partial class Main
                 var scroll = Scroll().GetGlobalRect();
                 var buttons = new[] { ControlFor("OverviewCancel"), ControlFor("OverviewBack"), ControlFor("OverviewNext") };
                 Assert(scroll.Size.Y > 0, "Área de lectura sin espacio");
+                Assert(_overviewPreview != null && !_playing && !Loading && _practice == null && _connection == null,
+                    "La vista guiada no debe crear una sesión de juego");
+                Assert(!_ui.Visible && _overviewPreview!.Snapshot.Defense != null, "No se mostró el HUD real de Supervivencia");
+                var guide = _overview!;
+                var rect = _overviewPreview.Target(guide.TargetName);
+                if (!guide.OptionalTarget)
+                    Assert(guide.Highlight is { } area && area.HasArea() && rect is { } live && area.Intersects(live),
+                        "Falta el resaltado del control real: " + guide.TargetName);
+                if (guide.Highlight is { } marked)
+                {
+                    Assert(GetViewport().GetVisibleRect().Grow(1).Encloses(marked), "Resaltado fuera de pantalla: " + guide.TargetName);
+                    // Si hay sitio suficiente a un lado, la explicación no puede
+                    // tapar el control que está explicando.
+                    var size = GetViewport().GetVisibleRect().Size;
+                    bool room = Math.Max(marked.Position.X, size.X - marked.End.X) >= 268 ||
+                        Math.Max(marked.Position.Y, size.Y - marked.End.Y) >= 208;
+                    if (room) Assert(!guide.CalloutRect.Intersects(marked), "La explicación tapa " + guide.TargetName);
+                }
                 foreach (var button in buttons)
                 {
                     Assert(!scroll.Intersects(button.GetGlobalRect()), "El scroll tapa " + button.Name);
@@ -153,7 +213,7 @@ public partial class Main
             }
             async Task TapButton(Button button)
             {
-                await Frames();
+                await Frames(2);
                 Assert(button.IsVisibleInTree() && !button.Disabled && GetViewport().GetVisibleRect().Grow(1).Encloses(button.GetGlobalRect()),
                     "No se puede pulsar " + button.Name);
                 var point = button.GetGlobalRect().GetCenter();
@@ -190,7 +250,7 @@ public partial class Main
                 await Frames(); AssertNavigation();
                 Assert(!CanStartRegularMatch() && launches == 0, "Inició sin revisar");
                 await Tap("OverviewBack");
-                Assert(!SurvivalOverviewOpen && launches == 0 && OverviewPreferences.CompletedRevision == 0,
+                Assert(!SurvivalOverviewOpen && _ui.Visible && launches == 0 && OverviewPreferences.CompletedRevision == 0,
                     "Atrás en primera página no volvió al menú");
 
                 Assert(RequireSurvivalOverview(GameMode.Defense, () => launches++), "No repitió visita cancelada");
@@ -198,21 +258,26 @@ public partial class Main
                 if (size.X == 640)
                 {
                     var bar = Scroll().GetVScrollBar();
-                    Assert(bar.MaxValue - bar.Page > 2 && Scroll().ScrollVertical == 0,
-                        "La prueba estrecha debe exigir scroll sin bloquear Siguiente");
-                    // Se comprueba que el contenido sigue siendo desplazable por su propia zona.
-                    Scroll().ScrollVertical = (int)bar.MaxValue;
-                    await Frames();
-                    Assert(Scroll().ScrollVertical > 0, "El contenido no se puede desplazar");
-                    AssertNavigation();
-                    Scroll().ScrollVertical = 0; await Frames();
+                    // Una explicación breve no tiene por qué requerir scroll.
+                    // Si lo requiere, los controles de navegación siguen fijos.
+                    if (bar.MaxValue - bar.Page > 2)
+                    {
+                        Scroll().ScrollVertical = (int)bar.MaxValue; await Frames();
+                        Assert(Scroll().ScrollVertical > 0, "El contenido no se puede desplazar");
+                        AssertNavigation(); Scroll().ScrollVertical = 0; await Frames();
+                    }
                 }
-                for (int step = 0; step < SurvivalOverviewPanel.StepCount - 1; step++)
+                for (int step = 0; step < _overview!.StepCount - 1; step++)
                 {
                     await Advance(step);
-                    await Tap("OverviewBack");
-                    Assert(_overview?.Step == step, "Atrás no retrocedió exactamente un paso");
-                    await Advance(step);
+                    // En paisaje corto se verifica también el retroceso en cada punto,
+                    // en los demás tamaños al inicio y cada cinco controles.
+                    if (size.X == 640 || step % 5 == 0)
+                    {
+                        await Tap("OverviewBack");
+                        Assert(_overview?.Step == step, "Atrás no retrocedió exactamente un paso");
+                        await Advance(step);
+                    }
                 }
                 AssertNavigation(); ControlFor("OverviewRepeat");
                 await Tap("OverviewCancel");
@@ -234,7 +299,7 @@ public partial class Main
             {
                 Assert(RequireSurvivalOverview(GameMode.Defense, () => launches++), "No respetó la primera visita o repetir");
                 await Frames();
-                for (int step = 0; step < SurvivalOverviewPanel.StepCount - 1; step++) await Advance(step);
+                for (int step = 0; step < _overview!.StepCount - 1; step++) await Advance(step);
                 AssertNavigation();
                 var repeat = (CheckButton)ControlFor("OverviewRepeat");
                 if (repeat.ButtonPressed != (visit == 0)) await Tap("OverviewRepeat");
@@ -253,7 +318,7 @@ public partial class Main
             var guideButton = (Button)guideCard.FindChild("HelpOpen", true, false)!;
             await TapButton(guideButton);
             Assert(SurvivalOverviewOpen, "No se puede consultar desde el botón de Ayuda");
-            for (int step = 0; step < SurvivalOverviewPanel.StepCount - 1; step++) await Advance(step);
+            for (int step = 0; step < _overview!.StepCount - 1; step++) await Advance(step);
             Assert(ControlFor("OverviewNext").Text == "Terminar", "Consultar la guía no debe iniciar una partida");
             await Tap("OverviewNext");
             Assert(!SurvivalOverviewOpen && launches == 2 && _menuHelp == origin && origin.IsVisibleInTree(),

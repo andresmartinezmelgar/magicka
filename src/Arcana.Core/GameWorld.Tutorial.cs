@@ -78,6 +78,20 @@ public sealed partial class GameWorld
             }
         }
 
+        // Vista congelada con equipo de ejemplo. No se asigna a una sesión ni se avanza el reloj.
+        public static TutorialScenario CreateSurvivalOverview()
+        {
+            var scenario = new TutorialScenario(TutorialChapter.Survival, "Mago de ejemplo");
+            var random = new Random(86);
+            foreach (var slot in Enum.GetValues<EquipmentSlot>())
+                scenario.World.GrantDefenseItem(scenario.Player,
+                    EquipmentCatalogue.Generate(random, tier: ItemTier.Gold, slot: slot));
+            scenario.World._defenders[scenario.Player.Id].Gold = 240;
+            scenario.World.AddPlayer("Aliado de ejemplo", 0, bot: true);
+            scenario.World._events.Clear();
+            return scenario;
+        }
+
         private Wizard Rival(string name, V2 position)
         {
             var rival = World.AddPlayer(name, 1)!;

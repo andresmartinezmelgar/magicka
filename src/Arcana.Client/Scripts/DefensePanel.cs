@@ -10,6 +10,7 @@ public partial class DefensePanel : Control
     public event Action? OpenChanged;
     private Action<ClientMessage> _submit = null!;
     private Main _main = null!;
+    private bool _overviewPreview;
     private EquipmentPanel? _equipmentInventory;
     internal EquipmentPanel? EquipmentInventory => _equipmentInventory;
     private PanelContainer _summary = null!, _window = null!;
@@ -53,9 +54,9 @@ public partial class DefensePanel : Control
     private BuffSnapshot[]? _lastBonuses;
     public bool PointerOverPanel => _summary.GetGlobalRect().HasPoint(GetGlobalMousePosition()) || EquippedHud.Contains(GetGlobalMousePosition()) || ShopOpen;
 
-    public void Build(Main main, Action<ClientMessage> submit)
+    public void Build(Main main, Action<ClientMessage> submit, bool overviewPreview = false)
     {
-        _main = main; _submit = submit;
+        _main = main; _submit = submit; _overviewPreview = overviewPreview;
         Name = "DefensePanel"; Theme = Ui.Theme(); Ui.Full(this); MouseFilter = MouseFilterEnum.Ignore;
         _summary = new PanelContainer { Name = "DefenseSummary" }; AddChild(_summary);
         var summaryStyle = Ui.Panel(new("0b192b"), 7, new("56748f"));
@@ -63,8 +64,8 @@ public partial class DefensePanel : Control
         summaryStyle.ContentMarginTop = summaryStyle.ContentMarginBottom = 10;
         _summary.AddThemeStyleboxOverride("panel", summaryStyle);
         var stack = new VBoxContainer(); stack.AddThemeConstantOverride("separation", 5); _summary.AddChild(stack);
-        _stats = Ui.Label("", Ui.IsMobile ? 13 : 15); _stats.AutowrapMode = TextServer.AutowrapMode.WordSmart; _stats.AddThemeFontSizeOverride("font_size", Ui.IsMobile ? 13 : 15); stack.AddChild(_stats);
-        _metrics = Ui.Label("", 12, Ui.Muted); _metrics.AutowrapMode = TextServer.AutowrapMode.WordSmart; _metrics.AddThemeFontSizeOverride("font_size", 12); stack.AddChild(_metrics);
+        _stats = Ui.Label("", Ui.IsMobile ? 13 : 15); _stats.AutowrapMode = TextServer.AutowrapMode.WordSmart; _stats.AddThemeFontSizeOverride("font_size", Ui.IsMobile ? 13 : 15); _stats.Name = "DefenseProgress"; stack.AddChild(_stats);
+        _metrics = Ui.Label("", 12, Ui.Muted); _metrics.AutowrapMode = TextServer.AutowrapMode.WordSmart; _metrics.AddThemeFontSizeOverride("font_size", 12); _metrics.Name = "DefenseMetrics"; stack.AddChild(_metrics);
         BuildEquippedStrip();
                 var open = Ui.Button("Menú", OpenShop); open.Name = "DefenseShopButton";
         open.CustomMinimumSize = new(0, Ui.IsMobile ? 46 : 40); stack.AddChild(open);
@@ -81,7 +82,7 @@ public partial class DefensePanel : Control
         _shopTitle.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         _shopTitle.AutowrapMode = TextServer.AutowrapMode.WordSmart; header.AddChild(_shopTitle);
         header.AddChild(Ui.ExitButton("Continuar", CloseShop, "DefenseShopClose"));
-        _wallet = Ui.Label("", 16); _wallet.AutowrapMode = TextServer.AutowrapMode.WordSmart; body.AddChild(_wallet);
+        _wallet = Ui.Label("", 16); _wallet.Name = "DefenseWallet"; _wallet.AutowrapMode = TextServer.AutowrapMode.WordSmart; body.AddChild(_wallet);
         _shopStatus = Ui.Label("", 14, Ui.Health); _shopStatus.Name = "DefenseShopStatus";
         _shopStatus.AutowrapMode = TextServer.AutowrapMode.WordSmart; body.AddChild(_shopStatus);
         _scroll = new ContentScrollContainer { Name = "DefenseShopScroll", SizeFlagsVertical = SizeFlags.ExpandFill,
@@ -110,7 +111,7 @@ public partial class DefensePanel : Control
         _bonuses.Name = "DefenseCollectedRelics";
         Wrapped(_sections[5], "Las reliquias recogidas se conservan durante esta partida. Sus efectos están separados del equipo.", 16, Ui.Muted);
         var survival = _sections[0];
-        _result = Wrapped(survival, "", 18, Ui.Gold);
+        _result = Wrapped(survival, "", 18, Ui.Gold); _result.Name = "DefenseMatchResult";
         Wrapped(survival, HelpCatalogue.SurvivalBasics, 16);
         var guide = Ui.Button("Guía de botín y enemigos", () => ShowSection(4));
         guide.Name = "DefenseGuide"; survival.AddChild(guide);
@@ -123,8 +124,8 @@ public partial class DefensePanel : Control
         _noBotInventories = Wrapped(_botInventories, "No hay bots aliados vivos con inventario disponible.", 16, Ui.Muted);
         var powers = _sections[PowersSection];
         var powerNavigation = new HBoxContainer(); powers.AddChild(powerNavigation);
-        _passiveTab = Ui.Button("Habilidades automáticas", () => ShowPowers(true));
-        _auraTab = Ui.Button("Auras", () => ShowPowers(false));
+        _passiveTab = Ui.Button("Habilidades automáticas", () => ShowPowers(true)); _passiveTab.Name = "DefensePassiveTab";
+        _auraTab = Ui.Button("Auras", () => ShowPowers(false)); _auraTab.Name = "DefenseAuraTab";
         foreach (var tab in new[] { _passiveTab, _auraTab })
         { tab.SizeFlagsHorizontal = SizeFlags.ExpandFill; tab.CustomMinimumSize = new(0, 48); tab.AddThemeFontSizeOverride("font_size", Ui.IsMobile ? 17 : 16); powerNavigation.AddChild(tab); }
         _passiveSection = new VBoxContainer(); _passiveSection.AddThemeConstantOverride("separation", 10); powers.AddChild(_passiveSection);

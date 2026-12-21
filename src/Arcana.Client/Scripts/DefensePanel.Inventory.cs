@@ -55,7 +55,7 @@ public partial class DefensePanel
         if (!ShopOpen || _equipmentInventory != null || _wizard == null) return;
         var inventory = new EquipmentPanel(); _equipmentInventory = inventory; _shop.AddChild(inventory);
         inventory.BuildDefense(_main, player, wizard, _ended, _submit, FinishClosingShop, _wizard.Alive,
-            wizard.Bot ? null : () => ShowSection(6));
+            wizard.Bot ? null : () => ShowSection(6), overviewPreview: _overviewPreview);
         inventory.Closed += () =>
         {
             if (_equipmentInventory != inventory) return;

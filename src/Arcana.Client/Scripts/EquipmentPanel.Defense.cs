@@ -7,6 +7,8 @@ namespace Arcana.Client;
 public partial class EquipmentPanel
 {
     private DefensePlayerSnapshot? _defensePlayer;
+    private bool _overviewPreview;
+    private readonly InventoryPreferences _overviewInventoryPreferences = new();
     private string[]? _defenseFavorites;
     private EquipmentStyle[]? _defenseAutoSellStyles;
     private int _defensePreferenceRevision;
@@ -45,8 +47,9 @@ public partial class EquipmentPanel
         (!_main.Accounts.IsDirectFirebaseSession || _main.Accounts.ServerAddress.Length > 0);
 
     internal void BuildDefense(Main main, DefensePlayerSnapshot player, WizardSnapshot wizard, bool ended, Action<ClientMessage> submit,
-        Action? resume = null, bool requesterAlive = true, Action? configure = null)
+        Action? resume = null, bool requesterAlive = true, Action? configure = null, bool overviewPreview = false)
     {
+        _overviewPreview = overviewPreview;
         _defensePlayer = player; UpdateItemLevels(player); _defenseWizard = wizard;
         _defenseMatchEnded = ended; _defenseRequesterAlive = requesterAlive; _defenseSubmit = submit;
         _resumeDefense = resume; _configureDefense = configure;

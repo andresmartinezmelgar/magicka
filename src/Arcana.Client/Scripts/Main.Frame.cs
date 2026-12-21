@@ -55,6 +55,7 @@ public partial class Main
         if (CheckSurvivalSaveSmoke()) return;
         if (_profiler?.Running == true || _reconnecting) return;
         if (Loading) { ProcessLoading(); _verification?.CheckLoadingFrame(); return; }
+        if (SurvivalOverviewOpen) { ProcessSurvivalOverview(delta); return; }
         if (_verification?.PreparingWizardAssets() == true) return;
         _verification?.BeforeFrame(delta);
         _metricsTime += delta;

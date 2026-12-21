@@ -214,6 +214,7 @@ public partial class Main
 
     public void ReturnToLauncher(string error = "")
     {
+        if (SurvivalOverviewOpen) CloseSurvivalOverview();
         CloseLoot(); _lootRun = null; _lootProfile = null; _lootAcknowledgedPending = false;
         AutosaveSurvival("leave");
         CaptureStatistics(MatchRecordStatus.Left);
