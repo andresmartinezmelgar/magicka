@@ -45,10 +45,13 @@ public partial class Main
         void Call(string name, params object[] values) => typeof(GameWorld).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(world, values);
         // La escena comprueba compras sobre ocho piezas conocidas. La velocidad de render
         // del runner no debe permitir que el bot genere botín adicional antes de abrir la tienda.
+        // Los enemigos de este escenario infligen 600 de daño: el bot debe llegar vivo
+        // a la comprobación de inventario, independientemente de los FPS. Su caída y
+        // reaparición se prueban explícitamente en VerifyBotEconomyControls.
         foreach (var bot in world.Players.Values.Where(p => p.Bot))
         {
             bot.BotDecision = 10000;
-            bot.Invulnerable = 1.2f;
+            bot.Invulnerable = 10000f;
         }
         typeof(GameWorld).GetField("_spawnClock", BindingFlags.NonPublic | BindingFlags.Instance)!.SetValue(world, 10000f);
         var p = world.Players[_localId];
@@ -487,7 +490,15 @@ public partial class Main
         var bot = world.Players.Values.Single(p => p.Bot);
         DefensePlayerSnapshot Player(int id) => world.Snapshot().Defense!.Defenders.Single(p => p.PlayerId == id);
         void Sync() => panel.Update(world.Snapshot(), _localId, false, false);
-        void Press(string name) => ((Button)panel.FindChild(name, true, false)).EmitSignal(Button.SignalName.Pressed);
+        void Press(string name)
+        {
+            if (panel.FindChild(name, true, false) is not Button button)
+                throw new InvalidOperationException($"Falta el botón {name}: bot vivo={bot.Alive}, vida={bot.Health}, tienda abierta={panel.ShopOpen}.");
+            check(button.IsVisibleInTree() && !button.Disabled, $"El botón {name} no está disponible en su pantalla.");
+            button.EmitSignal(Button.SignalName.Pressed);
+        }
+        check(bot.Alive && Player(bot.Id).BotInventoryAvailable && panel.ShopOpen,
+            "El escenario de economía requiere un bot aliado vivo y la tienda abierta.");
         int humanGold = Player(_localId).Gold, botGold = Player(bot.Id).Gold;
         var random = new Random(678);
         var grant = typeof(GameWorld).GetMethod("GrantDefenseItem", BindingFlags.Instance | BindingFlags.NonPublic)!;
@@ -500,8 +511,10 @@ public partial class Main
         var worn = items.Single(i => i.Equipped).Item;
         var spare = items.Single(i => !i.Equipped).Item;
         Sync();
+        panel.HandleBack(); // Volver desde Poderes al menú antes de pulsar la pestaña.
         Press("DefenseTab7"); Press("DefenseBotInventory" + bot.Id);
-        var inventory = panel.EquipmentInventory!;
+        var inventory = panel.EquipmentInventory ?? throw new InvalidOperationException("No se abrió el inventario del bot.");
+        check(inventory.DefenseInventoryPlayerId == bot.Id, "Se abrió el inventario de otro jugador.");
         inventory.PressInspect(EquipmentSlot.Weapon);
         check(((Button)inventory.FindChild("EquipmentTrash_" + worn.Id, true, false)).Disabled, "La tienda deja vender una pieza equipada del bot.");
         inventory.PressTrash(spare.Id);
@@ -520,7 +533,8 @@ public partial class Main
             Player(_localId).Gold == humanGold, "Los poderes no se aplicaron al bot con su oro.");
         panel.HandleBack();
         string inventoryButton = "DefenseBotInventory" + bot.Id;
-        check(((Button)panel.FindChild(inventoryButton, true, false)).IsVisibleInTree(), "Atrás no vuelve a los bots aliados.");
+        check(panel.FindChild(inventoryButton, true, false) is Button backToBot && backToBot.IsVisibleInTree(),
+            "Atrás no vuelve a los bots aliados.");
         Press(inventoryButton);
         check(panel.EquipmentInventory?.DefenseInventoryPlayerId == bot.Id, "No se abrió el inventario del bot vivo.");
         float health = bot.Health;

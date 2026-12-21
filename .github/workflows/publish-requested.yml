@@ -92,13 +92,17 @@ jobs:
             --pattern "ArcanaArena-v$version-Android-arm64.apk" \
             --pattern "ArcanaArena-v$version-Windows-x64.zip" \
             --pattern "ArcanaArena-v$version-Windows-x64.rar" \
-            --pattern "ArcanaArena-v$version-GooglePlay-arm64.aab" --pattern SHA256SUMS-GooglePlay.txt --pattern SHA256SUMS.txt --dir "$RUNNER_TEMP/published-release"
+            --pattern "ArcanaArena-v$version-GooglePlay-arm64.aab" \
+            --pattern SHA256SUMS-GooglePlay.txt --pattern SHA256SUMS-Android.txt \
+            --pattern SHA256SUMS-Windows.txt --pattern SHA256SUMS-RAR.txt \
+            --pattern SHA256SUMS.txt --pattern FIRMA-ANDROID.txt --dir "$RUNNER_TEMP/published-release"
           test "$(stat -c %s "$RUNNER_TEMP/published-release/ArcanaArena-v$version-Android-arm64.apk")" -gt 1048576
           test "$(stat -c %s "$RUNNER_TEMP/published-release/ArcanaArena-v$version-Windows-x64.zip")" -gt 1048576
           test "$(stat -c %s "$RUNNER_TEMP/published-release/ArcanaArena-v$version-Windows-x64.rar")" -gt 1048576
-          (cd "$RUNNER_TEMP/published-release" && sha256sum --check SHA256SUMS.txt)
-          (cd "$RUNNER_TEMP/published-release" && sha256sum --check SHA256SUMS-GooglePlay.txt)
-          printf 'Tag, APK, AAB, ZIP y RAR publicados; SHA-256 verificados.\n' >> "$GITHUB_STEP_SUMMARY"
+          test "$(stat -c %s "$RUNNER_TEMP/published-release/ArcanaArena-v$version-GooglePlay-arm64.aab")" -gt 1048576
+          grep -qx 'Tipo de firma: PERMANENTE' "$RUNNER_TEMP/published-release/FIRMA-ANDROID.txt"
+          (cd "$RUNNER_TEMP/published-release" && sha256sum --check SHA256SUMS.txt SHA256SUMS-Android.txt SHA256SUMS-GooglePlay.txt SHA256SUMS-Windows.txt SHA256SUMS-RAR.txt)
+          printf 'Tag, APK, AAB, ZIP y RAR publicados; manifiestos SHA-256 global e individuales verificados, firma permanente.\n' >> "$GITHUB_STEP_SUMMARY"
 
   verify-public-deployment:
     name: Comprobar servidor Raspberry y Observatorio publicado
