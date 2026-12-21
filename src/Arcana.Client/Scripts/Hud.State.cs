@@ -13,7 +13,7 @@ public partial class Hud
         _actionNoticeSeconds = Math.Max(0, _actionNoticeSeconds - (float)delta);
         _actionNotice.Visible = _actionNoticeSeconds > 0;
         _feedTime -= (float)delta; _feed.Text = _feedTime > 0 ? _feedText : "";
-        bool showScore = snapshot.Map != ArenaMapId.Practice && (ScoreOpen || Input.IsPhysicalKeyPressed(Key.Tab));
+        bool showScore = !OverviewPreview && snapshot.Map != ArenaMapId.Practice && (ScoreOpen || Input.IsPhysicalKeyPressed(Key.Tab));
         bool opened = !_scorePanel.Visible && showScore;
         _scorePanel.Visible = showScore; _scoreClock += (float)delta;
         if (opened) MoveChild(_scoreCenter, GetChildCount() - 1);

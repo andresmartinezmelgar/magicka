@@ -174,7 +174,8 @@ public partial class Main
                 var button = _overview!.FindChild(name, true, false) as Button
                     ?? throw new InvalidOperationException("Falta el control " + name);
                 Assert(button.IsVisibleInTree() && !button.Disabled && button.Size.X >= 44 && button.Size.Y >= 44 &&
-                    GetViewport().GetVisibleRect().Grow(1).Encloses(button.GetGlobalRect()),
+                    GetViewport().GetVisibleRect().Grow(1).Encloses(button.GetGlobalRect()) &&
+                    _overview!.CalloutRect.Grow(1).Encloses(button.GetGlobalRect()),
                     "Control inaccesible: " + name + " " + button.GetGlobalRect());
                 return button;
             }
@@ -249,6 +250,16 @@ public partial class Main
                 Assert(RequireSurvivalOverview(GameMode.Defense, () => launches++), "Faltó primera visita");
                 await Frames(); AssertNavigation();
                 Assert(!CanStartRegularMatch() && launches == 0, "Inició sin revisar");
+                // Redimensionar con la misma guía abierta debe conservar el paso y
+                // volver a medir en vez de utilizar rectángulos de la resolución anterior.
+                if (size.X == 640)
+                {
+                    GetWindow().ContentScaleSize = new(720, 540); GetWindow().Size = new(720, 540); await Frames(8);
+                    Assert(_overview?.Step == 0, "La resolución reinició el recorrido");
+                    AssertNavigation();
+                    GetWindow().ContentScaleSize = size; GetWindow().Size = size; await Frames(8);
+                    AssertNavigation();
+                }
                 await Tap("OverviewBack");
                 Assert(!SurvivalOverviewOpen && _ui.Visible && launches == 0 && OverviewPreferences.CompletedRevision == 0,
                     "Atrás en primera página no volvió al menú");

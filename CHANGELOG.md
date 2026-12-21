@@ -1,5 +1,12 @@
 # Cambios
 
+## 0.29.87
+
+- Supervivencia: recorrido contextual sobre el escenario, HUD y menús reales; cada control se resalta y se explica en su propia posición, con Atrás, Siguiente y Salir visibles.
+- Vista detenida y aislada de la partida real, con recorrido de elementos, equipo, progreso, magias, poderes, reliquias y selección automática.
+- Pruebas de navegación táctil y ratón, cambio de tamaño, retorno a la pantalla de origen y separación del inventario de cuenta.
+- Cliente, servidor y Observatorio comparten la versión 0.29.87.
+
 ## 0.29.85
 
 - Guía rápida de Supervivencia obligatoria antes de iniciar la primera partida local u online, con pasos sobre controles, elementos, mezclas, poderes y equipo. Repetición configurable desde Ajustes y acceso desde Ayuda.

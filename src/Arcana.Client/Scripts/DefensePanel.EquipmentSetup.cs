@@ -178,7 +178,7 @@ public partial class DefensePanel
     }
     private void SubmitEquipmentSetup(bool enabled)
     {
-        if (_player == null || _ended || _setupSubmitted != null) return;
+        if (_overviewPreview || _player == null || _ended || _setupSubmitted != null) return;
         var settings = enabled ? new SurvivalEquipmentSetup { Enabled = true, Element = (Element)_setupElement.GetSelectedId(),
             Priorities = _setupPriorities.Select(p => p.GetSelectedId()).Where(id => id != NoAffixPriority).Select(id => (ItemAffixKind)id).ToArray() }
             : _player.EquipmentSetup with { Enabled = false };

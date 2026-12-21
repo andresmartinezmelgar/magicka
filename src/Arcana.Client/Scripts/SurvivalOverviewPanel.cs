@@ -171,7 +171,7 @@ public partial class SurvivalOverviewPanel : Control
 
     internal void RefreshHighlight()
     {
-        if (_card == null || !IsVisibleInTree()) return;
+        if (_card == null || !IsVisibleInTree() || Size.X < 80 || Size.Y < 100) return;
         var viewport = new Rect2(Vector2.Zero, Size);
         var rect = _preview.Target(_steps[_step].Target)?.Intersection(viewport);
         if (rect is { } target && !target.HasArea()) rect = null;
@@ -209,8 +209,8 @@ public partial class SurvivalOverviewPanel : Control
         {
             size = free.Fit;
             var center = target?.GetCenter() ?? inner.GetCenter();
-            pos = new(Math.Clamp(center.X - size.X / 2, free.Area.Position.X, free.Area.End.X - size.X),
-                Math.Clamp(center.Y - size.Y / 2, free.Area.Position.Y, free.Area.End.Y - size.Y));
+            pos = new(Math.Clamp(center.X - size.X / 2, free.Area.Position.X, Math.Max(free.Area.Position.X, free.Area.End.X - size.X)),
+                Math.Clamp(center.Y - size.Y / 2, free.Area.Position.Y, Math.Max(free.Area.Position.Y, free.Area.End.Y - size.Y)));
         }
         else
         {

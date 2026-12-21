@@ -26,7 +26,7 @@ public partial class SurvivalOverviewPreview : Control
         _settings = layout with { HiddenControls = new(StringComparer.Ordinal) };
         var example = GameWorld.TutorialScenario.CreateSurvivalOverview();
         Snapshot = example.World.Snapshot(); PlayerId = example.Player.Id;
-        _hud = new Hud(); AddChild(_hud); _hud.Build();
+        _hud = new Hud { OverviewPreview = true }; AddChild(_hud); _hud.Build();
         _hud.Update(Snapshot, PlayerId, "Vista guiada", 0);
         if (Ui.IsMobile)
         {

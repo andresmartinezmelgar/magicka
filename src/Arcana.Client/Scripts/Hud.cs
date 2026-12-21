@@ -7,6 +7,7 @@ public partial class Hud : Control
 {
     internal const float GameplayScale = 0.75f;
     internal bool MobileLayout { get; set; } = Ui.IsMobile;
+    internal bool OverviewPreview { get; set; }
     private ElementTextLabel _name = null!, _status = null!, _match = null!, _feed = null!, _banner = null!, _server = null!;
     private ProgressBar _health = null!, _shield = null!, _energy = null!, _charge = null!;
     private ElementTextLabel _healthText = null!, _shieldText = null!, _energyText = null!;

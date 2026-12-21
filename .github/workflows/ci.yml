@@ -239,7 +239,7 @@ jobs:
           for surface in desktop mobile; do
             args=(); viewport=1280x720
             if [[ "$surface" == mobile ]]; then args=(--mobile); viewport=720x540; fi
-            timeout 120s "$ARCANA_GODOT" --headless --audio-driver Dummy --path src/Arcana.Client -- --survival-overview-smoke "${args[@]}" "--smoke-viewport=$viewport" 2>&1 | tee "$RUNNER_TEMP/survival-overview-$surface.log"
+            timeout 240s "$ARCANA_GODOT" --headless --audio-driver Dummy --path src/Arcana.Client -- --survival-overview-smoke "${args[@]}" "--smoke-viewport=$viewport" 2>&1 | tee "$RUNNER_TEMP/survival-overview-$surface.log"
             grep -q 'SURVIVAL_OVERVIEW_SMOKE_OK' "$RUNNER_TEMP/survival-overview-$surface.log"
             ! grep -E '^(ERROR:|SCRIPT ERROR:)|SMOKE_FAILED' "$RUNNER_TEMP/survival-overview-$surface.log"
           done
