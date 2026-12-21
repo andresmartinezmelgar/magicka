@@ -11,14 +11,17 @@ public partial class SurvivalOverviewPanel : Control
         "El menú de Supervivencia", "Equipo e inventario", "Antes de entrar"];
     private Action? _cancel;
     private Func<bool, bool>? _finish;
-    private PanelContainer _panel = null!;
+    private Panel _panel = null!;
+    private VBoxContainer _header = null!, _footer = null!;
     private ContentScrollContainer _scroll = null!;
     private VBoxContainer _body = null!;
-    private ElementTextLabel _counter = null!, _error = null!;
+    private Label _counter = null!;
+    private Label _error = null!;
     private ProgressBar _progress = null!;
-    private Button _back = null!, _next = null!;
+    private Button _next = null!;
     private CheckButton _repeatCheck = null!;
-    private readonly List<GridContainer> _grids = [];
+    private readonly List<(GridContainer Grid, int MaxColumns, float MinimumWidth)> _grids = [];
+    private bool _resizePending;
     private bool _repeat, _startMatch;
     private int _step;
     internal int Step => _step;
@@ -26,42 +29,60 @@ public partial class SurvivalOverviewPanel : Control
     internal void Build(bool repeat, bool startMatch, Action cancel, Func<bool, bool> finish)
     {
         _repeat = repeat; _startMatch = startMatch; _cancel = cancel; _finish = finish;
-        Name = "SurvivalOverview"; Theme = Ui.Theme(); MouseFilter = MouseFilterEnum.Stop; ZIndex = 100;
+        Name = "SurvivalOverview"; Theme = Ui.Theme(); MouseFilter = MouseFilterEnum.Stop;
         Ui.Full(this);
         var shade = new ColorRect { Color = Ui.ModalDim, MouseFilter = MouseFilterEnum.Stop };
         AddChild(shade); Ui.Full(shade);
-        _panel = new PanelContainer { MouseFilter = MouseFilterEnum.Stop };
+        // El marco no debe heredar la altura mínima del contenido desplazable.
+        // Cabecera y navegación son hermanos del scroll y se sitúan en el viewport.
+        _panel = new Panel { Name = "OverviewFrame", MouseFilter = MouseFilterEnum.Stop, ClipContents = true };
         var frame = Ui.ModalPanel(); frame.BorderColor = Ui.Gold;
-        frame.ContentMarginTop = frame.ContentMarginBottom = 10;
-        frame.ContentMarginLeft = frame.ContentMarginRight = 12;
         _panel.AddThemeStyleboxOverride("panel", frame); AddChild(_panel);
-        var shell = new VBoxContainer(); shell.AddThemeConstantOverride("separation", 6); _panel.AddChild(shell);
-        var header = new HBoxContainer(); header.AddThemeConstantOverride("separation", 8); shell.AddChild(header);
-        var title = Text("GUÍA RÁPIDA · SUPERVIVENCIA", 19, Ui.Gold);
-        title.SizeFlagsHorizontal = SizeFlags.ExpandFill; header.AddChild(title);
-        _counter = Ui.Label("", 15, Ui.Muted); header.AddChild(_counter);
-        _progress = new ProgressBar { MinValue = 0, MaxValue = StepCount, ShowPercentage = false, CustomMinimumSize = new(0, 6) };
+        _header = new VBoxContainer { Name = "OverviewHeader", MouseFilter = MouseFilterEnum.Ignore };
+        _header.AddThemeConstantOverride("separation", 6); _panel.AddChild(_header);
+        var header = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        header.AddThemeConstantOverride("separation", 8); _header.AddChild(header);
+        var title = new Label { Text = "GUÍA RÁPIDA · SUPERVIVENCIA", SizeFlagsHorizontal = SizeFlags.ExpandFill,
+            ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis, MouseFilter = MouseFilterEnum.Ignore };
+        title.AddThemeFontSizeOverride("font_size", 19); title.AddThemeColorOverride("font_color", Ui.Gold); header.AddChild(title);
+        _counter = new Label { MouseFilter = MouseFilterEnum.Ignore };
+        _counter.AddThemeFontSizeOverride("font_size", 15); _counter.AddThemeColorOverride("font_color", Ui.Muted); header.AddChild(_counter);
+        _progress = new ProgressBar { MinValue = 0, MaxValue = StepCount, ShowPercentage = false, CustomMinimumSize = new(0, 6),
+            MouseFilter = MouseFilterEnum.Ignore };
         _progress.AddThemeStyleboxOverride("background", CompactStyle(new("263249"), 0));
         _progress.AddThemeStyleboxOverride("fill", CompactStyle(Ui.Gold, 0));
-        shell.AddChild(_progress);
-        _scroll = new ContentScrollContainer { SizeFlagsVertical = SizeFlags.ExpandFill, SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        Ui.VisibleVerticalScroll(_scroll); shell.AddChild(_scroll);
+        _header.AddChild(_progress);
+        _scroll = new ContentScrollContainer { Name = "OverviewScroll", ClipContents = true };
+        Ui.VisibleVerticalScroll(_scroll); _panel.AddChild(_scroll);
         _body = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         _body.AddThemeConstantOverride("separation", 8); _scroll.AddChild(_body);
-        _error = Text("", 14, Ui.Red); _error.Hide(); shell.AddChild(_error);
-        _repeatCheck = new CheckButton { Text = "Volver a mostrar antes de jugar Supervivencia",
-            ButtonPressed = _repeat, CustomMinimumSize = new(0, 42), SizeFlagsHorizontal = SizeFlags.ExpandFill,
+        _footer = new VBoxContainer { Name = "OverviewFooter", MouseFilter = MouseFilterEnum.Ignore };
+        _footer.AddThemeConstantOverride("separation", 6); _panel.AddChild(_footer);
+        _error = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = MouseFilterEnum.Ignore };
+        _error.AddThemeFontSizeOverride("font_size", 14); _error.AddThemeColorOverride("font_color", Ui.Red);
+        _error.Hide(); _footer.AddChild(_error);
+        _repeatCheck = new CheckButton { Text = "Mostrar antes de jugar Supervivencia", Name = "OverviewRepeat",
+            ButtonPressed = _repeat, CustomMinimumSize = new(0, 44), SizeFlagsHorizontal = SizeFlags.ExpandFill,
             AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _repeatCheck.AddThemeFontSizeOverride("font_size", 16);
         _repeatCheck.Toggled += value => _repeat = value;
-        shell.AddChild(_repeatCheck);
-        var footer = new HBoxContainer(); footer.AddThemeConstantOverride("separation", 8); shell.AddChild(footer);
-        footer.AddChild(ButtonFor("Cerrar", Cancel, false, "OverviewCancel"));
-        footer.AddChild(_back = ButtonFor("Anterior", () => { if (_step > 0) { _step--; Render(); } }, false, "OverviewBack"));
-        footer.AddChild(_next = ButtonFor("Siguiente", Next, true, "OverviewNext"));
-        _scroll.GetVScrollBar().ValueChanged += _ => UpdateNextLabel();
-        _scroll.GetVScrollBar().Changed += UpdateNextLabel;
-        Resized += ResizeGuide; ResizeGuide(); Render();
+        _footer.AddChild(_repeatCheck);
+        var footer = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
+        footer.AddThemeConstantOverride("separation", 8); _footer.AddChild(footer);
+        Button NavigationButton(string text, Action action, bool primary, string name)
+        {
+            var button = ButtonFor(text, action, primary, name);
+            button.AutowrapMode = TextServer.AutowrapMode.Off;
+            button.ClipText = true;
+            button.CustomMinimumSize = new(44, Ui.IsMobile ? 56 : 48);
+            return button;
+        }
+        footer.AddChild(NavigationButton("Cerrar", Cancel, false, "OverviewCancel"));
+        footer.AddChild(NavigationButton("Atrás", Previous, false, "OverviewBack"));
+        footer.AddChild(_next = NavigationButton("Siguiente", Next, true, "OverviewNext"));
+        _header.MinimumSizeChanged += QueueResizeGuide;
+        _footer.MinimumSizeChanged += QueueResizeGuide;
+        Resized += ResizeGuide; Render();
     }
 
     private static ElementTextLabel Text(string text, int size = 16, Color? color = null)
@@ -93,20 +114,47 @@ public partial class SurvivalOverviewPanel : Control
         return button;
     }
 
-    private void ResizeGuide()
+    private void QueueResizeGuide()
     {
-        if (_panel == null) return;
-        float width = Math.Max(0, Math.Min(1080, Size.X - 20));
-        _panel.Position = new((Size.X - width) / 2, 8);
-        _panel.Size = new(width, Math.Max(0, Size.Y - 16));
-        foreach (var grid in _grids) grid.Columns = width >= 580 ? 2 : 1;
+        if (_resizePending) return;
+        _resizePending = true;
+        Callable.From(() =>
+        {
+            _resizePending = false;
+            if (IsVisibleInTree() && !IsQueuedForDeletion()) ResizeGuide();
+        }).CallDeferred();
     }
 
-    private GridContainer Grid()
+    private void ResizeGuide()
     {
-        var grid = new GridContainer { Columns = Size.X >= 600 ? 2 : 1, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        if (_footer == null) return;
+        float width = Math.Max(0, Math.Min(1080, Size.X - 20));
+        float height = Math.Max(0, Size.Y - 16);
+        _panel.Position = new((Size.X - width) / 2, 8);
+        _panel.Size = new(width, height);
+
+        const float side = 12, margin = 10, gap = 6;
+        float innerWidth = Math.Max(0, width - side * 2);
+        // Primero se fija el ancho; si un texto cambia de altura, MinimumSizeChanged
+        // solicita otra pasada. Nunca se calcula el pie a partir del mínimo del cuerpo.
+        _header.Position = new(side, margin);
+        _header.Size = new(innerWidth, _header.GetCombinedMinimumSize().Y);
+        _footer.Size = new(innerWidth, _footer.GetCombinedMinimumSize().Y);
+        _footer.Position = new(side, Math.Max(margin, height - margin - _footer.Size.Y));
+        float top = _header.Position.Y + _header.Size.Y + gap;
+        _scroll.Position = new(side, top);
+        _scroll.Size = new(innerWidth, Math.Max(0, _footer.Position.Y - gap - top));
+
+        float contentWidth = Math.Max(0, innerWidth - Ui.ScrollBarThickness);
+        foreach (var (grid, maxColumns, minimumWidth) in _grids)
+            grid.Columns = ResponsiveLayout.Columns(contentWidth, minimumWidth, maxColumns, 8);
+    }
+
+    private GridContainer Grid(int maxColumns = 2, float minimumWidth = 250)
+    {
+        var grid = new GridContainer { Columns = 1, SizeFlagsHorizontal = SizeFlags.ExpandFill };
         grid.AddThemeConstantOverride("h_separation", 8); grid.AddThemeConstantOverride("v_separation", 7);
-        _body.AddChild(grid); _grids.Add(grid); return grid;
+        _body.AddChild(grid); _grids.Add((grid, maxColumns, minimumWidth)); return grid;
     }
 
     private static VBoxContainer Card(Container parent, string title, string description, Color? color = null, Control? icon = null)
@@ -130,7 +178,6 @@ public partial class SurvivalOverviewPanel : Control
         _counter.Text = $"{_step + 1} / {StepCount}";
         _progress.Value = _step + 1;
         _body.AddChild(Text(Titles[_step], 23, Ui.Gold));
-        _back.Disabled = _step == 0;
         _next.Text = NextTitle();
         _repeatCheck.Visible = _step == StepCount - 1;
         switch (_step)
@@ -144,22 +191,11 @@ public partial class SurvivalOverviewPanel : Control
         }
         _scroll.ScrollVertical = 0;
         ResizeGuide();
+        QueueResizeGuide();
         _next.GrabFocus();
-        Callable.From(UpdateNextLabel).CallDeferred();
     }
 
     private string NextTitle() => _step == StepCount - 1 ? (_startMatch ? "Jugar" : "Terminar") : "Siguiente";
-    private bool MoreToRead()
-    {
-        var bar = _scroll.GetVScrollBar();
-        return bar.Visible && bar.Value + bar.Page < bar.MaxValue - 2;
-    }
-    private void UpdateNextLabel()
-    {
-        if (_next == null || IsQueuedForDeletion()) return;
-        _next.Text = MoreToRead() ? "Ver más" : NextTitle();
-    }
-
     // Los controles reproducen el orden general del HUD, no una captura fija:
     // al tocar un punto se explica su función sin lanzar una partida.
     private void ScreenMap()
@@ -242,8 +278,7 @@ public partial class SurvivalOverviewPanel : Control
     private void Equipment()
     {
         _body.AddChild(Text("Menú → Equipo → Inventario. Toca una ranura para comparar piezas, equipar o mejorar. La estrella protege los favoritos.", 16, Ui.Muted));
-        var slots = new GridContainer { Columns = 3, SizeFlagsHorizontal = SizeFlags.ExpandFill }; 
-        slots.AddThemeConstantOverride("h_separation", 6); slots.AddThemeConstantOverride("v_separation", 6); _body.AddChild(slots);
+        var slots = Grid(3, 145);
         foreach (var (slot, title) in new[] { (EquipmentSlot.Hat, "Gorro"), (EquipmentSlot.Chest, "Pecho"), (EquipmentSlot.Weapon, "Arma"),
             (EquipmentSlot.GoldRing, "Anillo de oro"), (EquipmentSlot.Boots, "Botas"), (EquipmentSlot.MagicRing, "Anillo mágico") })
             Card(slots, title, "", Ui.Gold, EquipmentIcons.View(EquipmentIcons.Slot(slot), 30));
@@ -277,16 +312,21 @@ public partial class SurvivalOverviewPanel : Control
         _body.AddChild(Text(_startMatch ? "Al pulsar Jugar se iniciará la partida que has seleccionado. Hasta ese momento no se modifica ninguna partida." : "Al pulsar Terminar volverás a la pantalla anterior.", 15, Ui.Gold));
     }
 
+    private void Previous()
+    {
+        if (_step == 0) { Cancel(); return; }
+        _step--; Render();
+    }
+
     private void Next()
     {
-        if (MoreToRead())
-        {
-            _scroll.ScrollVertical += Math.Max(60, (int)_scroll.GetVScrollBar().Page - 20);
-            UpdateNextLabel(); return;
-        }
+        // El scroll es opcional: avanzar nunca depende de haber llegado al final.
         if (_step < StepCount - 1) { _step++; Render(); return; }
         if (_finish?.Invoke(_repeat) != true)
-        { _error.Text = "No se pudo guardar la preferencia. Reintenta o cierra la guía."; _error.Show(); }
+        {
+            _error.Text = "No se pudo guardar. Reintenta o cierra la guía.";
+            _error.Show(); QueueResizeGuide();
+        }
     }
 
     internal void Cancel() => _cancel?.Invoke();
