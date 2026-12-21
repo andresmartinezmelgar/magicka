@@ -88,14 +88,23 @@ jobs:
           test "$(gh api "$release" --jq '.draft')" = false
           test "$(gh api "$release" --jq '.prerelease')" = false
           mkdir -p "$RUNNER_TEMP/published-release"
-          gh release download "$tag" --repo "$GITHUB_REPOSITORY" \
-            --pattern "ArcanaArena-v$version-Android-arm64.apk" \
-            --pattern "ArcanaArena-v$version-Windows-x64.zip" \
-            --pattern "ArcanaArena-v$version-Windows-x64.rar" \
-            --pattern "ArcanaArena-v$version-GooglePlay-arm64.aab" \
-            --pattern SHA256SUMS-GooglePlay.txt --pattern SHA256SUMS-Android.txt \
-            --pattern SHA256SUMS-Windows.txt --pattern SHA256SUMS-RAR.txt \
-            --pattern SHA256SUMS.txt --pattern FIRMA-ANDROID.txt --dir "$RUNNER_TEMP/published-release"
+          # Los manifiestos específicos también incluyen parches diferenciales. Descarga
+          # todos los assets para comprobar cada fichero publicado sin omitir ninguno.
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --dir "$RUNNER_TEMP/published-release"
+          gh api "$release" --jq '.assets[] | "\(.digest // "") \(.name)"' > "$RUNNER_TEMP/published-asset-digests.txt"
+          # El API proporciona SHA-256 por asset; además de los manifiestos de compilación,
+          # comprueba los ficheros auxiliares (firma y catálogos de parches) y su integridad.
+          python3 - "$RUNNER_TEMP/published-release" "$RUNNER_TEMP/published-asset-digests.txt" <<'PYASSETDIGESTS'
+          import hashlib, pathlib, re, sys
+          directory, manifest = map(pathlib.Path, sys.argv[1:])
+          entries = [line.split(" ", 1) for line in manifest.read_text().splitlines()]
+          actual = {p.name for p in directory.iterdir() if p.is_file()}
+          assert actual == {name for _, name in entries}, "Faltan assets publicados o hay archivos inesperados"
+          for digest, name in entries:
+              assert re.fullmatch(r"sha256:[0-9a-f]{64}", digest), f"Digest ausente o incorrecto: {name}"
+              with (directory / name).open("rb") as file:
+                  assert hashlib.file_digest(file, "sha256").hexdigest() == digest[7:], f"SHA-256 incorrecto: {name}"
+          PYASSETDIGESTS
           test "$(stat -c %s "$RUNNER_TEMP/published-release/ArcanaArena-v$version-Android-arm64.apk")" -gt 1048576
           test "$(stat -c %s "$RUNNER_TEMP/published-release/ArcanaArena-v$version-Windows-x64.zip")" -gt 1048576
           test "$(stat -c %s "$RUNNER_TEMP/published-release/ArcanaArena-v$version-Windows-x64.rar")" -gt 1048576
