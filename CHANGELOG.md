@@ -1,5 +1,12 @@
 # Cambios
 
+## 0.29.88
+
+- Supervivencia: explicaciones contextuales más amplias, con título y texto de mayor tamaño, ajustadas a la longitud y al espacio disponible sin ocultar la navegación.
+- Mano animada sobre los controles reales con un gesto de pulsación y una onda visual; no ejecuta acciones de juego ni bloquea los botones.
+- Pruebas de lectura completa y navegación en tres resoluciones con ratón y toque, y capturas reales de los paneles y la mano en escritorio y móvil.
+- Cliente, servidor y Observatorio comparten la versión 0.29.88.
+
 ## 0.29.87
 
 - Supervivencia: recorrido contextual sobre el escenario, HUD y menús reales; cada control se resalta y se explica en su propia posición, con Atrás, Siguiente y Salir visibles.

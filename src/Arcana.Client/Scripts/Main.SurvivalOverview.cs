@@ -185,6 +185,14 @@ public partial class Main
                 var scroll = Scroll().GetGlobalRect();
                 var buttons = new[] { ControlFor("OverviewCancel"), ControlFor("OverviewBack"), ControlFor("OverviewNext") };
                 Assert(scroll.Size.Y > 0, "Área de lectura sin espacio");
+                var title = (Label)_overview!.FindChild("OverviewTitle", true, false)!;
+                var description = (Label)_overview!.FindChild("OverviewDescription", true, false)!;
+                var bar = Scroll().GetVScrollBar();
+                Assert(bar.MaxValue - bar.Page <= 2 && scroll.Grow(2).Encloses(title.GetGlobalRect()) &&
+                    scroll.Grow(2).Encloses(description.GetGlobalRect()),
+                    $"Texto no visible completamente: {_overview.TargetName}, {scroll}, título={title.GetGlobalRect()}, descripción={description.GetGlobalRect()}, scroll={bar.MaxValue - bar.Page}");
+                Assert(title.GetThemeFontSize("font_size") >= 23 && description.GetThemeFontSize("font_size") >= 19,
+                    "Redujo la fuente para hacer encajar el texto");
                 Assert(_overviewPreview != null && !_playing && !Loading && _practice == null && _connection == null,
                     "La vista guiada no debe crear una sesión de juego");
                 Assert(!_ui.Visible && _overviewPreview!.Snapshot.Defense != null, "No se mostró el HUD real de Supervivencia");
@@ -196,12 +204,21 @@ public partial class Main
                 if (guide.Highlight is { } marked)
                 {
                     Assert(GetViewport().GetVisibleRect().Grow(1).Encloses(marked), "Resaltado fuera de pantalla: " + guide.TargetName);
-                    // Si hay sitio suficiente a un lado, la explicación no puede
-                    // tapar el control que está explicando.
+                    // En la tarjeta ampliada, comprobar el espacio libre usando
+                    // sus dimensiones reales, no los límites fijos de la antigua.
                     var size = GetViewport().GetVisibleRect().Size;
-                    bool room = Math.Max(marked.Position.X, size.X - marked.End.X) >= 268 ||
-                        Math.Max(marked.Position.Y, size.Y - marked.End.Y) >= 208;
-                    if (room) Assert(!guide.CalloutRect.Intersects(marked), "La explicación tapa " + guide.TargetName);
+                    var card = guide.CalloutRect;
+                    bool room = Math.Max(marked.Position.X, size.X - marked.End.X) >= card.Size.X + 20 ||
+                        Math.Max(marked.Position.Y, size.Y - marked.End.Y) >= card.Size.Y + 20;
+                    if (room) Assert(!card.Intersects(marked), "La explicación tapa " + guide.TargetName);
+                    Assert(guide.PointerTip is { } tip && marked.Grow(1).HasPoint(tip) && !card.HasPoint(tip),
+                        "El dedo no señala un punto visible del control: " + guide.TargetName);
+                    Assert(guide.PointerBounds is { } hand && hand.HasArea() && hand.Intersects(marked) &&
+                        hand.Intersects(GetViewport().GetVisibleRect()), "Indicador de toque fuera de la pantalla: " + guide.TargetName);
+                }
+                else
+                {
+                    Assert(guide.PointerTip == null, "Mostró un dedo para un control ausente");
                 }
                 foreach (var button in buttons)
                 {
@@ -242,6 +259,39 @@ public partial class Main
             }
             Assert(!RequireSurvivalOverview(GameMode.Duel, () => launches++), "Bloqueó otro modo");
 
+            // Capturas reales adicionales, sin sustituir el recorrido completo
+            // headless con ratón y toques. Se ejecuta en Xvfb con el motor gráfico.
+            const string capturesArg = "--survival-overview-captures=";
+            var captures = OS.GetCmdlineUserArgs().FirstOrDefault(arg => arg.StartsWith(capturesArg, StringComparison.Ordinal));
+            if (captures != null)
+            {
+                string directory = captures[capturesArg.Length..];
+                System.IO.Directory.CreateDirectory(directory);
+                var size = Ui.IsMobile ? new Vector2I(640, 450) : new Vector2I(1440, 900);
+                GetWindow().ContentScaleSize = size; GetWindow().Size = size; await Frames();
+                Assert(RequireSurvivalOverview(GameMode.Defense, () => launches++), "Faltó visita para capturas");
+                await Frames(8);
+                var names = new HashSet<string> { "HudSurvivalLives", "DefenseShopButton", "EquipmentSlotHat",
+                    "DefensePowersPassiveTab", "DefenseAura0", Ui.IsMobile ? "TouchElementFire" : "HudElementFire" };
+                for (int step = 0; step < _overview!.StepCount; step++)
+                {
+                    AssertNavigation();
+                    if (names.Remove(_overview.TargetName) || step == _overview.StepCount - 1)
+                    {
+                        await Frames(8);
+                        using var image = GetViewport().GetTexture().GetImage();
+                        var filename = System.IO.Path.Combine(directory, $"{step:D2}-{_overview.TargetName}.png");
+                        Assert(!image.IsEmpty() && image.SavePng(filename) == Error.Ok, "No se pudo capturar " + filename);
+                    }
+                    if (step < _overview.StepCount - 1) await Advance(step);
+                }
+                Assert(names.Count == 0, "Faltan capturas de objetivos: " + string.Join(", ", names));
+                await Tap("OverviewCancel");
+                Assert(!SurvivalOverviewOpen && launches == 0, "La captura lanzó una partida");
+                GD.Print("SURVIVAL_OVERVIEW_CAPTURES_OK"); GetTree().Quit();
+                return;
+            }
+
             // Incluso en paisaje corto, Cerrar y Atrás salen, y Siguiente avanza
             // desde el primer píxel del contenido. Se prueba cada página con input real.
             foreach (var size in new[] { new Vector2I(640, 450), new(720, 540), new(1440, 900) })
@@ -249,6 +299,9 @@ public partial class Main
                 GetWindow().ContentScaleSize = size; GetWindow().Size = size; await Frames();
                 Assert(RequireSurvivalOverview(GameMode.Defense, () => launches++), "Faltó primera visita");
                 await Frames(); AssertNavigation();
+                float tap = _overview!.TapTime;
+                await Frames(5);
+                Assert(_overview.TapTime != tap, "La mano no anima el gesto de pulsación");
                 Assert(!CanStartRegularMatch() && launches == 0, "Inició sin revisar");
                 // Redimensionar con la misma guía abierta debe conservar el paso y
                 // volver a medir en vez de utilizar rectángulos de la resolución anterior.

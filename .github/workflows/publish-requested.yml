@@ -1,7 +1,7 @@
 name: Publicación estable completa solicitada
 
 # Petición expresa de APK y tag: todas las plataformas con una sola release.
-# 0.29.87: nueva revisión de la guía contextual tras corregir la decoración de pestañas y compras.
+# 0.29.88: paneles contextuales de lectura completa e indicador animado de pulsación.
 on:
   push:
     branches: [main]
