@@ -210,7 +210,7 @@ public partial class SurvivalOverviewPanel : Control
     // línea por diferencias entre la medición tipográfica y el layout del Control.
     private float ReadingHeight(float cardWidth)
     {
-        float textWidth = Math.Max(20, cardWidth - 2 * CardPadding - 16);
+        float textWidth = Math.Max(20, cardWidth - 2 * CardPadding - Ui.ScrollBarThickness - 4);
         float LabelHeight(Label label)
         {
             var font = label.GetThemeFont("font");
@@ -222,7 +222,7 @@ public partial class SurvivalOverviewPanel : Control
         }
         float reading = LabelHeight(_title) + BodySpacing + LabelHeight(_description);
         if (_error.Visible) reading += BodySpacing + LabelHeight(_error);
-        return BodyTop + reading + FooterGap + FooterHeight + CardPadding + 8;
+        return BodyTop + reading + FooterGap + FooterHeight + CardPadding + 20;
     }
 
     private void PlaceCallout(Rect2 screen, Rect2? target)
