@@ -51,7 +51,7 @@ func _piece(b: Button) -> void:
 		Art.gem(b, Vector2(r.x/2, 5), 4, MYTHIC)
 
 func _decorate() -> void:
-	if not is_inside_tree():
+	if not is_inside_tree() or not is_instance_valid(_shop) or not _shop.is_inside_tree() or host.is_queued_for_deletion():
 		return
 	for i in [0, 1, 2, 3, 5, 7]:
 		var b := _shop.find_child("DefenseTab%d" % i, true, false) as Button
@@ -61,11 +61,16 @@ func _decorate() -> void:
 		b.draw.connect(_tab.bind(b, color, icon))
 		b.queue_redraw()
 	var section := _shop.find_child("DefenseSection2", true, false)
-	for type in ["DefenseAura*", "DefensePassive*"]:
-		for b: Button in section.find_children(type, "Button", true, false):
-			_powers.append(b)
+	for prefix in ["DefenseAura", "DefensePassive"]:
+		for b: Button in section.find_children(prefix + "*", "Button", true, false):
+			# Solo las compras numeradas, no las pestañas de navegación del menú.
+			if not String(b.name).trim_prefix(prefix).is_valid_int():
+				continue
 			var card := b.get_parent().get_parent() as PanelContainer
-			var color := Art.CYAN if type == "DefenseAura*" else Art.AMETHYST
+			if not is_instance_valid(card):
+				continue
+			_powers.append(b)
+			var color := Art.CYAN if prefix == "DefenseAura" else Art.AMETHYST
 			Art.box(card, "panel", Art.INK.lerp(color, 0.085), color)
 			b.draw.connect(_rank.bind(b, color))
 	for key in ["DefenseEquipmentTotals", "DefenseProgressStatsTable", "DefenseTotals"]:

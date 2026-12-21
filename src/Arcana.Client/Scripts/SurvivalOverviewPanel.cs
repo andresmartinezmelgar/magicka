@@ -146,9 +146,9 @@ public partial class SurvivalOverviewPanel : Control
         Add("SurvivalSetupElement", "Equipo automático", "Elige el elemento a potenciar: el sistema compara todas las ranuras y las bonificaciones del conjunto.", OverviewScene.Setup);
         Add("SurvivalSetupPriority0", "Prioridades Míticas", "Ordena los afijos por importancia. Los efectos diferentes no se cuentan dos veces.", OverviewScene.Setup);
         Add("SurvivalSetupApply", "Aplicar y activar", "Equipa la mejor combinación y vende los descartes no protegidos según las reglas. Las piezas Míticas, favoritas y protegidas se conservan.", OverviewScene.Setup);
-        Add("DefensePassiveTab", "Habilidades automáticas", "Se activan conforme a su efecto y recarga. Puedes invertir oro para subir sus niveles.", OverviewScene.Passive);
+        Add("DefensePowersPassiveTab", "Habilidades automáticas", "Se activan conforme a su efecto y recarga. Puedes invertir oro para subir sus niveles.", OverviewScene.Passive);
         Add("DefensePassive0", "Comprar o mejorar", "Cada habilidad muestra su nivel, efecto y coste. Las compras solo se realizan durante una partida real.", OverviewScene.Passive);
-        Add("DefenseAuraTab", "Auras", "Sus efectos alcanzan una zona alrededor del mago. Consulta el radio y qué aporta cada nivel.", OverviewScene.Aura);
+        Add("DefensePowersAuraTab", "Auras", "Sus efectos alcanzan una zona alrededor del mago. Consulta el radio y qué aporta cada nivel.", OverviewScene.Aura);
         Add("DefenseAura0", "Mejorar un aura", "Gasta oro para aumentar el nivel y los efectos del aura elegida.", OverviewScene.Aura);
         Add("DefenseCollectedRelics", "Reliquias recogidas", "Estas mejoras se conservan durante la partida, también al morir.", OverviewScene.Relics);
         Add("DefensePersonalDamage", "Mi daño", "Abre el resumen de daño personal para comprobar qué elementos y poderes están funcionando.", OverviewScene.Statistics);

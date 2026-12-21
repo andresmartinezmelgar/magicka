@@ -124,8 +124,8 @@ public partial class DefensePanel : Control
         _noBotInventories = Wrapped(_botInventories, "No hay bots aliados vivos con inventario disponible.", 16, Ui.Muted);
         var powers = _sections[PowersSection];
         var powerNavigation = new HBoxContainer(); powers.AddChild(powerNavigation);
-        _passiveTab = Ui.Button("Habilidades automáticas", () => ShowPowers(true)); _passiveTab.Name = "DefensePassiveTab";
-        _auraTab = Ui.Button("Auras", () => ShowPowers(false)); _auraTab.Name = "DefenseAuraTab";
+        _passiveTab = Ui.Button("Habilidades automáticas", () => ShowPowers(true)); _passiveTab.Name = "DefensePowersPassiveTab";
+        _auraTab = Ui.Button("Auras", () => ShowPowers(false)); _auraTab.Name = "DefensePowersAuraTab";
         foreach (var tab in new[] { _passiveTab, _auraTab })
         { tab.SizeFlagsHorizontal = SizeFlags.ExpandFill; tab.CustomMinimumSize = new(0, 48); tab.AddThemeFontSizeOverride("font_size", Ui.IsMobile ? 17 : 16); powerNavigation.AddChild(tab); }
         _passiveSection = new VBoxContainer(); _passiveSection.AddThemeConstantOverride("separation", 10); powers.AddChild(_passiveSection);
