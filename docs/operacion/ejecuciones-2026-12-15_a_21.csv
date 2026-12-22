@@ -1,0 +1,679 @@
+fecha_hora_local,unidad_o_contenedor,evento
+2026-12-15T00:00:39.335+01:00,arcana-server-update.service,inicio
+2026-12-15T00:00:40.296+01:00,arcana-server-update.service,activación completada
+2026-12-15T00:30:39.155+01:00,arcana-server-update.service,inicio
+2026-12-15T00:30:39.981+01:00,arcana-server-update.service,activación completada
+2026-12-15T01:00:31.859+01:00,arcana-server-update.service,inicio
+2026-12-15T01:00:32.892+01:00,arcana-server-update.service,activación completada
+2026-12-15T01:30:23.095+01:00,arcana-server-update.service,inicio
+2026-12-15T01:30:23.978+01:00,arcana-server-update.service,activación completada
+2026-12-15T02:00:08.882+01:00,arcana-server-update.service,inicio
+2026-12-15T02:00:09.896+01:00,arcana-server-update.service,activación completada
+2026-12-15T02:30:44.062+01:00,arcana-server-update.service,inicio
+2026-12-15T02:30:44.982+01:00,arcana-server-update.service,activación completada
+2026-12-15T03:00:25.298+01:00,arcana-server-update.service,inicio
+2026-12-15T03:00:26.196+01:00,arcana-server-update.service,activación completada
+2026-12-15T03:30:02.549+01:00,arcana-server-update.service,inicio
+2026-12-15T03:30:03.750+01:00,arcana-server-update.service,activación completada
+2026-12-15T04:00:03.798+01:00,arcana-server-update.service,inicio
+2026-12-15T04:00:04.935+01:00,arcana-server-update.service,activación completada
+2026-12-15T04:30:23.089+01:00,arcana-server-update.service,inicio
+2026-12-15T04:30:23.927+01:00,arcana-server-update.service,activación completada
+2026-12-15T05:00:14.047+01:00,arcana-server-update.service,inicio
+2026-12-15T05:00:14.929+01:00,arcana-server-update.service,activación completada
+2026-12-15T05:30:01.962+01:00,arcana-server-update.service,inicio
+2026-12-15T05:30:02.858+01:00,arcana-server-update.service,activación completada
+2026-12-15T06:00:29.873+01:00,arcana-server-update.service,inicio
+2026-12-15T06:00:30.724+01:00,arcana-server-update.service,activación completada
+2026-12-15T06:30:23.089+01:00,arcana-server-update.service,inicio
+2026-12-15T06:30:23.925+01:00,arcana-server-update.service,activación completada
+2026-12-15T07:00:12.869+01:00,arcana-server-update.service,inicio
+2026-12-15T07:00:13.779+01:00,arcana-server-update.service,activación completada
+2026-12-15T07:30:23.091+01:00,arcana-server-update.service,inicio
+2026-12-15T07:30:23.975+01:00,arcana-server-update.service,activación completada
+2026-12-15T08:00:34.054+01:00,arcana-server-update.service,inicio
+2026-12-15T08:00:34.999+01:00,arcana-server-update.service,activación completada
+2026-12-15T08:30:23.089+01:00,arcana-server-update.service,inicio
+2026-12-15T08:30:23.907+01:00,arcana-server-update.service,activación completada
+2026-12-15T09:00:23.089+01:00,arcana-server-update.service,inicio
+2026-12-15T09:00:23.964+01:00,arcana-server-update.service,activación completada
+2026-12-15T09:30:54.049+01:00,arcana-server-update.service,inicio
+2026-12-15T09:30:54.940+01:00,arcana-server-update.service,activación completada
+2026-12-15T10:00:23.090+01:00,arcana-server-update.service,inicio
+2026-12-15T10:00:23.951+01:00,arcana-server-update.service,activación completada
+2026-12-15T10:30:23.089+01:00,arcana-server-update.service,inicio
+2026-12-15T10:30:23.939+01:00,arcana-server-update.service,activación completada
+2026-12-15T11:00:31.852+01:00,arcana-server-update.service,inicio
+2026-12-15T11:00:32.728+01:00,arcana-server-update.service,activación completada
+2026-12-15T11:30:09.117+01:00,arcana-server-update.service,inicio
+2026-12-15T11:30:10.003+01:00,arcana-server-update.service,activación completada
+2026-12-15T12:00:23.091+01:00,arcana-server-update.service,inicio
+2026-12-15T12:00:24.028+01:00,arcana-server-update.service,activación completada
+2026-12-15T12:30:23.091+01:00,arcana-server-update.service,inicio
+2026-12-15T12:30:23.992+01:00,arcana-server-update.service,activación completada
+2026-12-15T13:00:34.049+01:00,arcana-server-update.service,inicio
+2026-12-15T13:00:34.950+01:00,arcana-server-update.service,activación completada
+2026-12-15T13:30:23.091+01:00,arcana-server-update.service,inicio
+2026-12-15T13:30:24.022+01:00,arcana-server-update.service,activación completada
+2026-12-15T14:00:09.198+01:00,arcana-server-update.service,inicio
+2026-12-15T14:00:10.074+01:00,arcana-server-update.service,activación completada
+2026-12-15T14:30:34.081+01:00,arcana-server-update.service,inicio
+2026-12-15T14:30:34.921+01:00,arcana-server-update.service,activación completada
+2026-12-15T15:00:23.089+01:00,arcana-server-update.service,inicio
+2026-12-15T15:00:23.906+01:00,arcana-server-update.service,activación completada
+2026-12-15T15:30:29.087+01:00,arcana-server-update.service,inicio
+2026-12-15T15:30:29.961+01:00,arcana-server-update.service,activación completada
+2026-12-15T16:00:04.075+01:00,arcana-server-update.service,inicio
+2026-12-15T16:00:04.919+01:00,arcana-server-update.service,activación completada
+2026-12-15T16:30:34.048+01:00,arcana-server-update.service,inicio
+2026-12-15T16:30:34.854+01:00,arcana-server-update.service,activación completada
+2026-12-15T17:00:23.089+01:00,arcana-server-update.service,inicio
+2026-12-15T17:00:23.914+01:00,arcana-server-update.service,activación completada
+2026-12-15T17:30:23.091+01:00,arcana-server-update.service,inicio
+2026-12-15T17:30:23.982+01:00,arcana-server-update.service,activación completada
+2026-12-15T18:00:09.129+01:00,arcana-server-update.service,inicio
+2026-12-15T18:00:10.006+01:00,arcana-server-update.service,activación completada
+2026-12-15T18:30:39.085+01:00,arcana-server-update.service,inicio
+2026-12-15T18:30:40.027+01:00,arcana-server-update.service,activación completada
+2026-12-15T19:00:23.089+01:00,arcana-server-update.service,inicio
+2026-12-15T19:00:23.943+01:00,arcana-server-update.service,activación completada
+2026-12-15T19:30:09.669+01:00,arcana-server-update.service,inicio
+2026-12-15T19:30:10.566+01:00,arcana-server-update.service,activación completada
+2026-12-15T20:00:08.960+01:00,arcana-server-update.service,inicio
+2026-12-15T20:00:09.795+01:00,arcana-server-update.service,activación completada
+2026-12-15T20:30:54.049+01:00,arcana-server-update.service,inicio
+2026-12-15T20:30:54.926+01:00,arcana-server-update.service,activación completada
+2026-12-15T21:00:44.048+01:00,arcana-server-update.service,inicio
+2026-12-15T21:00:44.864+01:00,arcana-server-update.service,activación completada
+2026-12-15T21:30:34.054+01:00,arcana-server-update.service,inicio
+2026-12-15T21:30:34.983+01:00,arcana-server-update.service,activación completada
+2026-12-15T22:00:23.095+01:00,arcana-server-update.service,inicio
+2026-12-15T22:00:24.002+01:00,arcana-server-update.service,activación completada
+2026-12-15T22:30:41.089+01:00,arcana-server-update.service,inicio
+2026-12-15T22:30:41.994+01:00,arcana-server-update.service,activación completada
+2026-12-15T23:00:23.098+01:00,arcana-server-update.service,inicio
+2026-12-15T23:00:24.045+01:00,arcana-server-update.service,activación completada
+2026-12-15T23:30:23.091+01:00,arcana-server-update.service,inicio
+2026-12-15T23:30:24.039+01:00,arcana-server-update.service,activación completada
+2026-12-16T00:00:53.119+01:00,arcana-server-update.service,inicio
+2026-12-16T00:00:53.995+01:00,arcana-server-update.service,activación completada
+2026-12-16T00:30:09.107+01:00,arcana-server-update.service,inicio
+2026-12-16T00:30:10.116+01:00,arcana-server-update.service,activación completada
+2026-12-16T01:00:23.096+01:00,arcana-server-update.service,inicio
+2026-12-16T01:00:23.968+01:00,arcana-server-update.service,activación completada
+2026-12-16T01:30:31.944+01:00,arcana-server-update.service,inicio
+2026-12-16T01:30:32.956+01:00,arcana-server-update.service,activación completada
+2026-12-16T02:00:22.825+01:00,arcana-server-update.service,inicio
+2026-12-16T02:00:35.180+01:00,arcana-server-update.service,activación fallida
+2026-12-16T02:30:09.265+01:00,arcana-server-update.service,inicio
+2026-12-16T02:30:10.129+01:00,arcana-server-update.service,activación completada
+2026-12-16T03:00:23.090+01:00,arcana-server-update.service,inicio
+2026-12-16T03:00:24.228+01:00,arcana-server-update.service,activación completada
+2026-12-16T03:30:09.299+01:00,arcana-server-update.service,inicio
+2026-12-16T03:30:10.247+01:00,arcana-server-update.service,activación completada
+2026-12-16T04:00:07.548+01:00,arcana-server-update.service,inicio
+2026-12-16T04:00:08.476+01:00,arcana-server-update.service,activación completada
+2026-12-16T04:30:23.089+01:00,arcana-server-update.service,inicio
+2026-12-16T04:30:23.975+01:00,arcana-server-update.service,activación completada
+2026-12-16T05:00:23.090+01:00,arcana-server-update.service,inicio
+2026-12-16T05:00:23.925+01:00,arcana-server-update.service,activación completada
+2026-12-16T05:30:34.048+01:00,arcana-server-update.service,inicio
+2026-12-16T05:30:34.840+01:00,arcana-server-update.service,activación completada
+2026-12-16T06:00:16.788+01:00,arcana-server-update.service,inicio
+2026-12-16T06:00:20.721+01:00,arcana-server-update.service,activación completada
+2026-12-16T06:30:23.089+01:00,arcana-server-update.service,inicio
+2026-12-16T06:30:23.895+01:00,arcana-server-update.service,activación completada
+2026-12-16T07:00:23.089+01:00,arcana-server-update.service,inicio
+2026-12-16T07:00:24.004+01:00,arcana-server-update.service,activación completada
+2026-12-16T07:30:29.497+01:00,arcana-server-update.service,inicio
+2026-12-16T07:30:30.361+01:00,arcana-server-update.service,activación completada
+2026-12-16T08:00:23.089+01:00,arcana-server-update.service,inicio
+2026-12-16T08:00:23.933+01:00,arcana-server-update.service,activación completada
+2026-12-16T08:30:23.095+01:00,arcana-server-update.service,inicio
+2026-12-16T08:30:23.980+01:00,arcana-server-update.service,activación completada
+2026-12-16T09:00:23.089+01:00,arcana-server-update.service,inicio
+2026-12-16T09:00:23.890+01:00,arcana-server-update.service,activación completada
+2026-12-16T09:30:23.089+01:00,arcana-server-update.service,inicio
+2026-12-16T09:30:23.946+01:00,arcana-server-update.service,activación completada
+2026-12-16T10:00:23.089+01:00,arcana-server-update.service,inicio
+2026-12-16T10:00:23.915+01:00,arcana-server-update.service,activación completada
+2026-12-16T10:30:23.089+01:00,arcana-server-update.service,inicio
+2026-12-16T10:30:23.897+01:00,arcana-server-update.service,activación completada
+2026-12-16T11:00:09.184+01:00,arcana-server-update.service,inicio
+2026-12-16T11:00:10.084+01:00,arcana-server-update.service,activación completada
+2026-12-16T11:30:09.255+01:00,arcana-server-update.service,inicio
+2026-12-16T11:30:10.077+01:00,arcana-server-update.service,activación completada
+2026-12-16T12:00:23.102+01:00,arcana-server-update.service,inicio
+2026-12-16T12:00:24.127+01:00,arcana-server-update.service,activación completada
+2026-12-16T12:30:23.098+01:00,arcana-server-update.service,inicio
+2026-12-16T12:30:24.013+01:00,arcana-server-update.service,activación completada
+2026-12-16T13:00:02.135+01:00,arcana-server-update.service,inicio
+2026-12-16T13:00:03.161+01:00,arcana-server-update.service,activación completada
+2026-12-16T13:30:23.095+01:00,arcana-server-update.service,inicio
+2026-12-16T13:30:23.967+01:00,arcana-server-update.service,activación completada
+2026-12-16T14:00:09.406+01:00,arcana-server-update.service,inicio
+2026-12-16T14:00:10.262+01:00,arcana-server-update.service,activación completada
+2026-12-16T14:30:23.096+01:00,arcana-server-update.service,inicio
+2026-12-16T14:30:23.960+01:00,arcana-server-update.service,activación completada
+2026-12-16T15:00:29.260+01:00,arcana-server-update.service,inicio
+2026-12-16T15:00:30.314+01:00,arcana-server-update.service,activación completada
+2026-12-16T15:30:09.456+01:00,arcana-server-update.service,inicio
+2026-12-16T15:30:10.389+01:00,arcana-server-update.service,activación completada
+2026-12-16T16:00:34.054+01:00,arcana-server-update.service,inicio
+2026-12-16T16:00:35.069+01:00,arcana-server-update.service,activación completada
+2026-12-16T16:30:23.095+01:00,arcana-server-update.service,inicio
+2026-12-16T16:30:24.012+01:00,arcana-server-update.service,activación completada
+2026-12-16T17:00:19.271+01:00,arcana-server-update.service,inicio
+2026-12-16T17:00:20.143+01:00,arcana-server-update.service,activación completada
+2026-12-16T17:30:34.053+01:00,arcana-server-update.service,inicio
+2026-12-16T17:30:34.952+01:00,arcana-server-update.service,activación completada
+2026-12-16T18:00:09.153+01:00,arcana-server-update.service,inicio
+2026-12-16T18:00:10.117+01:00,arcana-server-update.service,activación completada
+2026-12-16T18:30:23.095+01:00,arcana-server-update.service,inicio
+2026-12-16T18:30:23.991+01:00,arcana-server-update.service,activación completada
+2026-12-16T19:00:23.095+01:00,arcana-server-update.service,inicio
+2026-12-16T19:00:24.083+01:00,arcana-server-update.service,activación completada
+2026-12-16T19:30:34.054+01:00,arcana-server-update.service,inicio
+2026-12-16T19:30:34.904+01:00,arcana-server-update.service,activación completada
+2026-12-16T20:00:23.095+01:00,arcana-server-update.service,inicio
+2026-12-16T20:00:23.995+01:00,arcana-server-update.service,activación completada
+2026-12-16T20:30:09.308+01:00,arcana-server-update.service,inicio
+2026-12-16T20:30:10.136+01:00,arcana-server-update.service,activación completada
+2026-12-16T21:00:22.063+01:00,arcana-server-update.service,inicio
+2026-12-16T21:00:22.976+01:00,arcana-server-update.service,activación completada
+2026-12-16T21:30:09.597+01:00,arcana-server-update.service,inicio
+2026-12-16T21:30:10.434+01:00,arcana-server-update.service,activación completada
+2026-12-16T22:00:29.931+01:00,arcana-server-update.service,inicio
+2026-12-16T22:00:30.784+01:00,arcana-server-update.service,activación completada
+2026-12-16T22:30:53.157+01:00,arcana-server-update.service,inicio
+2026-12-16T22:30:54.102+01:00,arcana-server-update.service,activación completada
+2026-12-16T23:00:23.096+01:00,arcana-server-update.service,inicio
+2026-12-16T23:00:23.983+01:00,arcana-server-update.service,activación completada
+2026-12-16T23:30:39.258+01:00,arcana-server-update.service,inicio
+2026-12-16T23:30:40.142+01:00,arcana-server-update.service,activación completada
+2026-12-17T00:00:23.099+01:00,arcana-server-update.service,inicio
+2026-12-17T00:00:24.075+01:00,arcana-server-update.service,activación completada
+2026-12-17T00:30:14.058+01:00,arcana-server-update.service,inicio
+2026-12-17T00:30:15.063+01:00,arcana-server-update.service,activación completada
+2026-12-17T01:00:23.096+01:00,arcana-server-update.service,inicio
+2026-12-17T01:00:23.985+01:00,arcana-server-update.service,activación completada
+2026-12-17T01:30:23.095+01:00,arcana-server-update.service,inicio
+2026-12-17T01:30:23.987+01:00,arcana-server-update.service,activación completada
+2026-12-17T02:00:22.215+01:00,arcana-server-update.service,inicio
+2026-12-17T02:00:23.099+01:00,arcana-server-update.service,activación completada
+2026-12-17T02:30:23.095+01:00,arcana-server-update.service,inicio
+2026-12-17T02:30:24.011+01:00,arcana-server-update.service,activación completada
+2026-12-17T03:00:23.091+01:00,arcana-server-update.service,inicio
+2026-12-17T03:00:23.998+01:00,arcana-server-update.service,activación completada
+2026-12-17T03:30:15.799+01:00,arcana-server-update.service,inicio
+2026-12-17T03:30:16.835+01:00,arcana-server-update.service,activación completada
+2026-12-17T04:00:29.798+01:00,arcana-server-update.service,inicio
+2026-12-17T04:00:30.872+01:00,arcana-server-update.service,activación completada
+2026-12-17T04:30:14.053+01:00,arcana-server-update.service,inicio
+2026-12-17T04:30:14.999+01:00,arcana-server-update.service,activación completada
+2026-12-17T05:00:14.093+01:00,arcana-server-update.service,inicio
+2026-12-17T05:00:20.076+01:00,arcana-server-update.service,activación completada
+2026-12-17T05:30:44.050+01:00,arcana-server-update.service,inicio
+2026-12-17T05:30:44.933+01:00,arcana-server-update.service,activación completada
+2026-12-17T06:00:53.812+01:00,arcana-server-update.service,inicio
+2026-12-17T06:00:54.639+01:00,arcana-server-update.service,activación completada
+2026-12-17T06:30:23.090+01:00,arcana-server-update.service,inicio
+2026-12-17T06:30:23.929+01:00,arcana-server-update.service,activación completada
+2026-12-17T07:00:23.095+01:00,arcana-server-update.service,inicio
+2026-12-17T07:00:23.950+01:00,arcana-server-update.service,activación completada
+2026-12-17T07:30:09.485+01:00,arcana-server-update.service,inicio
+2026-12-17T07:30:10.320+01:00,arcana-server-update.service,activación completada
+2026-12-17T08:00:23.089+01:00,arcana-server-update.service,inicio
+2026-12-17T08:00:23.921+01:00,arcana-server-update.service,activación completada
+2026-12-17T08:30:23.089+01:00,arcana-server-update.service,inicio
+2026-12-17T08:30:23.980+01:00,arcana-server-update.service,activación completada
+2026-12-17T09:00:23.089+01:00,arcana-server-update.service,inicio
+2026-12-17T09:00:24.041+01:00,arcana-server-update.service,activación completada
+2026-12-17T09:30:44.049+01:00,arcana-server-update.service,inicio
+2026-12-17T09:30:44.997+01:00,arcana-server-update.service,activación completada
+2026-12-17T10:00:09.479+01:00,arcana-server-update.service,inicio
+2026-12-17T10:00:10.314+01:00,arcana-server-update.service,activación completada
+2026-12-17T10:30:23.091+01:00,arcana-server-update.service,inicio
+2026-12-17T10:30:24.007+01:00,arcana-server-update.service,activación completada
+2026-12-17T11:00:23.089+01:00,arcana-server-update.service,inicio
+2026-12-17T11:00:23.935+01:00,arcana-server-update.service,activación completada
+2026-12-17T11:30:23.089+01:00,arcana-server-update.service,inicio
+2026-12-17T11:30:23.974+01:00,arcana-server-update.service,activación completada
+2026-12-17T12:00:49.064+01:00,arcana-server-update.service,inicio
+2026-12-17T12:00:50.020+01:00,arcana-server-update.service,activación completada
+2026-12-17T12:30:09.151+01:00,arcana-server-update.service,inicio
+2026-12-17T12:30:10.090+01:00,arcana-server-update.service,activación completada
+2026-12-17T13:00:23.089+01:00,arcana-server-update.service,inicio
+2026-12-17T13:00:23.970+01:00,arcana-server-update.service,activación completada
+2026-12-17T13:30:19.233+01:00,arcana-server-update.service,inicio
+2026-12-17T13:30:20.105+01:00,arcana-server-update.service,activación completada
+2026-12-17T14:00:23.096+01:00,arcana-server-update.service,inicio
+2026-12-17T14:00:23.978+01:00,arcana-server-update.service,activación completada
+2026-12-17T14:30:23.099+01:00,arcana-server-update.service,inicio
+2026-12-17T14:30:24.072+01:00,arcana-server-update.service,activación completada
+2026-12-17T15:00:23.090+01:00,arcana-server-update.service,inicio
+2026-12-17T15:00:23.945+01:00,arcana-server-update.service,activación completada
+2026-12-17T15:30:23.096+01:00,arcana-server-update.service,inicio
+2026-12-17T15:30:23.985+01:00,arcana-server-update.service,activación completada
+2026-12-17T16:00:31.887+01:00,arcana-server-update.service,inicio
+2026-12-17T16:00:32.823+01:00,arcana-server-update.service,activación completada
+2026-12-17T16:30:23.097+01:00,arcana-server-update.service,inicio
+2026-12-17T16:30:23.961+01:00,arcana-server-update.service,activación completada
+2026-12-17T17:00:19.391+01:00,arcana-server-update.service,inicio
+2026-12-17T17:00:20.240+01:00,arcana-server-update.service,activación completada
+2026-12-17T17:30:39.423+01:00,arcana-server-update.service,inicio
+2026-12-17T17:30:40.283+01:00,arcana-server-update.service,activación completada
+2026-12-17T18:00:53.409+01:00,arcana-server-update.service,inicio
+2026-12-17T18:00:54.749+01:00,arcana-server-update.service,activación completada
+2026-12-17T18:30:09.033+01:00,arcana-server-update.service,inicio
+2026-12-17T18:30:10.019+01:00,arcana-server-update.service,activación completada
+2026-12-17T19:00:31.932+01:00,arcana-server-update.service,inicio
+2026-12-17T19:00:32.837+01:00,arcana-server-update.service,activación completada
+2026-12-17T19:30:23.095+01:00,arcana-server-update.service,inicio
+2026-12-17T19:30:23.988+01:00,arcana-server-update.service,activación completada
+2026-12-17T20:00:21.920+01:00,arcana-server-update.service,inicio
+2026-12-17T20:00:22.815+01:00,arcana-server-update.service,activación completada
+2026-12-17T20:30:23.089+01:00,arcana-server-update.service,inicio
+2026-12-17T20:30:23.906+01:00,arcana-server-update.service,activación completada
+2026-12-17T21:00:23.091+01:00,arcana-server-update.service,inicio
+2026-12-17T21:00:23.967+01:00,arcana-server-update.service,activación completada
+2026-12-17T21:30:23.091+01:00,arcana-server-update.service,inicio
+2026-12-17T21:30:24.018+01:00,arcana-server-update.service,activación completada
+2026-12-17T22:00:34.047+01:00,arcana-server-update.service,inicio
+2026-12-17T22:00:35.084+01:00,arcana-server-update.service,activación completada
+2026-12-17T22:30:09.140+01:00,arcana-server-update.service,inicio
+2026-12-17T22:30:09.968+01:00,arcana-server-update.service,activación completada
+2026-12-17T23:00:39.437+01:00,arcana-server-update.service,inicio
+2026-12-17T23:00:40.333+01:00,arcana-server-update.service,activación completada
+2026-12-17T23:30:34.047+01:00,arcana-server-update.service,inicio
+2026-12-17T23:30:34.892+01:00,arcana-server-update.service,activación completada
+2026-12-18T00:00:39.281+01:00,arcana-server-update.service,inicio
+2026-12-18T00:00:40.146+01:00,arcana-server-update.service,activación completada
+2026-12-18T00:30:31.817+01:00,arcana-server-update.service,inicio
+2026-12-18T00:30:32.694+01:00,arcana-server-update.service,activación completada
+2026-12-18T01:00:23.096+01:00,arcana-server-update.service,inicio
+2026-12-18T01:00:24.126+01:00,arcana-server-update.service,activación completada
+2026-12-18T01:30:23.096+01:00,arcana-server-update.service,inicio
+2026-12-18T01:30:23.949+01:00,arcana-server-update.service,activación completada
+2026-12-18T02:00:01.922+01:00,arcana-server-update.service,inicio
+2026-12-18T02:00:02.818+01:00,arcana-server-update.service,activación completada
+2026-12-18T02:30:23.096+01:00,arcana-server-update.service,inicio
+2026-12-18T02:30:23.950+01:00,arcana-server-update.service,activación completada
+2026-12-18T03:00:08.138+01:00,arcana-server-update.service,inicio
+2026-12-18T03:00:08.995+01:00,arcana-server-update.service,activación completada
+2026-12-18T03:30:17.299+01:00,arcana-server-update.service,inicio
+2026-12-18T03:30:18.362+01:00,arcana-server-update.service,activación completada
+2026-12-18T04:00:28.799+01:00,arcana-server-update.service,inicio
+2026-12-18T04:00:29.687+01:00,arcana-server-update.service,activación completada
+2026-12-18T04:30:14.081+01:00,arcana-server-update.service,inicio
+2026-12-18T04:30:14.958+01:00,arcana-server-update.service,activación completada
+2026-12-18T05:00:23.095+01:00,arcana-server-update.service,inicio
+2026-12-18T05:00:23.980+01:00,arcana-server-update.service,activación completada
+2026-12-18T05:30:22.101+01:00,arcana-server-update.service,inicio
+2026-12-18T05:30:23.018+01:00,arcana-server-update.service,activación completada
+2026-12-18T06:00:09.388+01:00,arcana-server-update.service,inicio
+2026-12-18T06:00:13.269+01:00,arcana-server-update.service,activación completada
+2026-12-18T06:30:23.095+01:00,arcana-server-update.service,inicio
+2026-12-18T06:30:24.130+01:00,arcana-server-update.service,activación completada
+2026-12-18T07:00:29.349+01:00,arcana-server-update.service,inicio
+2026-12-18T07:00:30.257+01:00,arcana-server-update.service,activación completada
+2026-12-18T07:30:23.097+01:00,arcana-server-update.service,inicio
+2026-12-18T07:30:23.963+01:00,arcana-server-update.service,activación completada
+2026-12-18T08:00:23.099+01:00,arcana-server-update.service,inicio
+2026-12-18T08:00:24.049+01:00,arcana-server-update.service,activación completada
+2026-12-18T08:30:37.491+01:00,arcana-server-update.service,inicio
+2026-12-18T08:30:38.349+01:00,arcana-server-update.service,activación completada
+2026-12-18T09:00:23.095+01:00,arcana-server-update.service,inicio
+2026-12-18T09:00:24.071+01:00,arcana-server-update.service,activación completada
+2026-12-18T09:30:23.095+01:00,arcana-server-update.service,inicio
+2026-12-18T09:30:23.946+01:00,arcana-server-update.service,activación completada
+2026-12-18T10:00:44.057+01:00,arcana-server-update.service,inicio
+2026-12-18T10:00:44.994+01:00,arcana-server-update.service,activación completada
+2026-12-18T10:30:14.081+01:00,arcana-server-update.service,inicio
+2026-12-18T10:30:15.073+01:00,arcana-server-update.service,activación completada
+2026-12-18T11:00:14.124+01:00,arcana-server-update.service,inicio
+2026-12-18T11:00:15.035+01:00,arcana-server-update.service,activación completada
+2026-12-18T11:30:23.095+01:00,arcana-server-update.service,inicio
+2026-12-18T11:30:24.029+01:00,arcana-server-update.service,activación completada
+2026-12-18T12:00:23.090+01:00,arcana-server-update.service,inicio
+2026-12-18T12:00:23.966+01:00,arcana-server-update.service,activación completada
+2026-12-18T12:30:23.096+01:00,arcana-server-update.service,inicio
+2026-12-18T12:30:23.933+01:00,arcana-server-update.service,activación completada
+2026-12-18T13:00:23.099+01:00,arcana-server-update.service,inicio
+2026-12-18T13:00:23.995+01:00,arcana-server-update.service,activación completada
+2026-12-18T13:30:23.099+01:00,arcana-server-update.service,inicio
+2026-12-18T13:30:24.010+01:00,arcana-server-update.service,activación completada
+2026-12-18T14:00:23.095+01:00,arcana-server-update.service,inicio
+2026-12-18T14:00:24.014+01:00,arcana-server-update.service,activación completada
+2026-12-18T14:30:23.095+01:00,arcana-server-update.service,inicio
+2026-12-18T14:30:24.093+01:00,arcana-server-update.service,activación completada
+2026-12-18T15:00:23.095+01:00,arcana-server-update.service,inicio
+2026-12-18T15:00:23.980+01:00,arcana-server-update.service,activación completada
+2026-12-18T15:30:32.095+01:00,arcana-server-update.service,inicio
+2026-12-18T15:30:33.292+01:00,arcana-server-update.service,activación completada
+2026-12-18T16:00:09.381+01:00,arcana-server-update.service,inicio
+2026-12-18T16:00:10.256+01:00,arcana-server-update.service,activación completada
+2026-12-18T16:30:23.096+01:00,arcana-server-update.service,inicio
+2026-12-18T16:30:23.954+01:00,arcana-server-update.service,activación completada
+2026-12-18T17:00:09.177+01:00,arcana-server-update.service,inicio
+2026-12-18T17:00:10.027+01:00,arcana-server-update.service,activación completada
+2026-12-18T17:30:23.102+01:00,arcana-server-update.service,inicio
+2026-12-18T17:30:24.080+01:00,arcana-server-update.service,activación completada
+2026-12-18T18:00:09.126+01:00,arcana-server-update.service,inicio
+2026-12-18T18:00:09.999+01:00,arcana-server-update.service,activación completada
+2026-12-18T18:30:23.095+01:00,arcana-server-update.service,inicio
+2026-12-18T18:30:24.014+01:00,arcana-server-update.service,activación completada
+2026-12-18T19:00:36.351+01:00,arcana-server-update.service,inicio
+2026-12-18T19:00:37.277+01:00,arcana-server-update.service,activación completada
+2026-12-18T19:30:23.096+01:00,arcana-server-update.service,inicio
+2026-12-18T19:30:23.940+01:00,arcana-server-update.service,activación completada
+2026-12-18T20:00:23.095+01:00,arcana-server-update.service,inicio
+2026-12-18T20:00:24.068+01:00,arcana-server-update.service,activación completada
+2026-12-18T20:30:23.095+01:00,arcana-server-update.service,inicio
+2026-12-18T20:30:23.986+01:00,arcana-server-update.service,activación completada
+2026-12-18T21:00:09.415+01:00,arcana-server-update.service,inicio
+2026-12-18T21:00:10.251+01:00,arcana-server-update.service,activación completada
+2026-12-18T21:30:23.096+01:00,arcana-server-update.service,inicio
+2026-12-18T21:30:23.961+01:00,arcana-server-update.service,activación completada
+2026-12-18T22:00:23.099+01:00,arcana-server-update.service,inicio
+2026-12-18T22:00:24.303+01:00,arcana-server-update.service,activación completada
+2026-12-18T22:30:39.227+01:00,arcana-server-update.service,inicio
+2026-12-18T22:30:40.031+01:00,arcana-server-update.service,activación completada
+2026-12-18T23:00:23.095+01:00,arcana-server-update.service,inicio
+2026-12-18T23:00:24.029+01:00,arcana-server-update.service,activación completada
+2026-12-18T23:30:09.239+01:00,arcana-server-update.service,inicio
+2026-12-18T23:30:10.049+01:00,arcana-server-update.service,activación completada
+2026-12-19T00:00:39.491+01:00,arcana-server-update.service,inicio
+2026-12-19T00:00:40.352+01:00,arcana-server-update.service,activación completada
+2026-12-19T00:30:39.359+01:00,arcana-server-update.service,inicio
+2026-12-19T00:30:40.190+01:00,arcana-server-update.service,activación completada
+2026-12-19T01:00:14.056+01:00,arcana-server-update.service,inicio
+2026-12-19T01:00:15.329+01:00,arcana-server-update.service,activación completada
+2026-12-19T01:30:44.057+01:00,arcana-server-update.service,inicio
+2026-12-19T01:30:45.028+01:00,arcana-server-update.service,activación completada
+2026-12-19T02:00:23.096+01:00,arcana-server-update.service,inicio
+2026-12-19T02:00:23.982+01:00,arcana-server-update.service,activación completada
+2026-12-19T02:30:23.097+01:00,arcana-server-update.service,inicio
+2026-12-19T02:30:23.967+01:00,arcana-server-update.service,activación completada
+2026-12-19T03:00:14.050+01:00,arcana-server-update.service,inicio
+2026-12-19T03:00:15.074+01:00,arcana-server-update.service,activación completada
+2026-12-19T03:30:17.665+01:00,arcana-server-update.service,inicio
+2026-12-19T03:30:18.684+01:00,arcana-server-update.service,activación completada
+2026-12-19T04:00:21.048+01:00,arcana-server-update.service,inicio
+2026-12-19T04:00:22.049+01:00,arcana-server-update.service,activación completada
+2026-12-19T04:30:34.182+01:00,arcana-server-update.service,inicio
+2026-12-19T04:30:35.104+01:00,arcana-server-update.service,activación completada
+2026-12-19T05:00:09.305+01:00,arcana-server-update.service,inicio
+2026-12-19T05:00:10.172+01:00,arcana-server-update.service,activación completada
+2026-12-19T05:30:34.055+01:00,arcana-server-update.service,inicio
+2026-12-19T05:30:34.898+01:00,arcana-server-update.service,activación completada
+2026-12-19T06:00:15.065+01:00,arcana-server-update.service,inicio
+2026-12-19T06:00:18.965+01:00,arcana-server-update.service,activación completada
+2026-12-19T06:30:39.113+01:00,arcana-server-update.service,inicio
+2026-12-19T06:30:39.954+01:00,arcana-server-update.service,activación completada
+2026-12-19T07:00:23.095+01:00,arcana-server-update.service,inicio
+2026-12-19T07:00:24.031+01:00,arcana-server-update.service,activación completada
+2026-12-19T07:30:23.096+01:00,arcana-server-update.service,inicio
+2026-12-19T07:30:23.956+01:00,arcana-server-update.service,activación completada
+2026-12-19T08:00:23.095+01:00,arcana-server-update.service,inicio
+2026-12-19T08:00:23.945+01:00,arcana-server-update.service,activación completada
+2026-12-19T08:30:39.343+01:00,arcana-server-update.service,inicio
+2026-12-19T08:30:40.196+01:00,arcana-server-update.service,activación completada
+2026-12-19T09:00:27.142+01:00,arcana-server-update.service,inicio
+2026-12-19T09:00:28.023+01:00,arcana-server-update.service,activación completada
+2026-12-19T09:30:29.890+01:00,arcana-server-update.service,inicio
+2026-12-19T09:30:30.753+01:00,arcana-server-update.service,activación completada
+2026-12-19T10:00:44.054+01:00,arcana-server-update.service,inicio
+2026-12-19T10:00:44.959+01:00,arcana-server-update.service,activación completada
+2026-12-19T10:30:23.095+01:00,arcana-server-update.service,inicio
+2026-12-19T10:30:24.028+01:00,arcana-server-update.service,activación completada
+2026-12-19T11:00:23.096+01:00,arcana-server-update.service,inicio
+2026-12-19T11:00:23.975+01:00,arcana-server-update.service,activación completada
+2026-12-19T11:30:23.096+01:00,arcana-server-update.service,inicio
+2026-12-19T11:30:23.969+01:00,arcana-server-update.service,activación completada
+2026-12-19T12:00:23.095+01:00,arcana-server-update.service,inicio
+2026-12-19T12:00:23.958+01:00,arcana-server-update.service,activación completada
+2026-12-19T12:30:09.181+01:00,arcana-server-update.service,inicio
+2026-12-19T12:30:10.080+01:00,arcana-server-update.service,activación completada
+2026-12-19T13:00:23.096+01:00,arcana-server-update.service,inicio
+2026-12-19T13:00:23.943+01:00,arcana-server-update.service,activación completada
+2026-12-19T13:30:09.209+01:00,arcana-server-update.service,inicio
+2026-12-19T13:30:10.061+01:00,arcana-server-update.service,activación completada
+2026-12-19T14:00:23.100+01:00,arcana-server-update.service,inicio
+2026-12-19T14:00:23.985+01:00,arcana-server-update.service,activación completada
+2026-12-19T14:30:23.096+01:00,arcana-server-update.service,inicio
+2026-12-19T14:33:52.242+01:00,arcana-server-update.service,nueva generación activa
+2026-12-19T14:33:52.298+01:00,arcana-server-update.service,activación completada
+2026-12-19T15:00:23.097+01:00,arcana-server-update.service,inicio
+2026-12-19T15:00:23.972+01:00,arcana-server-update.service,activación completada
+2026-12-19T15:30:23.089+01:00,arcana-server-update.service,inicio
+2026-12-19T15:30:23.902+01:00,arcana-server-update.service,activación completada
+2026-12-19T16:00:13.302+01:00,arcana-server-update.service,inicio
+2026-12-19T16:00:13.897+01:00,arcana-server-update.service,activación completada
+2026-12-19T16:30:11.055+01:00,arcana-server-update.service,inicio
+2026-12-19T16:30:11.886+01:00,arcana-server-update.service,activación completada
+2026-12-19T17:00:23.091+01:00,arcana-server-update.service,inicio
+2026-12-19T17:00:23.963+01:00,arcana-server-update.service,activación completada
+2026-12-19T17:30:23.095+01:00,arcana-server-update.service,inicio
+2026-12-19T17:30:23.922+01:00,arcana-server-update.service,activación completada
+2026-12-19T18:00:14.096+01:00,arcana-server-update.service,inicio
+2026-12-19T18:00:15.054+01:00,arcana-server-update.service,activación completada
+2026-12-19T18:30:23.097+01:00,arcana-server-update.service,inicio
+2026-12-19T18:30:23.939+01:00,arcana-server-update.service,activación completada
+2026-12-19T19:00:09.345+01:00,arcana-server-update.service,inicio
+2026-12-19T19:00:10.209+01:00,arcana-server-update.service,activación completada
+2026-12-19T19:30:14.049+01:00,arcana-server-update.service,inicio
+2026-12-19T19:30:14.925+01:00,arcana-server-update.service,activación completada
+2026-12-19T20:00:23.097+01:00,arcana-server-update.service,inicio
+2026-12-19T20:00:23.937+01:00,arcana-server-update.service,activación completada
+2026-12-19T20:30:09.212+01:00,arcana-server-update.service,inicio
+2026-12-19T20:30:10.042+01:00,arcana-server-update.service,activación completada
+2026-12-19T21:00:44.054+01:00,arcana-server-update.service,inicio
+2026-12-19T21:00:44.998+01:00,arcana-server-update.service,activación completada
+2026-12-19T21:30:20.731+01:00,arcana-server-update.service,inicio
+2026-12-19T21:30:21.542+01:00,arcana-server-update.service,activación completada
+2026-12-19T22:00:14.110+01:00,arcana-server-update.service,inicio
+2026-12-19T22:00:15.161+01:00,arcana-server-update.service,activación completada
+2026-12-19T22:30:29.177+01:00,arcana-server-update.service,inicio
+2026-12-19T22:30:30.180+01:00,arcana-server-update.service,activación completada
+2026-12-19T23:00:14.162+01:00,arcana-server-update.service,inicio
+2026-12-19T23:00:15.066+01:00,arcana-server-update.service,activación completada
+2026-12-19T23:30:23.089+01:00,arcana-server-update.service,inicio
+2026-12-19T23:30:23.906+01:00,arcana-server-update.service,activación completada
+2026-12-20T00:00:23.095+01:00,arcana-server-update.service,inicio
+2026-12-20T00:00:23.959+01:00,arcana-server-update.service,activación completada
+2026-12-20T00:30:23.092+01:00,arcana-server-update.service,inicio
+2026-12-20T00:30:25.429+01:00,arcana-server-update.service,activación completada
+2026-12-20T01:00:23.099+01:00,arcana-server-update.service,inicio
+2026-12-20T01:00:24.084+01:00,arcana-server-update.service,activación completada
+2026-12-20T01:30:43.145+01:00,arcana-server-update.service,inicio
+2026-12-20T01:30:43.944+01:00,arcana-server-update.service,activación completada
+2026-12-20T02:00:23.089+01:00,arcana-server-update.service,inicio
+2026-12-20T02:00:30.216+01:00,arcana-server-update.service,activación fallida
+2026-12-20T02:30:09.165+01:00,arcana-server-update.service,inicio
+2026-12-20T02:30:09.990+01:00,arcana-server-update.service,activación completada
+2026-12-20T03:00:26.799+01:00,arcana-server-update.service,inicio
+2026-12-20T03:00:27.960+01:00,arcana-server-update.service,activación completada
+2026-12-20T03:30:06.799+01:00,arcana-server-update.service,inicio
+2026-12-20T03:30:07.818+01:00,arcana-server-update.service,activación completada
+2026-12-20T04:00:19.549+01:00,arcana-server-update.service,inicio
+2026-12-20T04:00:20.539+01:00,arcana-server-update.service,activación completada
+2026-12-20T04:30:23.092+01:00,arcana-server-update.service,inicio
+2026-12-20T04:30:24.229+01:00,arcana-server-update.service,activación completada
+2026-12-20T05:00:23.096+01:00,arcana-server-update.service,inicio
+2026-12-20T05:00:24.084+01:00,arcana-server-update.service,activación completada
+2026-12-20T05:30:09.167+01:00,arcana-server-update.service,inicio
+2026-12-20T05:30:09.987+01:00,arcana-server-update.service,activación completada
+2026-12-20T06:00:14.057+01:00,arcana-server-update.service,inicio
+2026-12-20T06:00:19.983+01:00,arcana-server-update.service,activación completada
+2026-12-20T06:30:23.095+01:00,arcana-server-update.service,inicio
+2026-12-20T06:30:23.979+01:00,arcana-server-update.service,activación completada
+2026-12-20T07:00:04.057+01:00,arcana-server-update.service,inicio
+2026-12-20T07:00:05.048+01:00,arcana-server-update.service,activación completada
+2026-12-20T07:30:23.089+01:00,arcana-server-update.service,inicio
+2026-12-20T07:30:23.957+01:00,arcana-server-update.service,activación completada
+2026-12-20T08:00:23.095+01:00,arcana-server-update.service,inicio
+2026-12-20T08:00:23.948+01:00,arcana-server-update.service,activación completada
+2026-12-20T08:30:44.051+01:00,arcana-server-update.service,inicio
+2026-12-20T08:30:45.027+01:00,arcana-server-update.service,activación completada
+2026-12-20T09:00:23.096+01:00,arcana-server-update.service,inicio
+2026-12-20T09:00:23.924+01:00,arcana-server-update.service,activación completada
+2026-12-20T09:30:13.304+01:00,arcana-server-update.service,inicio
+2026-12-20T09:30:14.179+01:00,arcana-server-update.service,activación completada
+2026-12-20T10:00:23.099+01:00,arcana-server-update.service,inicio
+2026-12-20T10:00:24.049+01:00,arcana-server-update.service,activación completada
+2026-12-20T10:30:44.053+01:00,arcana-server-update.service,inicio
+2026-12-20T10:30:44.935+01:00,arcana-server-update.service,activación completada
+2026-12-20T11:00:23.091+01:00,arcana-server-update.service,inicio
+2026-12-20T11:00:23.964+01:00,arcana-server-update.service,activación completada
+2026-12-20T11:30:23.096+01:00,arcana-server-update.service,inicio
+2026-12-20T11:30:23.972+01:00,arcana-server-update.service,activación completada
+2026-12-20T12:00:23.091+01:00,arcana-server-update.service,inicio
+2026-12-20T12:00:23.933+01:00,arcana-server-update.service,activación completada
+2026-12-20T12:30:23.095+01:00,arcana-server-update.service,inicio
+2026-12-20T12:30:23.899+01:00,arcana-server-update.service,activación completada
+2026-12-20T13:00:23.097+01:00,arcana-server-update.service,inicio
+2026-12-20T13:00:23.963+01:00,arcana-server-update.service,activación completada
+2026-12-20T13:30:23.095+01:00,arcana-server-update.service,inicio
+2026-12-20T13:30:23.938+01:00,arcana-server-update.service,activación completada
+2026-12-20T14:00:23.096+01:00,arcana-server-update.service,inicio
+2026-12-20T14:00:23.989+01:00,arcana-server-update.service,activación completada
+2026-12-20T14:30:09.336+01:00,arcana-server-update.service,inicio
+2026-12-20T14:30:10.189+01:00,arcana-server-update.service,activación completada
+2026-12-20T15:00:23.089+01:00,arcana-server-update.service,inicio
+2026-12-20T15:00:23.951+01:00,arcana-server-update.service,activación completada
+2026-12-20T15:30:31.946+01:00,arcana-server-update.service,inicio
+2026-12-20T15:30:32.796+01:00,arcana-server-update.service,activación completada
+2026-12-20T16:00:23.091+01:00,arcana-server-update.service,inicio
+2026-12-20T16:00:23.990+01:00,arcana-server-update.service,activación completada
+2026-12-20T16:30:23.099+01:00,arcana-server-update.service,inicio
+2026-12-20T16:30:24.034+01:00,arcana-server-update.service,activación completada
+2026-12-20T17:00:23.095+01:00,arcana-server-update.service,inicio
+2026-12-20T17:02:03.550+01:00,arcana-server-update.service,nueva generación activa
+2026-12-20T17:02:03.601+01:00,arcana-server-update.service,activación completada
+2026-12-20T17:30:23.096+01:00,arcana-server-update.service,inicio
+2026-12-20T17:31:49.575+01:00,arcana-server-update.service,nueva generación activa
+2026-12-20T17:31:49.724+01:00,arcana-server-update.service,activación completada
+2026-12-20T18:00:09.297+01:00,arcana-server-update.service,inicio
+2026-12-20T18:00:10.151+01:00,arcana-server-update.service,activación completada
+2026-12-20T18:30:23.103+01:00,arcana-server-update.service,inicio
+2026-12-20T18:30:24.103+01:00,arcana-server-update.service,activación completada
+2026-12-20T19:00:23.089+01:00,arcana-server-update.service,inicio
+2026-12-20T19:00:23.921+01:00,arcana-server-update.service,activación completada
+2026-12-20T19:30:23.089+01:00,arcana-server-update.service,inicio
+2026-12-20T19:30:23.942+01:00,arcana-server-update.service,activación completada
+2026-12-20T20:00:23.099+01:00,arcana-server-update.service,inicio
+2026-12-20T20:00:24.081+01:00,arcana-server-update.service,activación completada
+2026-12-20T20:30:44.048+01:00,arcana-server-update.service,inicio
+2026-12-20T20:30:44.827+01:00,arcana-server-update.service,activación completada
+2026-12-20T21:00:39.221+01:00,arcana-server-update.service,inicio
+2026-12-20T21:00:40.087+01:00,arcana-server-update.service,activación completada
+2026-12-20T21:30:23.103+01:00,arcana-server-update.service,inicio
+2026-12-20T21:30:24.033+01:00,arcana-server-update.service,activación completada
+2026-12-20T22:00:23.090+01:00,arcana-server-update.service,inicio
+2026-12-20T22:00:23.903+01:00,arcana-server-update.service,activación completada
+2026-12-20T22:30:14.078+01:00,arcana-server-update.service,inicio
+2026-12-20T22:30:15.369+01:00,arcana-server-update.service,activación completada
+2026-12-20T23:00:39.541+01:00,arcana-server-update.service,inicio
+2026-12-20T23:00:40.360+01:00,arcana-server-update.service,activación completada
+2026-12-20T23:30:31.894+01:00,arcana-server-update.service,inicio
+2026-12-20T23:30:32.753+01:00,arcana-server-update.service,activación completada
+2026-12-21T00:00:23.104+01:00,arcana-server-update.service,inicio
+2026-12-21T00:00:24.031+01:00,arcana-server-update.service,activación completada
+2026-12-21T00:30:23.096+01:00,arcana-server-update.service,inicio
+2026-12-21T00:30:23.894+01:00,arcana-server-update.service,activación completada
+2026-12-21T01:00:02.083+01:00,arcana-server-update.service,inicio
+2026-12-21T01:00:03.280+01:00,arcana-server-update.service,activación completada
+2026-12-21T01:30:23.091+01:00,arcana-server-update.service,inicio
+2026-12-21T01:30:23.902+01:00,arcana-server-update.service,activación completada
+2026-12-21T02:00:19.263+01:00,arcana-server-update.service,inicio
+2026-12-21T02:01:49.442+01:00,arcana-server-update.service,nueva generación activa
+2026-12-21T02:01:49.510+01:00,arcana-server-update.service,activación completada
+2026-12-21T02:30:39.299+01:00,arcana-server-update.service,inicio
+2026-12-21T02:30:40.165+01:00,arcana-server-update.service,activación completada
+2026-12-21T03:00:26.299+01:00,arcana-server-update.service,inicio
+2026-12-21T03:00:27.199+01:00,arcana-server-update.service,activación completada
+2026-12-21T03:30:06.549+01:00,arcana-server-update.service,inicio
+2026-12-21T03:30:07.535+01:00,arcana-server-update.service,activación completada
+2026-12-21T04:00:32.304+01:00,arcana-server-update.service,inicio
+2026-12-21T04:00:33.216+01:00,arcana-server-update.service,activación completada
+2026-12-21T04:30:23.095+01:00,arcana-server-update.service,inicio
+2026-12-21T04:30:24.149+01:00,arcana-server-update.service,activación completada
+2026-12-21T05:00:23.096+01:00,arcana-server-update.service,inicio
+2026-12-21T05:00:24.043+01:00,arcana-server-update.service,activación completada
+2026-12-21T05:30:31.933+01:00,arcana-server-update.service,inicio
+2026-12-21T05:30:32.723+01:00,arcana-server-update.service,activación completada
+2026-12-21T06:00:17.277+01:00,arcana-server-update.service,inicio
+2026-12-21T06:00:20.943+01:00,arcana-server-update.service,activación completada
+2026-12-21T06:30:44.054+01:00,arcana-server-update.service,inicio
+2026-12-21T06:30:44.993+01:00,arcana-server-update.service,activación completada
+2026-12-21T07:00:23.096+01:00,arcana-server-update.service,inicio
+2026-12-21T07:00:23.955+01:00,arcana-server-update.service,activación completada
+2026-12-21T07:30:23.089+01:00,arcana-server-update.service,inicio
+2026-12-21T07:30:23.957+01:00,arcana-server-update.service,activación completada
+2026-12-21T08:00:09.071+01:00,arcana-server-update.service,inicio
+2026-12-21T08:00:10.048+01:00,arcana-server-update.service,activación completada
+2026-12-21T08:30:23.099+01:00,arcana-server-update.service,inicio
+2026-12-21T08:30:24.075+01:00,arcana-server-update.service,activación completada
+2026-12-21T09:00:23.089+01:00,arcana-server-update.service,inicio
+2026-12-21T09:00:23.969+01:00,arcana-server-update.service,activación completada
+2026-12-21T09:30:23.089+01:00,arcana-server-update.service,inicio
+2026-12-21T09:30:23.933+01:00,arcana-server-update.service,activación completada
+2026-12-21T10:00:24.304+01:00,arcana-server-update.service,inicio
+2026-12-21T10:00:25.175+01:00,arcana-server-update.service,activación completada
+2026-12-21T10:30:44.062+01:00,arcana-server-update.service,inicio
+2026-12-21T10:30:44.997+01:00,arcana-server-update.service,activación completada
+2026-12-21T11:00:39.129+01:00,arcana-server-update.service,inicio
+2026-12-21T11:02:14.896+01:00,arcana-server-update.service,nueva generación activa
+2026-12-21T11:02:14.945+01:00,arcana-server-update.service,activación completada
+2026-12-21T11:30:23.096+01:00,arcana-server-update.service,inicio
+2026-12-21T11:30:24.119+01:00,arcana-server-update.service,activación completada
+2026-12-21T12:00:23.096+01:00,arcana-server-update.service,inicio
+2026-12-21T12:00:23.950+01:00,arcana-server-update.service,activación completada
+2026-12-21T12:30:21.048+01:00,arcana-server-update.service,inicio
+2026-12-21T12:30:21.957+01:00,arcana-server-update.service,activación completada
+2026-12-21T13:00:30.052+01:00,arcana-server-update.service,inicio
+2026-12-21T13:00:31.228+01:00,arcana-server-update.service,activación completada
+2026-12-21T13:30:06.799+01:00,arcana-server-update.service,inicio
+2026-12-21T13:30:07.868+01:00,arcana-server-update.service,activación completada
+2026-12-21T14:00:01.551+01:00,arcana-server-update.service,inicio
+2026-12-21T14:00:02.560+01:00,arcana-server-update.service,activación completada
+2026-12-21T14:30:23.105+01:00,arcana-server-update.service,inicio
+2026-12-21T14:30:25.282+01:00,arcana-server-update.service,activación completada
+2026-12-21T15:00:23.099+01:00,arcana-server-update.service,inicio
+2026-12-21T15:00:24.028+01:00,arcana-server-update.service,activación completada
+2026-12-21T15:30:23.095+01:00,arcana-server-update.service,inicio
+2026-12-21T15:30:23.970+01:00,arcana-server-update.service,activación completada
+2026-12-21T16:00:23.102+01:00,arcana-server-update.service,inicio
+2026-12-21T16:00:24.082+01:00,arcana-server-update.service,activación completada
+2026-12-21T16:30:21.801+01:00,arcana-server-update.service,inicio
+2026-12-21T16:30:22.824+01:00,arcana-server-update.service,activación completada
+2026-12-21T17:00:20.550+01:00,arcana-server-update.service,inicio
+2026-12-21T17:00:21.578+01:00,arcana-server-update.service,activación completada
+2026-12-21T17:30:20.575+01:00,arcana-server-update.service,inicio
+2026-12-21T17:30:21.466+01:00,arcana-server-update.service,activación completada
+2026-12-21T18:00:30.518+01:00,arcana-server-update.service,inicio
+2026-12-21T18:00:31.428+01:00,arcana-server-update.service,activación completada
+2026-12-21T18:30:14.548+01:00,arcana-server-update.service,inicio
+2026-12-21T18:30:15.596+01:00,arcana-server-update.service,activación completada
+2026-12-21T19:00:11.299+01:00,arcana-server-update.service,inicio
+2026-12-21T19:00:12.336+01:00,arcana-server-update.service,activación completada
+2026-12-21T19:30:23.089+01:00,arcana-server-update.service,inicio
+2026-12-21T19:30:23.929+01:00,arcana-server-update.service,activación completada
+2026-12-21T20:00:22.075+01:00,arcana-server-update.service,inicio
+2026-12-21T20:00:22.980+01:00,arcana-server-update.service,activación completada
+2026-12-21T20:30:24.050+01:00,arcana-server-update.service,inicio
+2026-12-21T20:30:25.112+01:00,arcana-server-update.service,activación completada
+2026-12-21T21:00:23.100+01:00,arcana-server-update.service,inicio
+2026-12-21T21:00:24.084+01:00,arcana-server-update.service,activación completada
+2026-12-21T21:30:23.095+01:00,arcana-server-update.service,inicio
+2026-12-21T21:30:23.980+01:00,arcana-server-update.service,activación completada
+2026-12-21T22:00:41.084+01:00,arcana-server-update.service,inicio
+2026-12-21T22:00:42.015+01:00,arcana-server-update.service,activación completada
+2026-12-21T22:30:15.964+01:00,arcana-server-update.service,inicio
+2026-12-21T22:30:16.854+01:00,arcana-server-update.service,activación completada
+2026-12-21T23:00:17.560+01:00,arcana-server-update.service,inicio
+2026-12-21T23:01:58.850+01:00,arcana-server-update.service,nueva generación activa
+2026-12-21T23:01:58.908+01:00,arcana-server-update.service,activación completada
+2026-12-21T23:30:23.091+01:00,arcana-server-update.service,inicio
+2026-12-21T23:30:24.060+01:00,arcana-server-update.service,activación completada

@@ -1,5 +1,7 @@
 # Arcana Arena
 
+[Cronología semanal del servidor y diagramas de sus scripts](docs/operacion/README.md)
+
 **Juego multijugador de combate mágico en tiempo real para Windows y Android.**
 
 El código de la versión **0.29.78** utiliza Godot **4.5.2 .NET**, **C# / .NET 10** y el protocolo de red **48**. Todas las partidas se juegan en un servidor autoritativo ASP.NET Core. El acceso con Google y la progresión utilizan Firebase.
