@@ -86,7 +86,7 @@ public sealed partial class GameWorld
             foreach (var slot in Enum.GetValues<EquipmentSlot>())
                 scenario.World.GrantDefenseItem(scenario.Player,
                     EquipmentCatalogue.Generate(random, tier: ItemTier.Gold, slot: slot));
-            scenario.World._defenders[scenario.Player.Id].Gold = 240;
+            scenario.World._defenders[scenario.Player.Id].Gold = 1000;
             scenario.World.AddPlayer("Aliado de ejemplo", 0, bot: true);
             scenario.World._events.Clear();
             return scenario;

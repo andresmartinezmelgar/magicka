@@ -7,7 +7,8 @@ namespace Arcana.Client;
 /// aplicar el layout de juego, también cuando el viewport cambia de tamaño.</summary>
 public partial class SurvivalOverviewPanel : Control
 {
-    private sealed record GuideStep(OverviewScene Scene, string Target, string Title, string Text, bool Optional = false);
+    private sealed record GuideStep(OverviewScene Scene, string Target, string Title, string Text,
+        bool Optional = false, OverviewScene? After = null, string? Result = null, int? Choice = null);
     private readonly List<GuideStep> _steps = [];
     private SurvivalOverviewPreview _preview = null!;
     private Action? _cancel;
@@ -19,7 +20,14 @@ public partial class SurvivalOverviewPanel : Control
     private Button _next = null!;
     private CheckButton _repeatCheck = null!;
     private Rect2? _highlight, _pointerBounds;
-    private Vector2? _pointerTip;
+    private Vector2? _pointerTip, _renderTip;
+    private Vector2 _motionStart;
+    private Control _handLayer = null!;
+    private string _targetName = "";
+    private int _stage;
+    private bool _demoSucceeded;
+    internal bool DemoSucceeded => _demoSucceeded;
+    internal Vector2? RenderedPointer => _renderTip;
     private Vector2 _pointerDirection = Vector2.One;
     private float _pointerScale = 1, _tapTime;
     private const float CardPadding = 12, BodyTop = 34, FooterGap = 8, NavHeight = 48;
@@ -44,7 +52,12 @@ public partial class SurvivalOverviewPanel : Control
     internal float TapTime => _tapTime;
     internal Rect2 CalloutRect => _card.GetGlobalRect();
     internal bool OptionalTarget => _steps[_step].Optional;
-    internal string TargetName => _steps[_step].Target;
+    internal string TargetName => _targetName;
+    internal string StepTarget => _steps[_step].Target;
+    internal bool GestureComplete => _stage == 2 && _tapTime >= 1.3f;
+    internal bool ShowingChoices => _stage == 1;
+    internal bool DemonstratesAction => _steps[_step].After != null;
+    internal OverviewScene? ExpectedScene => _steps[_step].After;
 
     internal void Build(SurvivalOverviewPreview preview, bool repeat, bool startMatch, Action cancel, Func<bool, bool> finish)
     {
@@ -90,89 +103,67 @@ public partial class SurvivalOverviewPanel : Control
         }
         Nav("Salir", "OverviewCancel", Cancel); Nav("Atrás", "OverviewBack", Previous);
         _next = Nav("Siguiente", "OverviewNext", Next, true);
+        _handLayer = new Control { MouseFilter = MouseFilterEnum.Ignore, ZIndex = 5 };
+        AddChild(_handLayer); Ui.Full(_handLayer); _handLayer.Draw += DrawPointer;
         Resized += () => _dirty = true;
         RenderStep();
     }
 
     private void BuildSteps()
     {
-        void Add(string target, string title, string description, OverviewScene scene = OverviewScene.Manual, bool optional = false)
-            => _steps.Add(new(scene, target, title, description, optional));
+        void Add(string target, string title, string description, OverviewScene scene = OverviewScene.Manual,
+            bool optional = false, OverviewScene? after = null, string? result = null, int? choice = null)
+            => _steps.Add(new(scene, target, title, description, optional, after, result, choice));
         bool mobile = Ui.IsMobile;
-        Add("HudSurvivalLives", "Tus vidas", "Dispones de dos vidas. Si agotas ambas, dejas de combatir. Esta escena está detenida; aún no has entrado en una partida.");
-        Add("MatchObjective", "Tiempo y amenaza", "Tiempo transcurrido, dificultad y enemigos. Vigila también la aparición del siguiente coloso.");
-        Add("HealthBar", "Vida", "Si se vacía, pierdes una vida. Usa Vida para curarte y evita quedarte rodeado.");
-        Add("ShieldBar", "Escudo", "Absorbe daño mientras está activo. Puedes renovarlo con tus hechizos de protección.");
-        Add("EnergyBar", "Energía", "Las magias especiales consumen energía. Revisa el coste y espera a recuperarla.");
-        Add("DefenseProgress", "Progreso de Supervivencia", "Nivel, experiencia, oro, bajas y vidas. Consigue oro para mejorar poderes y equipo.");
-        Add("DefenseMetrics", "Rendimiento y conexión", "Aquí aparecen los FPS y los datos de red durante una partida online.");
-        if (!mobile) Add("MiniMapPanel", "Minimapa", "En las pantallas donde está visible, orienta tu desplazamiento y localiza objetivos.", optional: true);
+        Add("MatchObjective", "Supervivencia", "Vidas, duración, dificultad y enemigos. Vigila cuándo llega el siguiente coloso.", optional: true);
+        Add("OverviewMeters", "Estado del mago", "Vida, escudo y energía. Cura al mago, renueva su protección y reserva energía para lanzar magias.", optional: true);
+        Add("DefenseSummary", "Progreso", "Nivel, experiencia, oro, bajas y vidas. El oro permite mejorar equipo, habilidades y auras.", optional: true);
         if (mobile)
         {
-            Add("Move", "Movimiento", "Mueve el joystick para escapar de grupos y buscar botín.");
-            Add("Aim", "Dirección del hechizo", "Apunta con este joystick para lanzar hacia los enemigos; las rocas se pueden cargar.");
+            Add("Move", "Movimiento", "El joystick de movimiento desplaza al mago. Se respeta la posición que tengas configurada.", optional: true);
+            Add("Aim", "Apuntar y lanzar", "El joystick de lanzamiento dirige los hechizos. Mantén y suelta para cargar una roca.", optional: true);
         }
-        string[] elements = ["Moja al enemigo y prepara la congelación.", "Cura a tu mago o a un aliado.",
-            "Crea protección personal o barreras, según la mezcla.", "Enfría y congela objetivos mojados.",
-            "Descargas eléctricas; evita lanzarlo mientras estés mojado.", "Haz de energía recto; atraviesa aliados en Supervivencia.",
-            "Lanza rocas. Mantén para cargar y suelta para disparar.", "Quema a los enemigos; sobre ti, sirve para secarte."];
-        foreach (var element in Enum.GetValues<Element>())
-            Add((mobile ? "TouchElement" : "HudElement") + element,
-                Ui.ElementName(element) + (mobile ? "" : " · " + Ui.ElementKey(element)), elements[(int)element]);
-        Add("HudSpellQueue", "Mezcla de elementos", "Puedes seleccionar hasta tres cargas, incluso repetidas. Aquí ves la combinación que vas a lanzar.");
-        if (mobile)
-        {
-            Add("TouchSelf", "Sobre mí", "Aplica la mezcla a tu propio mago: cura, protección o eliminación de estados.");
-            Add("TouchNova", "En área", "Lanza la mezcla alrededor de tu mago; útil cuando los enemigos te rodean.");
-            Add("TouchSpellDefense", "Defensa automática", "Si activas Hechizos automáticos, prepara una combinación defensiva según la situación.", OverviewScene.Automatic);
-            Add("TouchSpellAttack", "Ataque automático", "Prepara una combinación de daño según el enemigo. Puedes regresar a la selección manual desde Menú.", OverviewScene.Automatic);
-        }
-        else Add("HudCastControls", "Cómo lanzar", "Clic derecho: frontal. Botón central: sobre ti. Mayús + derecho: en área. Retroceso borra la combinación.");
-        string[] magicks = ["Aumenta temporalmente la velocidad para escapar o recolocarte.", "Desplázate rápidamente a otro punto.",
-            "Inflige daño en una zona. Puedes dirigirlo al grupo más numeroso.", "Recupera a un aliado cuando hay un objetivo válido y energía suficiente."];
-        for (int i = 0; i < SpellBalance.Magicks.Count(); i++)
-            Add(mobile ? "TouchMagick" + i : i == 2 ? "DesktopMeteorAction" : "HudMagick" + i,
-                SpellBalance.Magicks[i].Name, magicks[i], mobile ? OverviewScene.Automatic : OverviewScene.Manual);
-        var slots = new[] {
-            (EquipmentSlot.Hat, "Gorro"), (EquipmentSlot.Chest, "Pechera"), (EquipmentSlot.Weapon, "Arma"),
-            (EquipmentSlot.GoldRing, "Anillo de oro"), (EquipmentSlot.Boots, "Botas"), (EquipmentSlot.MagicRing, "Anillo mágico") };
-        string[] pieces = ["Consulta los atributos del gorro y sus mejoras.", "Revisa las bonificaciones y protección que aporta la pechera.",
-            "El arma aporta atributos y efectos. Compara los que benefician tus hechizos.", "Consulta los efectos de oro y las mejoras de este anillo.",
-            "Consulta los atributos de las botas; compara las que favorecen tu movilidad.", "Revisa los efectos de esta ranura de apoyo, escudo o magia."];
-        for (int i = 0; i < slots.Length; i++)
-            Add(SurvivalEquipmentHud.Key(slots[i].Item1), slots[i].Item2,
-                pieces[i] + " Pulsa la pieza en una partida para ver sus detalles. El equipo mostrado aquí es de ejemplo.");
-        if (mobile)
-        {
-            Add("TouchUtility0", "Ayuda", "Consulta los controles y hechizos durante la partida.");
-            Add("TouchUtility1", "Clasificación", "Consulta las estadísticas de los participantes.");
-            Add("TouchUtility2", "Menú general", "Abre las opciones y controles generales del juego.");
-        }
-        Add("DefenseShopButton", "Menú de Supervivencia", "Desde aquí compras mejoras y consultas tu progreso. Con un solo humano, el menú pausa la partida.");
-        Add("DefenseTab0", "Partida", "Consulta vidas, tiempo, dificultad y acceso a la guía de botín y enemigos.", OverviewScene.Menu);
-        Add("DefenseTab1", "Equipo", "Abre el inventario temporal de esta partida. Aquí no se modifica tu inventario de cuenta.", OverviewScene.Menu);
-        Add("DefenseTab2", "Poderes", "Compra habilidades automáticas y auras con el oro de la partida.", OverviewScene.Menu);
-        Add("DefenseTab3", "Estadísticas", "Consulta bonificaciones del equipo, mejoras de partida y daño personal.", OverviewScene.Menu);
-        Add("DefenseTab5", "Reliquias", "Consulta las mejoras recogidas y los efectos acumulados durante esta partida.", OverviewScene.Menu);
-        Add("DefenseTab7", "Bots aliados", "Si juegas con bots aliados, puedes consultar su inventario y gestionar sus poderes.", OverviewScene.Menu, optional: true);
-        Add("DefenseMatchResult", "Estado de la partida", "El resumen indica vidas, duración, amenaza y situación de los colosos.", OverviewScene.Match);
-        Add("DefenseGuide", "Guía de botín y enemigos", "Consulta las reglas y los enemigos especiales de Supervivencia desde Partida.", OverviewScene.Match);
-        Add("EquipmentActions", "Opciones de inventario", "Desde Opciones puedes comprar equipo de partida y acceder a la configuración automática.", OverviewScene.Inventory);
-        Add("EquipmentSlotHat", "Equipar y comparar", "Selecciona la ranura del personaje para comparar piezas, equipar o mejorar. La estrella protege los favoritos.", OverviewScene.Inventory);
-        Add("EquipmentItemsTab", "Objetos", "Abre las alternativas de la ranura seleccionada. No se modifica ningún objeto durante esta visita.", OverviewScene.Inventory);
-        Add("EquipmentTotalsTab", "Atributos", "Consulta las bonificaciones totales del equipo y de la partida.", OverviewScene.Inventory);
-        Add("SurvivalSetupElement", "Equipo automático", "Elige el elemento a potenciar: el sistema compara todas las ranuras y las bonificaciones del conjunto.", OverviewScene.Setup);
-        Add("SurvivalSetupPriority0", "Prioridades Míticas", "Ordena los afijos por importancia. Los efectos diferentes no se cuentan dos veces.", OverviewScene.Setup);
-        Add("SurvivalSetupApply", "Aplicar y activar", "Equipa la mejor combinación y vende los descartes no protegidos según las reglas. Las piezas Míticas, favoritas y protegidas se conservan.", OverviewScene.Setup);
-        Add("DefensePowersPassiveTab", "Habilidades automáticas", "Se activan conforme a su efecto y recarga. Puedes invertir oro para subir sus niveles.", OverviewScene.Passive);
-        Add("DefensePassive0", "Comprar o mejorar", "Cada habilidad muestra su nivel, efecto y coste. Las compras solo se realizan durante una partida real.", OverviewScene.Passive);
-        Add("DefensePowersAuraTab", "Auras", "Sus efectos alcanzan una zona alrededor del mago. Consulta el radio y qué aporta cada nivel.", OverviewScene.Aura);
-        Add("DefenseAura0", "Mejorar un aura", "Gasta oro para aumentar el nivel y los efectos del aura elegida.", OverviewScene.Aura);
-        Add("DefenseCollectedRelics", "Reliquias recogidas", "Estas mejoras se conservan durante la partida, también al morir.", OverviewScene.Relics);
-        Add("DefensePersonalDamage", "Mi daño", "Abre el resumen de daño personal para comprobar qué elementos y poderes están funcionando.", OverviewScene.Statistics);
-        Add("DefenseShopButton", "Listo para Supervivencia",
-            _startMatch ? "Pulsa Jugar para comenzar la partida que has elegido. Puedes repetir esta visita cuando quieras."
-                : "Pulsa Terminar para volver a la pantalla de origen. Puedes volver a consultar la visita desde Ayuda o Ajustes.");
+        Add("OverviewElements", "Elementos y hechizos", mobile && _preview.AutomaticSpells
+            ? "Tienes los atajos automáticos Defensa y Ataque. En Menú puedes recuperar los ocho elementos manuales."
+            : "Combina hasta tres cargas: agua, vida, escudo, frío, rayo, arcano, tierra y fuego. Lanza hacia un enemigo, sobre ti o en área.", optional: true);
+        Add("HudSpellQueue", "Combinación", "Aquí ves las cargas seleccionadas antes del lanzamiento.", optional: true);
+        Add("OverviewMagicks", "Magias especiales", "Celeridad, Traslación, Meteoro y Reanimar: cada magia consume energía y tiene un efecto distinto.", optional: true);
+        Add("OverviewEquipment", "Equipo equipado", "Las seis ranuras: gorro, pechera, arma, botas y dos anillos. En partida puedes consultar cada pieza.", optional: true);
+        Add("DefenseShopButton", "Menú de Supervivencia", "Abro el menú de partida. Si eres el único humano, se pausa el combate mientras lo consultas.",
+            optional: true, after: OverviewScene.Menu, result: "DefenseTab1");
+        Add("DefenseTab1", "Inventario de partida", "Entro en Equipo. Aquí comparas piezas, las equipas o las proteges como favoritas; todo es temporal.",
+            OverviewScene.Menu, after: OverviewScene.Inventory, result: "EquipmentActions");
+        Add("EquipmentActions", "Equipo automático", "Pulso Opciones y elijo Equipo automático. El sistema puede escoger y vender piezas de forma automática.",
+            OverviewScene.Inventory, after: OverviewScene.Setup, result: "SurvivalSetupElement", choice: 6);
+        Add("SurvivalSetupElement", "1. Elemento preferido", "Abro el selector y elijo Arcano como ejemplo. El sistema busca equipo que potencie el elemento elegido.",
+            OverviewScene.Setup, after: OverviewScene.Setup, choice: (int)Element.Arcane);
+        Add("SurvivalSetupPriority0", "2. Primera prioridad", "Elijo Marca arcana como primer afijo Mítico. Tiene preferencia sobre las bonificaciones normales.",
+            OverviewScene.Setup, after: OverviewScene.Setup, choice: (int)ItemAffixKind.ArcaneMark);
+        Add("SurvivalSetupPriority1", "3. Segunda prioridad", "Elijo Eco arcano como segunda prioridad. Puedes añadir otros efectos, sin repetirlos.",
+            OverviewScene.Setup, after: OverviewScene.Setup, choice: (int)ItemAffixKind.ArcaneEcho);
+        Add("SurvivalSetupApply", "4. Aplicar y activar", "Activo el equipo automático de ejemplo. Vende descartes; conserva Míticos, favoritos y elecciones manuales.",
+            OverviewScene.Setup, after: OverviewScene.Setup, result: "SurvivalSetupStatus");
+        Add("DefenseShopBack", "Regresar al inventario", "Vuelvo al inventario. Puedes cambiar piezas manualmente o volver a configurar el equipo automático.",
+            OverviewScene.Setup, after: OverviewScene.Inventory, result: "EquipmentBackToShop");
+        Add("EquipmentBackToShop", "Regresar al menú", "Vuelvo al menú de Supervivencia para configurar las habilidades de la partida.",
+            OverviewScene.Inventory, after: OverviewScene.Menu, result: "DefenseTab2");
+        Add("DefenseTab2", "Poderes automáticos", "Abro Poderes. Aquí eliges qué habilidades y auras mejorar con el oro de tu partida.",
+            OverviewScene.Menu, after: OverviewScene.Powers, result: "DefensePowersPassiveTab");
+        Add("DefensePowersPassiveTab", "Habilidades automáticas", "Pulso Habilidades automáticas. Lee los efectos, condiciones y recargas antes de seleccionar una.",
+            OverviewScene.Powers, after: OverviewScene.Passive, result: "DefensePassive0");
+        Add("DefensePassive0", "Elegir una habilidad", "Compro una habilidad de ejemplo con oro temporal. Se activa según su efecto y recarga; puedes mejorarla por niveles.",
+            OverviewScene.Passive, after: OverviewScene.Passive);
+        Add("DefensePowersAuraTab", "Elegir auras", "Pulso Auras. Sus efectos se aplican alrededor del mago; compara el radio, efecto y coste.",
+            OverviewScene.Passive, after: OverviewScene.Aura, result: "DefenseAura0");
+        Add("DefenseAura0", "Mejorar un aura", "Compro un aura de ejemplo. Cada nivel aumenta su efecto; el oro de esta visita no pertenece a tu partida.",
+            OverviewScene.Aura, after: OverviewScene.Aura);
+        Add("DefenseShopBack", "Más opciones", "Regreso al menú: Partida, Estadísticas y Reliquias permiten consultar el progreso y las mejoras acumuladas.",
+            OverviewScene.Aura, after: OverviewScene.Menu, result: "DefenseTab3");
+        Add("DefenseShopClose", "Continuar", "Cierro el menú para volver al HUD de Supervivencia. Salir de la guía no cancela la partida seleccionada.",
+            OverviewScene.Menu, after: OverviewScene.Manual, result: "MatchObjective");
+        Add("MatchObjective", "Todo preparado", _startMatch
+            ? "Pulsa Jugar o Salir para entrar en la partida seleccionada. Puedes repetir esta guía si lo necesitas."
+            : "Pulsa Terminar o Salir para volver a la pantalla de origen.", optional: true);
     }
 
     private void RenderStep()
@@ -183,125 +174,46 @@ public partial class SurvivalOverviewPanel : Control
         _title.Text = step.Title; _description.Text = step.Text;
         _error.Hide(); _repeatCheck.Visible = _step == StepCount - 1;
         _next.Text = _step < StepCount - 1 ? "Siguiente" : _startMatch ? "Jugar" : "Terminar";
-        _scroll.ScrollVertical = 0; _tapTime = 0; _dirty = true;
-        RefreshHighlight(); _next.GrabFocus();
+        _scroll.ScrollVertical = 0;
+        _stage = step.After == null ? 2 : 0; _demoSucceeded = step.After == null;
+        BeginGesture(step.Target);
+        _next.GrabFocus();
+    }
+
+    private void BeginGesture(string target)
+    {
+        _targetName = target;
+        _motionStart = _renderTip ?? new Vector2(Size.X * .5f, Size.Y * .36f);
+        _tapTime = 0; _dirty = true; RefreshHighlight();
     }
 
     internal void RefreshHighlight()
     {
         if (_card == null || !IsVisibleInTree() || Size.X < 80 || Size.Y < 100) return;
         var viewport = new Rect2(Vector2.Zero, Size);
-        var rect = _preview.Target(_steps[_step].Target)?.Intersection(viewport);
+        var rect = _preview.Target(_targetName)?.Intersection(viewport);
         if (rect is { } target && !target.HasArea()) rect = null;
         var highlight = rect?.Grow(4).Intersection(viewport);
         if (!_dirty && _highlight == highlight) return;
         _dirty = false; _highlight = highlight;
-        var step = _steps[_step];
-        _description.Text = step.Text + (highlight == null ? "\nControl no visible con esta distribución." : "");
         PlaceCallout(viewport, highlight);
         PlacePointer(viewport, highlight);
-        QueueRedraw();
+        QueueRedraw(); _handLayer.QueueRedraw();
     }
 
     private float FooterHeight => _repeatCheck.Visible ? NavHeight * 2 + 4 : NavHeight;
 
-    // Medir la fuente que realmente usa cada Label, al ancho con el que va a
-    // componerse. La reserva de scroll y el interlineado impiden perder la última
-    // línea por diferencias entre la medición tipográfica y el layout del Control.
-    private float ReadingHeight(float cardWidth)
-    {
-        float textWidth = Math.Max(20, cardWidth - 2 * CardPadding - Ui.ScrollBarThickness - 4);
-        float LabelHeight(Label label)
-        {
-            var font = label.GetThemeFont("font");
-            int fontSize = label.GetThemeFontSize("font_size");
-            float line = Math.Max(1, font.GetHeight(fontSize));
-            var extent = font.GetMultilineStringSize(label.Text, HorizontalAlignment.Left, textWidth, fontSize);
-            float lines = Math.Max(1, MathF.Ceiling(extent.Y / line));
-            return MathF.Ceiling(Math.Max(extent.Y, line) + lines * Math.Max(0, label.GetThemeConstant("line_spacing")) + 4);
-        }
-        float reading = LabelHeight(_title) + BodySpacing + LabelHeight(_description);
-        if (_error.Visible) reading += BodySpacing + LabelHeight(_error);
-        return BodyTop + reading + FooterGap + FooterHeight + CardPadding + 20;
-    }
-
     private void PlaceCallout(Rect2 screen, Rect2? target)
     {
-        const float gap = 10, minimumWidth = 250;
-        var inner = screen.Grow(-gap);
-        float idealWidth = Math.Min(inner.Size.X, Math.Clamp(screen.Size.X * .80f, 460, 680));
-        float maxWidth = Math.Min(inner.Size.X, 760);
-        float idealHeight = _repeatCheck.Visible ? 296 : 244;
-        var spaces = new List<Rect2>();
-        if (target is { } t)
-        {
-            spaces.Add(new(inner.Position, new(inner.Size.X, t.Position.Y - gap - inner.Position.Y)));
-            spaces.Add(new(new(inner.Position.X, t.End.Y + gap), new(inner.Size.X, inner.End.Y - t.End.Y - gap)));
-            spaces.Add(new(inner.Position, new(t.Position.X - gap - inner.Position.X, inner.Size.Y)));
-            spaces.Add(new(new(t.End.X + gap, inner.Position.Y), new(inner.End.X - t.End.X - gap, inner.Size.Y)));
-        }
-        else spaces.Add(inner);
-        Vector2 center = target?.GetCenter() ?? inner.GetCenter();
-        Vector2 ClampTo(Vector2 position, Vector2 size, Rect2 area) =>
-            new(Math.Clamp(position.X, area.Position.X, Math.Max(area.Position.X, area.End.X - size.X)),
-                Math.Clamp(position.Y, area.Position.Y, Math.Max(area.Position.Y, area.End.Y - size.Y)));
-        float Area(Rect2 rect) => rect.HasArea() ? rect.Size.X * rect.Size.Y : 0;
-        float Covered(Rect2 rect) => target is { } marked ? Area(rect.Intersection(marked)) / Math.Max(1, Area(marked)) : 0;
-        float Score(Rect2 rect) => Math.Min(rect.Size.X, idealWidth) * 2 + Math.Min(rect.Size.Y, idealHeight)
-            - Math.Max(0, rect.Size.X - idealWidth) * .5f - rect.GetCenter().DistanceTo(center) * .04f;
-        var heights = new Dictionary<float, float>();
-        float Need(float width)
-        {
-            if (!heights.TryGetValue(width, out float value)) heights[width] = value = ReadingHeight(width);
-            return value;
-        }
-        var clear = new List<Rect2>();
-        var compact = new List<Rect2>();
-        foreach (var space in spaces.Where(r => r.Size.X >= minimumWidth && r.Size.Y >= BodyTop + FooterGap + FooterHeight + CardPadding + 24))
-        {
-            foreach (float width in new[] { Math.Min(idealWidth, space.Size.X), Math.Min(maxWidth, space.Size.X) }.Distinct())
-            {
-                float needed = Need(width);
-                var size = new Vector2(width, Math.Min(space.Size.Y, Math.Max(idealHeight, needed)));
-                var rect = new Rect2(ClampTo(center - size / 2, size, space), size);
-                if (size.Y >= needed) clear.Add(rect);
-                else compact.Add(rect);
-            }
-        }
-        Rect2 selected;
-        if (clear.Count > 0)
-            selected = clear.OrderByDescending(Score).First();
-        else
-        {
-            // Si no cabe una explicación completa junto al control, conservar el
-            // texto y buscar la menor oclusión posible. Se prueba también un
-            // ancho más estrecho, que puede descubrir un objetivo central.
-            var options = new List<Rect2>();
-            foreach (float width in new[] { idealWidth, maxWidth, 600, 510, 440, 380, 320, 280, minimumWidth }
-                .Select(w => Math.Min(w, inner.Size.X)).Distinct())
-            {
-                float height = Math.Min(inner.Size.Y, Math.Max(idealHeight, Need(width)));
-                var size = new Vector2(width, height);
-                var xs = new[] { inner.Position.X, inner.End.X - width, center.X - width / 2,
-                    (target?.Position.X ?? center.X) - gap - width, (target?.End.X ?? center.X) + gap };
-                var ys = new[] { inner.Position.Y, inner.End.Y - height, center.Y - height / 2,
-                    (target?.Position.Y ?? center.Y) - gap - height, (target?.End.Y ?? center.Y) + gap };
-                foreach (float x in xs) foreach (float y in ys)
-                    options.Add(new(ClampTo(new(x, y), size, inner), size));
-            }
-            // Nunca tapar por completo el elemento si existe una alternativa.
-            // Solo en superficies excepcionalmente pequeñas se usa el scroll.
-            var readable = options.Where(r => r.Size.Y >= Need(r.Size.X) && Covered(r) < .98f).ToArray();
-            selected = readable.Length > 0
-                ? readable.OrderBy(Covered).ThenByDescending(Score).First()
-                : compact.Count > 0 ? compact.OrderByDescending(Score).First()
-                : options.OrderBy(Covered).ThenByDescending(Score).First();
-        }
-        _card.Position = selected.Position; _card.Size = selected.Size;
-        float contentWidth = Math.Max(0, selected.Size.X - 2 * CardPadding);
+        // La tarjeta y los tres botones nunca cambian de posición entre pasos.
+        float width = Math.Min(screen.Size.X - 20, Math.Clamp(screen.Size.X * .72f, 450, 680));
+        float height = Math.Min(screen.Size.Y - 20, 278);
+        _card.Position = new((screen.Size.X - width) / 2, screen.Size.Y - height - 10);
+        _card.Size = new(width, height);
+        float contentWidth = width - 2 * CardPadding;
         _counter.Position = new(CardPadding, 8); _counter.Size = new(contentWidth, 22);
         _footer.Size = new(contentWidth, FooterHeight);
-        _footer.Position = new(CardPadding, selected.Size.Y - CardPadding - FooterHeight);
+        _footer.Position = new(CardPadding, height - CardPadding - FooterHeight);
         _scroll.Position = new(CardPadding, BodyTop);
         _scroll.Size = new(contentWidth, Math.Max(1, _footer.Position.Y - BodyTop - FooterGap));
     }
@@ -317,8 +229,10 @@ public partial class SurvivalOverviewPanel : Control
         var card = new Rect2(_card.Position, _card.Size);
         float Area(Rect2 rect) => rect.HasArea() ? rect.Size.X * rect.Size.Y : 0;
         float best = float.PositiveInfinity;
-        foreach (float fx in new[] { .5f, .2f, .8f, .04f, .96f })
-        foreach (float fy in new[] { .5f, .2f, .8f, .04f, .96f })
+        var actual = _preview.Group(_targetName).FirstOrDefault(r => r.HasArea());
+        if (actual.HasArea()) target = actual.Intersection(screen).Grow(2).Intersection(screen);
+        foreach (float fx in new[] { .5f })
+        foreach (float fy in new[] { .5f })
         foreach (float dx in new[] { 1f, -1f })
         foreach (float dy in new[] { 1f, -1f })
         {
@@ -338,28 +252,73 @@ public partial class SurvivalOverviewPanel : Control
 
     public override void _Process(double delta)
     {
-        if (_pointerTip == null || !IsVisibleInTree()) return;
-        _tapTime = (_tapTime + (float)delta) % 1.4f;
-        QueueRedraw();
+        if (!IsVisibleInTree()) return;
+        AdvanceGesture((float)delta);
+    }
+
+    internal void AdvanceGesture(float delta)
+    {
+        _tapTime = Math.Min(1.4f, _tapTime + delta);
+        if (_pointerTip is { } target)
+        {
+            float t = Math.Clamp(_tapTime / .68f, 0, 1);
+            t = t * t * (3 - 2 * t);
+            _renderTip = _motionStart.Lerp(target, t);
+        }
+        else _renderTip = null;
+
+        // Al coincidir con la tarjeta fija, el texto se atenúa solo durante
+        // la demostración. El pie permanece visible y operativo.
+        bool overlap = _highlight is { } marked && _card.GetGlobalRect().Intersects(marked);
+        bool reveal = overlap && (_stage < 2 || _tapTime < 1.15f);
+        _card.SelfModulate = new(1, 1, 1, reveal ? .12f : 1);
+        _counter.Modulate = _scroll.Modulate = new(1, 1, 1, reveal ? .10f : 1);
+        _handLayer.QueueRedraw();
+        if (_stage < 2 && _tapTime >= 1.05f) ExecuteAction();
+    }
+
+    private void ExecuteAction()
+    {
+        var step = _steps[_step];
+        if (step.After is not { } after) { _stage = 2; return; }
+        if (_stage == 0 && step.Choice is { } choice)
+        {
+            if (_preview.OpenChoices(step.Target, choice)) { _stage = 1; BeginGesture("OverviewChoice"); return; }
+        }
+        _demoSucceeded = step.Choice is { } id
+            ? _preview.Choose(step.Target, id, after)
+            : _preview.Click(step.Target, after);
+        // El HUD personalizado puede ocultar Menú. La visita continúa sin
+        // tocar esa configuración ni enviar comandos a una partida real.
+        if (!_demoSucceeded && step.Optional) _preview.ShowScene(after);
+        _stage = 2;
+        BeginGesture(step.Result ?? step.Target);
+    }
+
+    private void CompletePendingGesture()
+    {
+        // Siguiente es inmediato, también durante el desplazamiento del dedo.
+        for (int i = 0; i < 2 && _stage < 2; i++) ExecuteAction();
     }
 
     private void DrawPointer()
     {
-        if (_pointerTip is not { } tip) return;
+        if (_renderTip is not { } tip) return;
+        if (_stage == 2 && _tapTime >= 1.15f && _card.GetGlobalRect().HasPoint(tip)) return;
         // Tocar, emitir una onda y levantar el dedo; nunca se sintetiza input.
-        float phase = _tapTime / 1.4f;
+        float phase = Math.Clamp((_tapTime - .68f) / .72f, 0, 1);
         float lift = phase < .3f ? 1 - phase / .3f : phase < .48f ? 0 : Math.Min(1, (phase - .48f) / .30f);
         if (phase >= .23f && phase < .65f)
         {
             float pulse = (phase - .23f) / .42f;
-            DrawArc(tip, (5 + 13 * pulse) * _pointerScale, 0, MathF.PI * 2, 40,
+            _handLayer.DrawArc(tip, (5 + 13 * pulse) * _pointerScale, 0, MathF.PI * 2, 40,
                 new Color(1f, .84f, .32f, 1 - pulse), 2.8f, true);
         }
         var anchor = tip + new Vector2(0, lift * 7 * _pointerDirection.Y * _pointerScale);
         var points = HandOutline.Select(p => anchor + p * _pointerDirection * _pointerScale).ToArray();
-        DrawColoredPolygon(points.Select(p => p + new Vector2(2, 3)).ToArray(), new Color(0, 0, 0, .45f));
-        DrawColoredPolygon(points, new Color(.99f, .96f, .87f));
-        DrawPolyline(points.Append(points[0]).ToArray(), new Color(.15f, .12f, .09f), 2.2f, true);
+        _handLayer.DrawColoredPolygon(points.Select(p => p + new Vector2(2, 3)).ToArray(), new Color(0, 0, 0, .45f));
+        _handLayer.DrawColoredPolygon(points, new Color(.99f, .96f, .87f));
+        _handLayer.DrawPolyline(points.Append(points[0]).ToArray(), new Color(.15f, .12f, .09f), 2.2f, true);
     }
 
     public override void _Draw()
@@ -373,18 +332,18 @@ public partial class SurvivalOverviewPanel : Control
         Fill(new(new(0, target.Position.Y), new(target.Position.X, target.Size.Y)));
         Fill(new(new(target.End.X, target.Position.Y), new(Size.X - target.End.X, target.Size.Y)));
         DrawRect(target, Ui.Gold, false, 3);
-        DrawPointer();
     }
 
     private void Previous()
     {
         if (_step == 0) { Cancel(); return; }
+        _preview.CloseChoices();
         _step--; RenderStep();
     }
 
     private void Next()
     {
-        if (_step < StepCount - 1) { _step++; RenderStep(); return; }
+        if (_step < StepCount - 1) { CompletePendingGesture(); _step++; RenderStep(); return; }
         if (_finish?.Invoke(_repeatCheck.ButtonPressed) != true)
         { _error.Text = "No se pudo guardar. Reintenta o sal de la guía."; _error.Show(); _dirty = true; }
     }

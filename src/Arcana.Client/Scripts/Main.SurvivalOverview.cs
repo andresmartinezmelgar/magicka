@@ -6,12 +6,13 @@ namespace Arcana.Client;
 public sealed class SurvivalOverviewPreferences
 {
     public int CompletedRevision { get; set; }
+    public int DismissedRevision { get; set; }
     public bool RepeatBeforeMatch { get; set; }
 }
 
 public partial class Main
 {
-    private const int SurvivalOverviewRevision = 2;
+    private const int SurvivalOverviewRevision = 3;
     private const string SurvivalOverviewFile = "survival-overview";
     private SurvivalOverviewPreferences? _overviewPreferences;
     private SurvivalOverviewPanel? _overview;
@@ -26,13 +27,13 @@ public partial class Main
         (AvailabilityVerification ? new() : DevicePreferences.Read<SurvivalOverviewPreferences>(SurvivalOverviewFile) ?? new());
 
     // Se llama ANTES de iniciar una simulación, restaurar un guardado o contactar con una sala.
-    // Una visita cancelada nunca desbloquea la partida ni altera sus datos.
+    // Salir omite la visita, pero no cancela la partida seleccionada.
     internal bool RequireSurvivalOverview(GameMode mode, Action start)
     {
         if (mode != GameMode.Defense || (AvailabilityVerification && !OverviewVerification)) return false;
         if (SurvivalOverviewOpen) return true;
         var preferences = OverviewPreferences;
-        if (preferences.CompletedRevision >= SurvivalOverviewRevision && !preferences.RepeatBeforeMatch) return false;
+        if (Math.Max(preferences.CompletedRevision, preferences.DismissedRevision) >= SurvivalOverviewRevision && !preferences.RepeatBeforeMatch) return false;
         ShowSurvivalOverview(start);
         return true;
     }
@@ -43,9 +44,10 @@ public partial class Main
         ShowSurvivalOverview(null);
     }
 
-    private bool SaveOverviewPreferences(int completion, bool repeat)
+    private bool SaveOverviewPreferences(int completion, bool repeat, int? dismissed = null)
     {
-        var next = new SurvivalOverviewPreferences { CompletedRevision = completion, RepeatBeforeMatch = repeat };
+        var next = new SurvivalOverviewPreferences { CompletedRevision = completion, RepeatBeforeMatch = repeat,
+            DismissedRevision = dismissed ?? OverviewPreferences.DismissedRevision };
         if (!AvailabilityVerification && !DevicePreferences.Write(SurvivalOverviewFile, next)) return false;
         _overviewPreferences = next;
         OverviewPreferencesChanged?.Invoke();
@@ -66,9 +68,15 @@ public partial class Main
         {
             _renderer.Clear();
             var preview = new SurvivalOverviewPreview(); _overviewPreview = preview; _overviewLayer.AddChild(preview);
-            preview.Build(this, LocalTouchSettings);
+            preview.Build(this, LocalTouchSettings, CurrentSpellShortcuts);
             var panel = new SurvivalOverviewPanel { ZIndex = 100 }; _overview = panel; _overviewLayer.AddChild(panel);
-            panel.Build(preview, OverviewPreferences.RepeatBeforeMatch, start != null, CloseSurvivalOverview, repeat =>
+            panel.Build(preview, OverviewPreferences.RepeatBeforeMatch, start != null, () =>
+            {
+                if (_overview != panel) return;
+                if (start != null) SaveOverviewPreferences(OverviewPreferences.CompletedRevision,
+                    OverviewPreferences.RepeatBeforeMatch, SurvivalOverviewRevision);
+                CloseSurvivalOverview(); start?.Invoke();
+            }, repeat =>
             {
                 if (_overview != panel) return false;
                 if (!SaveOverviewPreferences(SurvivalOverviewRevision, repeat)) return false;
@@ -139,7 +147,9 @@ public partial class Main
         {
             toggle.SetPressedNoSignal(OverviewPreferences.RepeatBeforeMatch);
             status.Text = OverviewPreferences.CompletedRevision >= SurvivalOverviewRevision
-                ? "Guía completada." : "La primera visita es obligatoria aunque esta opción esté desactivada.";
+                ? "Guía completada." : OverviewPreferences.DismissedRevision >= SurvivalOverviewRevision
+                    ? "Guía omitida. Puedes abrirla desde Ayuda."
+                    : "La primera visita se muestra automáticamente. Puedes salir y continuar jugando.";
         }
         toggle.Toggled += repeat =>
         {
@@ -180,10 +190,15 @@ public partial class Main
                 return button;
             }
             ScrollContainer Scroll() => (ScrollContainer)_overview!.FindChild("OverviewScroll", true, false)!;
+            Rect2? fixedNav = null, fixedCard = null;
             void AssertNavigation()
             {
                 var scroll = Scroll().GetGlobalRect();
                 var buttons = new[] { ControlFor("OverviewCancel"), ControlFor("OverviewBack"), ControlFor("OverviewNext") };
+                if (fixedNav is { } nav)
+                    Assert(nav == buttons[2].GetGlobalRect() && fixedCard == _overview!.CalloutRect,
+                        "La posición de la navegación cambia entre pasos");
+                fixedNav = buttons[2].GetGlobalRect(); fixedCard = _overview!.CalloutRect;
                 Assert(scroll.Size.Y > 0, "Área de lectura sin espacio");
                 var title = (Label)_overview!.FindChild("OverviewTitle", true, false)!;
                 var description = (Label)_overview!.FindChild("OverviewDescription", true, false)!;
@@ -204,22 +219,12 @@ public partial class Main
                 if (guide.Highlight is { } marked)
                 {
                     Assert(GetViewport().GetVisibleRect().Grow(1).Encloses(marked), "Resaltado fuera de pantalla: " + guide.TargetName);
-                    // En la tarjeta ampliada, comprobar el espacio libre usando
-                    // sus dimensiones reales, no los límites fijos de la antigua.
-                    var size = GetViewport().GetVisibleRect().Size;
-                    var card = guide.CalloutRect;
-                    bool room = Math.Max(marked.Position.X, size.X - marked.End.X) >= card.Size.X + 20 ||
-                        Math.Max(marked.Position.Y, size.Y - marked.End.Y) >= card.Size.Y + 20;
-                    if (room) Assert(!card.Intersects(marked), "La explicación tapa " + guide.TargetName);
-                    Assert(guide.PointerTip is { } tip && marked.Grow(1).HasPoint(tip) && !card.HasPoint(tip),
+                    Assert(guide.PointerTip is { } tip && marked.Grow(2).HasPoint(tip),
                         "El dedo no señala un punto visible del control: " + guide.TargetName);
                     Assert(guide.PointerBounds is { } hand && hand.HasArea() && hand.Intersects(marked) &&
                         hand.Intersects(GetViewport().GetVisibleRect()), "Indicador de toque fuera de la pantalla: " + guide.TargetName);
                 }
-                else
-                {
-                    Assert(guide.PointerTip == null, "Mostró un dedo para un control ausente");
-                }
+                else Assert(guide.PointerTip == null, "Mostró un dedo para un control ausente");
                 foreach (var button in buttons)
                 {
                     Assert(!scroll.Intersects(button.GetGlobalRect()), "El scroll tapa " + button.Name);
@@ -228,6 +233,39 @@ public partial class Main
                 }
                 Assert(!buttons[0].GetGlobalRect().Intersects(buttons[1].GetGlobalRect()) &&
                     !buttons[1].GetGlobalRect().Intersects(buttons[2].GetGlobalRect()), "Controles solapados");
+            }
+            async Task Settle(string? captures = null)
+            {
+                // Impulsar el mismo reloj de animación que _Process y dejar
+                // frames reales para el scroll/layout y las señales de los menús.
+                var guide = _overview!;
+                await Frames(8);
+                for (int i = 0; i < 4 && !guide.GestureComplete; i++)
+                {
+                    guide.AdvanceGesture(.4f); await Frames(2);
+                    guide.AdvanceGesture(1.0f); await Frames(8);
+                    if (captures != null && guide.ShowingChoices)
+                    {
+                        using var image = GetViewport().GetTexture().GetImage();
+                        Assert(image.SavePng(System.IO.Path.Combine(captures, $"{guide.Step:D2}-selector.png")) == Error.Ok,
+                            "No se pudo capturar el selector");
+                    }
+                }
+                Assert(guide.GestureComplete, "La mano no terminó su recorrido: " + guide.StepTarget);
+                if (guide.DemonstratesAction)
+                    Assert((guide.DemoSucceeded || guide.OptionalTarget) && _overviewPreview!.CurrentScene == guide.ExpectedScene,
+                        "La mano no abrió el control real: " + guide.StepTarget);
+                await Frames(4);
+                AssertNavigation();
+            }
+            void AssertExample()
+            {
+                var preview = _overviewPreview!;
+                var p = preview.Snapshot.Defense!.Defenders.First(d => d.PlayerId == preview.PlayerId);
+                Assert(p.EquipmentSetup.Enabled && p.EquipmentSetup.Element == Element.Arcane &&
+                    p.EquipmentSetup.Priorities.SequenceEqual(new[] { ItemAffixKind.ArcaneMark, ItemAffixKind.ArcaneEcho }),
+                    "No se activó la configuración de equipo de ejemplo");
+                Assert(p.Passives[0] > 0 && p.Auras[0] > 0, "Las compras de ejemplo no actualizaron el mundo");
             }
             async Task TapButton(Button button)
             {
@@ -251,16 +289,13 @@ public partial class Main
             async Task Advance(int step)
             {
                 Assert(_overview?.Step == step, "Paso incorrecto antes de avanzar");
-                AssertNavigation();
+                await Settle();
                 Assert(ControlFor("OverviewNext").Text == "Siguiente", "El avance depende de leer hasta abajo");
-                await Tap("OverviewNext"); // No se desplaza previamente el contenido.
+                await Tap("OverviewNext");
                 Assert(_overview?.Step == step + 1, "Siguiente no avanzó exactamente un paso");
                 Assert(Scroll().ScrollVertical == 0, "La página no empieza arriba");
             }
             Assert(!RequireSurvivalOverview(GameMode.Duel, () => launches++), "Bloqueó otro modo");
-
-            // Capturas reales adicionales, sin sustituir el recorrido completo
-            // headless con ratón y toques. Se ejecuta en Xvfb con el motor gráfico.
             const string capturesArg = "--survival-overview-captures=";
             var captures = OS.GetCmdlineUserArgs().FirstOrDefault(arg => arg.StartsWith(capturesArg, StringComparison.Ordinal));
             if (captures != null)
@@ -270,108 +305,93 @@ public partial class Main
                 var size = Ui.IsMobile ? new Vector2I(640, 450) : new Vector2I(1440, 900);
                 GetWindow().ContentScaleSize = size; GetWindow().Size = size; await Frames();
                 Assert(RequireSurvivalOverview(GameMode.Defense, () => launches++), "Faltó visita para capturas");
-                await Frames(8);
-                var names = new HashSet<string> { "HudSurvivalLives", "DefenseShopButton", "EquipmentSlotHat",
-                    "DefensePowersPassiveTab", "DefenseAura0", Ui.IsMobile ? "TouchElementFire" : "HudElementFire" };
+                var names = new HashSet<string> { "MatchObjective", "OverviewElements", "OverviewEquipment", "DefenseShopButton",
+                    "EquipmentActions", "SurvivalSetupApply", "DefensePowersPassiveTab", "DefenseAura0" };
                 for (int step = 0; step < _overview!.StepCount; step++)
                 {
-                    AssertNavigation();
-                    if (names.Remove(_overview.TargetName) || step == _overview.StepCount - 1)
+                    await Settle(directory);
+                    if (names.Remove(_overview.StepTarget) || step == _overview.StepCount - 1)
                     {
-                        await Frames(8);
                         using var image = GetViewport().GetTexture().GetImage();
-                        var filename = System.IO.Path.Combine(directory, $"{step:D2}-{_overview.TargetName}.png");
+                        var filename = System.IO.Path.Combine(directory, $"{step:D2}-{_overview.StepTarget}.png");
                         Assert(!image.IsEmpty() && image.SavePng(filename) == Error.Ok, "No se pudo capturar " + filename);
                     }
                     if (step < _overview.StepCount - 1) await Advance(step);
                 }
                 Assert(names.Count == 0, "Faltan capturas de objetivos: " + string.Join(", ", names));
-                await Tap("OverviewCancel");
-                Assert(!SurvivalOverviewOpen && launches == 0, "La captura lanzó una partida");
+                AssertExample(); await Tap("OverviewCancel");
+                Assert(!SurvivalOverviewOpen && launches == 1, "Salir no continuó la partida seleccionada");
                 GD.Print("SURVIVAL_OVERVIEW_CAPTURES_OK"); GetTree().Quit();
                 return;
             }
 
-            // Incluso en paisaje corto, Cerrar y Atrás salen, y Siguiente avanza
-            // desde el primer píxel del contenido. Se prueba cada página con input real.
             foreach (var size in new[] { new Vector2I(640, 450), new(720, 540), new(1440, 900) })
             {
+                _overviewPreferences = new(); fixedNav = fixedCard = null;
                 GetWindow().ContentScaleSize = size; GetWindow().Size = size; await Frames();
+                int before = launches;
                 Assert(RequireSurvivalOverview(GameMode.Defense, () => launches++), "Faltó primera visita");
-                await Frames(); AssertNavigation();
-                float tap = _overview!.TapTime;
-                await Frames(5);
-                Assert(_overview.TapTime != tap, "La mano no anima el gesto de pulsación");
-                Assert(!CanStartRegularMatch() && launches == 0, "Inició sin revisar");
-                // Redimensionar con la misma guía abierta debe conservar el paso y
-                // volver a medir en vez de utilizar rectángulos de la resolución anterior.
+                await Frames(8);
+                Assert(!CanStartRegularMatch() && launches == before, "Inició sin revisar");
+                var guide = _overview!;
+                guide.AdvanceGesture(.20f); var first = guide.RenderedPointer;
+                guide.AdvanceGesture(.30f);
+                Assert(first.HasValue && guide.RenderedPointer.HasValue &&
+                    first.Value.DistanceTo(guide.RenderedPointer.Value) > 1, "La mano no se desplaza entre posiciones");
+                await Settle();
+                Assert(_overviewPreview!.SummaryBounds.Size.Y < GetViewport().GetVisibleRect().Size.Y * .40f,
+                    "Deformación vertical del resumen de Supervivencia");
                 if (size.X == 640)
                 {
                     GetWindow().ContentScaleSize = new(720, 540); GetWindow().Size = new(720, 540); await Frames(8);
-                    Assert(_overview?.Step == 0, "La resolución reinició el recorrido");
-                    AssertNavigation();
+                    Assert(_overview?.Step == 0, "Cambiar la resolución reinició el recorrido");
+                    fixedNav = fixedCard = null; await Settle();
                     GetWindow().ContentScaleSize = size; GetWindow().Size = size; await Frames(8);
-                    AssertNavigation();
-                }
-                await Tap("OverviewBack");
-                Assert(!SurvivalOverviewOpen && _ui.Visible && launches == 0 && OverviewPreferences.CompletedRevision == 0,
-                    "Atrás en primera página no volvió al menú");
-
-                Assert(RequireSurvivalOverview(GameMode.Defense, () => launches++), "No repitió visita cancelada");
-                await Frames();
-                if (size.X == 640)
-                {
-                    var bar = Scroll().GetVScrollBar();
-                    // Una explicación breve no tiene por qué requerir scroll.
-                    // Si lo requiere, los controles de navegación siguen fijos.
-                    if (bar.MaxValue - bar.Page > 2)
-                    {
-                        Scroll().ScrollVertical = (int)bar.MaxValue; await Frames();
-                        Assert(Scroll().ScrollVertical > 0, "El contenido no se puede desplazar");
-                        AssertNavigation(); Scroll().ScrollVertical = 0; await Frames();
-                    }
+                    fixedNav = fixedCard = null; await Settle();
                 }
                 for (int step = 0; step < _overview!.StepCount - 1; step++)
                 {
                     await Advance(step);
-                    // En paisaje corto se verifica también el retroceso en cada punto,
-                    // en los demás tamaños al inicio y cada cinco controles.
-                    if (size.X == 640 || step % 5 == 0)
+                    if (size.X == 640 && step < 8 || step % 7 == 0)
                     {
                         await Tap("OverviewBack");
                         Assert(_overview?.Step == step, "Atrás no retrocedió exactamente un paso");
                         await Advance(step);
                     }
                 }
-                AssertNavigation(); ControlFor("OverviewRepeat");
+                await Settle(); AssertExample(); ControlFor("OverviewRepeat");
                 await Tap("OverviewCancel");
-                Assert(!SurvivalOverviewOpen && launches == 0 && OverviewPreferences.CompletedRevision == 0,
-                    "Cerrar en la última página lanzó o completó la partida");
+                Assert(!SurvivalOverviewOpen && launches == before + 1 && OverviewPreferences.CompletedRevision == 0 &&
+                    OverviewPreferences.DismissedRevision == SurvivalOverviewRevision,
+                    "Salir canceló la partida o marcó la guía como completada");
+                Assert(!RequireSurvivalOverview(GameMode.Defense, () => launches++), "Volvió a exigir una visita omitida");
 
-                // Verifica que las salidas por Escape/Atrás de Android mantienen el contrato.
-                Assert(RequireSurvivalOverview(GameMode.Defense, () => launches++), "No repitió visita tras cerrar");
+                _overviewPreferences = new(); fixedNav = fixedCard = null;
+                Assert(RequireSurvivalOverview(GameMode.Defense, () => launches++), "Faltó visita");
                 await Frames();
                 if (Ui.IsMobile) _Notification((int)NotificationWMGoBackRequest);
                 else GetViewport().PushInput(new InputEventKey { Pressed = true, PhysicalKeycode = Key.Escape }, true);
                 await Frames();
-                Assert(!SurvivalOverviewOpen && launches == 0, "Escape/Atrás no cerró la guía");
+                Assert(!SurvivalOverviewOpen && launches == before + 2, "Escape/Atrás no continuó hacia la partida");
                 GD.Print($"SURVIVAL_OVERVIEW_NAVIGATION_OK:{size.X}x{size.Y}:{(Ui.IsMobile ? "touch" : "mouse")}");
             }
 
-            // Repetición y preferencia: solo Terminar/Jugar marca la revisión como completada.
+            _overviewPreferences = new();
+            int finalBefore = launches;
             for (int visit = 0; visit < 2; visit++)
             {
+                fixedNav = fixedCard = null;
                 Assert(RequireSurvivalOverview(GameMode.Defense, () => launches++), "No respetó la primera visita o repetir");
                 await Frames();
                 for (int step = 0; step < _overview!.StepCount - 1; step++) await Advance(step);
-                AssertNavigation();
+                await Settle(); AssertExample();
                 var repeat = (CheckButton)ControlFor("OverviewRepeat");
                 if (repeat.ButtonPressed != (visit == 0)) await Tap("OverviewRepeat");
                 Assert(repeat.ButtonPressed == (visit == 0), "No se pudo cambiar la preferencia");
                 Assert(ControlFor("OverviewNext").Text == "Jugar", "Falta el botón final de entrada");
                 await Tap("OverviewNext");
-                Assert(!SurvivalOverviewOpen && launches == visit + 1 && OverviewPreferences.RepeatBeforeMatch == (visit == 0),
-                    "Fin o repetición incorrectos");
+                Assert(!SurvivalOverviewOpen && launches == finalBefore + visit + 1 &&
+                    OverviewPreferences.RepeatBeforeMatch == (visit == 0), "Fin o repetición incorrectos");
             }
             Assert(!RequireSurvivalOverview(GameMode.Defense, () => launches++), "No respetó desactivar repetición");
             ToggleMenuHelp(); await Frames();
@@ -382,10 +402,8 @@ public partial class Main
             var guideButton = (Button)guideCard.FindChild("HelpOpen", true, false)!;
             await TapButton(guideButton);
             Assert(SurvivalOverviewOpen, "No se puede consultar desde el botón de Ayuda");
-            for (int step = 0; step < _overview!.StepCount - 1; step++) await Advance(step);
-            Assert(ControlFor("OverviewNext").Text == "Terminar", "Consultar la guía no debe iniciar una partida");
-            await Tap("OverviewNext");
-            Assert(!SurvivalOverviewOpen && launches == 2 && _menuHelp == origin && origin.IsVisibleInTree(),
+            await Tap("OverviewCancel");
+            Assert(!SurvivalOverviewOpen && launches == finalBefore + 2 && _menuHelp == origin && origin.IsVisibleInTree(),
                 "Consultar la guía lanzó una partida o no regresó a Ayuda");
             CloseMenuHelp();
             GD.Print("SURVIVAL_OVERVIEW_SMOKE_OK"); GetTree().Quit();

@@ -107,6 +107,18 @@ public partial class DefensePanel
 
     private void Send(string type) => _submit(new() { Type = type });
 
+    internal void FitOverviewSummary()
+    {
+        if (!_overviewPreview) return;
+        // El HUD del ejemplo cabe en las líneas previstas: no conservar
+        // mediciones de RichTextLabel realizadas antes de asignar el ancho.
+        if (_stats.MaxLinesVisible != 3) _stats.MaxLinesVisible = 3;
+        if (_metrics.MaxLinesVisible != 2) _metrics.MaxLinesVisible = 2;
+        // La instantánea de ejemplo no cambia por sí sola. Reajustar la altura
+        // tras medir los textos, en vez de conservar el mínimo transitorio.
+        _summary.Size = new(296, 0);
+    }
+
     private void Resize()
     {
         var size = GetViewportRect().Size;

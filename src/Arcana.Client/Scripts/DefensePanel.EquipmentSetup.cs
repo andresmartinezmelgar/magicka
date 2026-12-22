@@ -178,7 +178,7 @@ public partial class DefensePanel
     }
     private void SubmitEquipmentSetup(bool enabled)
     {
-        if (_overviewPreview || _player == null || _ended || _setupSubmitted != null) return;
+        if (_player == null || _ended || _setupSubmitted != null) return;
         var settings = enabled ? new SurvivalEquipmentSetup { Enabled = true, Element = (Element)_setupElement.GetSelectedId(),
             Priorities = _setupPriorities.Select(p => p.GetSelectedId()).Where(id => id != NoAffixPriority).Select(id => (ItemAffixKind)id).ToArray() }
             : _player.EquipmentSetup with { Enabled = false };
@@ -187,6 +187,13 @@ public partial class DefensePanel
             _setupError = "Elige cada afijo una sola vez; las prioridades no pueden repetirse.";
             _setupStatus.Text = _setupError;
             _ = RevealSetupError();
+            return;
+        }
+        if (_overviewPreview)
+        {
+            _setupEditing = false;
+            _submit(new() { Type = "defense_equipment_setup", SurvivalEquipmentSetup = settings });
+            _setupStatus.Text = "EJEMPLO APLICADO · " + Ui.ElementName(settings.Element) + " · No modifica tu configuración real.";
             return;
         }
         bool saved = _main.RememberSurvivalEquipmentSetup(settings);

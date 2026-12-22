@@ -1,5 +1,14 @@
 # Cambios
 
+## 0.29.89
+
+- Supervivencia: conserva la distribución y opciones guardadas del HUD; reajusta las medidas del resumen de progreso y estabiliza el panel de explicación y sus controles.
+- Recorrido agrupado por áreas del HUD. La mano se desplaza, pulsa los botones reales del menú de ejemplo, abre los selectores y elige elemento y afijos Míticos; muestra cómo aplicar el equipo automático y comprar habilidades y auras.
+- Las demostraciones actúan únicamente sobre una simulación aislada, sin escribir el inventario o preferencias reales.
+- Salir de la guía continúa hacia la partida elegida; desde Ayuda vuelve a la pantalla de origen. Se conserva la preferencia de repetición.
+- Pruebas de ratón y toque, tres resoluciones, menú y selección automáticos, compras de ejemplo, texto completo, navegación fija y capturas reales.
+- Cliente, servidor y Observatorio comparten la versión 0.29.89.
+
 ## 0.29.88
 
 - Supervivencia: explicaciones contextuales más amplias, con título y texto de mayor tamaño, ajustadas a la longitud y al espacio disponible sin ocultar la navegación.

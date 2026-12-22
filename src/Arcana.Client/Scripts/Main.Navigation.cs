@@ -7,7 +7,7 @@ public partial class Main
     // Ratón, Escape y Atrás de Android cierran la misma pantalla, de dentro hacia fuera.
     internal bool NavigateBack()
     {
-        if (SurvivalOverviewOpen) { CloseSurvivalOverview(); return true; }
+        if (SurvivalOverviewOpen) { _overview!.Cancel(); return true; }
         if (_updateNotice?.HandleBack() == true) return true;
         var choices = _ui.FindChildren(Ui.TouchScrollPopupName, "PopupPanel", true, false)
             .OfType<PopupPanel>().LastOrDefault(popup => popup.Visible);
