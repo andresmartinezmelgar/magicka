@@ -1,7 +1,7 @@
 name: Publicación estable completa solicitada
 
 # Petición expresa de APK y tag: todas las plataformas con una sola release.
-# 0.29.89: recorrido animado sobre el HUD configurado, equipo y poderes.
+# 0.29.89: recorrido animado; posiciones idénticas de los botones al terminar.
 on:
   push:
     branches: [main]

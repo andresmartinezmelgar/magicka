@@ -197,7 +197,7 @@ public partial class Main
                 var buttons = new[] { ControlFor("OverviewCancel"), ControlFor("OverviewBack"), ControlFor("OverviewNext") };
                 if (fixedNav is { } nav)
                     Assert(nav == buttons[2].GetGlobalRect() && fixedCard == _overview!.CalloutRect,
-                        "La posición de la navegación cambia entre pasos");
+                        $"La posición de la navegación cambia entre pasos: {_overview!.Step}, antes={nav}, ahora={buttons[2].GetGlobalRect()}, tarjeta={fixedCard}/{_overview.CalloutRect}");
                 fixedNav = buttons[2].GetGlobalRect(); fixedCard = _overview!.CalloutRect;
                 Assert(scroll.Size.Y > 0, "Área de lectura sin espacio");
                 var title = (Label)_overview!.FindChild("OverviewTitle", true, false)!;

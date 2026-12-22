@@ -15,7 +15,8 @@ public partial class SurvivalOverviewPanel : Control
     private Func<bool, bool>? _finish;
     private Panel _card = null!;
     private ScrollContainer _scroll = null!;
-    private VBoxContainer _footer = null!;
+    private Control _footer = null!;
+    private readonly List<Button> _navButtons = [];
     private Label _counter = null!, _title = null!, _description = null!, _error = null!;
     private Button _next = null!;
     private CheckButton _repeatCheck = null!;
@@ -79,18 +80,16 @@ public partial class SurvivalOverviewPanel : Control
         _description.AddThemeFontSizeOverride("font_size", 19); _description.AddThemeColorOverride("font_color", Ui.Text); body.AddChild(_description);
         _error = new Label { AutowrapMode = TextServer.AutowrapMode.WordSmart, Visible = false };
         _error.AddThemeFontSizeOverride("font_size", 17); _error.AddThemeColorOverride("font_color", Ui.Red); body.AddChild(_error);
-        _footer = new VBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
-        _footer.AddThemeConstantOverride("separation", 4); _card.AddChild(_footer);
+        _footer = new Control { MouseFilter = MouseFilterEnum.Ignore };
+        _card.AddChild(_footer);
         _repeatCheck = new CheckButton { Text = "Repetir antes de jugar", Name = "OverviewRepeat", ButtonPressed = repeat,
             CustomMinimumSize = new(0, NavHeight), SizeFlagsHorizontal = SizeFlags.ExpandFill, AutowrapMode = TextServer.AutowrapMode.WordSmart };
         _repeatCheck.AddThemeFontSizeOverride("font_size", 17); _footer.AddChild(_repeatCheck);
-        var navigation = new HBoxContainer { MouseFilter = MouseFilterEnum.Ignore };
-        navigation.AddThemeConstantOverride("separation", 4); _footer.AddChild(navigation);
         Button Nav(string text, string name, Action action, bool primary = false)
         {
             var button = Ui.Button(text, action, primary); button.Name = name;
             button.CustomMinimumSize = new(44, NavHeight); button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-            button.ClipText = false; button.AddThemeFontSizeOverride("font_size", 16);
+            button.ClipText = true; button.AddThemeFontSizeOverride("font_size", 16);
             foreach (var state in new[] { "normal", "hover", "pressed", "disabled" })
                 if (button.GetThemeStylebox(state) is StyleBoxFlat old)
                 {
@@ -99,7 +98,7 @@ public partial class SurvivalOverviewPanel : Control
                     style.ContentMarginTop = style.ContentMarginBottom = 3;
                     button.AddThemeStyleboxOverride(state, style);
                 }
-            navigation.AddChild(button); return button;
+            _footer.AddChild(button); _navButtons.Add(button); return button;
         }
         Nav("Salir", "OverviewCancel", Cancel); Nav("Atrás", "OverviewBack", Previous);
         _next = Nav("Siguiente", "OverviewNext", Next, true);
@@ -201,7 +200,7 @@ public partial class SurvivalOverviewPanel : Control
         QueueRedraw(); _handLayer.QueueRedraw();
     }
 
-    private float FooterHeight => _repeatCheck.Visible ? NavHeight * 2 + 4 : NavHeight;
+    private const float FooterHeight = NavHeight * 2 + 4;
 
     private void PlaceCallout(Rect2 screen, Rect2? target)
     {
@@ -214,8 +213,19 @@ public partial class SurvivalOverviewPanel : Control
         _counter.Position = new(CardPadding, 8); _counter.Size = new(contentWidth, 22);
         _footer.Size = new(contentWidth, FooterHeight);
         _footer.Position = new(CardPadding, height - CardPadding - FooterHeight);
+        _repeatCheck.Position = Vector2.Zero; _repeatCheck.Size = new(contentWidth, NavHeight);
+        // No usar la medida del texto para repartir el ancho de los botones:
+        // "Jugar" y "Terminar" ocuparán exactamente la misma caja que "Siguiente".
+        const float gap = 4;
+        float buttonWidth = (contentWidth - gap * 2) / 3;
+        for (int i = 0; i < _navButtons.Count; i++)
+        {
+            _navButtons[i].Position = new(i * (buttonWidth + gap), FooterHeight - NavHeight);
+            _navButtons[i].Size = new(buttonWidth, NavHeight);
+        }
+        float readingEnd = _footer.Position.Y + (_repeatCheck.Visible ? 0 : FooterHeight - NavHeight);
         _scroll.Position = new(CardPadding, BodyTop);
-        _scroll.Size = new(contentWidth, Math.Max(1, _footer.Position.Y - BodyTop - FooterGap));
+        _scroll.Size = new(contentWidth, Math.Max(1, readingEnd - BodyTop - FooterGap));
     }
 
     // El dedo se dibuja en coordenadas del control, no del ratón ni de los

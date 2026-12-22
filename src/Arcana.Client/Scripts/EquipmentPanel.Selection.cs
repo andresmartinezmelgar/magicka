@@ -204,7 +204,7 @@ public partial class EquipmentPanel
         ResetQuickActions();
         _itemPicker.Hide();
         RefreshStatusVisibility();
-        _slots[(int)_selectedSlot].GrabFocus();
+        if (!_overviewPreview) _slots[(int)_selectedSlot].GrabFocus();
     }
 
     public void HandleBack()
