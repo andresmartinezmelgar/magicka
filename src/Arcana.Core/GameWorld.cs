@@ -17,6 +17,7 @@ public sealed partial class GameWorld
     private readonly List<(long Tick, GameEvent Event)> _events = [];
     private readonly ControlPoint[] _points;
     private readonly Random _random;
+    private readonly BotTactics _botTactics;
     private int _nextPlayer = 1, _nextEntity = 1;
     private long _nextEvent = 1;
     private float _ticketClock;
@@ -46,6 +47,7 @@ public sealed partial class GameWorld
     public GameWorld(WorldOptions? options = null)
     {
         Options = options ?? new();
+        _botTactics = BotTactics.For(Options.BotDifficulty);
         Map = ArenaMap.Get(Options.Map, Options.Mode == GameMode.Defense
             ? Options.SurvivalMap ?? SurvivalMapSpec.New() : null);
         if (!Map.SupportsMode(Options.Mode)) throw new ArgumentException("El modo no es compatible con el mapa.", nameof(options));

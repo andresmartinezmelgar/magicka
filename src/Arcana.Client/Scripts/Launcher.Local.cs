@@ -6,6 +6,7 @@ namespace Arcana.Client;
 public partial class Launcher
 {
     private OptionButton _localMode = null!, _localMap = null!, _localBots = null!, _localDifficulty = null!;
+    private OptionButton _localBotDifficulty = null!;
     private ElementTextLabel _localBotsLabel = null!;
     private Control _localDifficultyField = null!;
     private Button _continueSurvival = null!;
@@ -49,8 +50,11 @@ public partial class Launcher
         _localBots = new ScrollOptionButton { Name = "LocalBotsChoice", SizeFlagsHorizontal = SizeFlags.ExpandFill,
             CustomMinimumSize = new(0, Ui.IsMobile ? 55 : 45), FitToLongestItem = false };
         botField.Field.AddChild(_localBots); Ui.TouchTarget(_localBots);
+        _localBotDifficulty = GameChoiceLists.BotDifficultyChoice("LocalBotDifficulty");
+        Field("Dificultad de los bots").Field.AddChild(_localBotDifficulty);
+        _localBots.ItemSelected += _ => RefreshLocalButtons();
         _localDifficulty = GameChoiceLists.DifficultyChoice("LocalDifficultyChoice");
-        var difficulty = Field("Dificultad");
+        var difficulty = Field("Dificultad de los enemigos");
         difficulty.Field.AddChild(_localDifficulty); _localDifficultyField = difficulty.Field;
         _localMode.ItemSelected += _ => RefreshLocalSettings();
         _continueSurvival = Ui.Button("Continuar supervivencia guardada", () =>
@@ -104,7 +108,8 @@ public partial class Launcher
     private void RefreshLocalButtons()
     {
         if (_localMode == null || _continueSurvival == null) return;
-        _localMode.Disabled = _localMap.Disabled = _localDifficulty.Disabled = _busy;
+        _localMode.Disabled = _localMap.Disabled = _localDifficulty.Disabled = _localBotDifficulty.Disabled = _busy;
+        ((Control)_localBotDifficulty.GetParent()).Visible = _localBots.GetSelectedId() > 0;
         _localBots.Disabled = _busy || _localBots.ItemCount <= 1;
         _continueSurvival.Visible = _main.HasSurvivalSave;
         _continueSurvival.Disabled = _busy;
@@ -132,6 +137,7 @@ public partial class Launcher
         var mode = LocalMode;
         _main.StartPractice(PlayerName, mode == GameMode.Defense ? 0 : Ui.SelectedTeam(_team), mode,
             _localBots.GetSelectedId(), SelectedWizardType, (ArenaMapId)_localMap.GetSelectedId(),
-            difficulty: (SurvivalDifficulty)_localDifficulty.GetSelectedId());
+            difficulty: (SurvivalDifficulty)_localDifficulty.GetSelectedId(),
+            botDifficulty: (BotDifficulty)_localBotDifficulty.GetSelectedId());
     }
 }

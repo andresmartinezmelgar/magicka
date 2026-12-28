@@ -23,6 +23,7 @@ public partial class RoomLobby : Control
     private ElementTextLabel _status = null!, _heading = null!, _emptyRooms = null!;
     private LineEdit _joinPassword = null!, _serverPasswordEntry = null!, _roomName = null!, _roomPassword = null!;
     private OptionButton _mode = null!, _map = null!, _bestOf = null!, _survivalDifficulty = null!;
+    private OptionButton _botDifficulty = null!;
     private GameAvailability _roomAvailability = new();
     private GameAvailability RoomAvailability => _main.GameAvailability with
     { OnlineEnabled = _main.GameAvailability.OnlineEnabled && _roomAvailability.OnlineEnabled,
@@ -159,7 +160,9 @@ public partial class RoomLobby : Control
         _survivalDifficulty = GameChoiceLists.DifficultyChoice("RoomSurvivalDifficulty");
         Row(grid, "Dificultad de supervivencia", _survivalDifficulty);
         _capacity = Number(2, 16, 8); Row(grid, "Plazas (incluidos los bots)", _capacity);
-        _bots = Number(0, 7, 0); Row(grid, "IA (aliados en Defensa)", _bots);
+        _bots = Number(0, 7, 0); _bots.Name = "RoomBots"; Row(grid, "Bots (aliados en Supervivencia)", _bots);
+        _botDifficulty = GameChoiceLists.BotDifficultyChoice("RoomBotDifficulty");
+        Row(grid, "Dificultad de los bots", _botDifficulty);
         _bestOf = new ScrollOptionButton { CustomMinimumSize = new(0, 42), FitToLongestItem = false,
             ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
         _bestOf.AddItem("Partida única (sin sala de espera)", 1);
@@ -170,7 +173,7 @@ public partial class RoomLobby : Control
         Row(grid, "Formato de serie", _bestOf);
         _rewardHint = Ui.Label("", 14, Ui.Gold);
         _rewardHint.AutowrapMode = TextServer.AutowrapMode.WordSmart; _createPane.AddChild(_rewardHint);
-        _bots.ValueChanged += _ => UpdateRewardsHint();
+        _bots.ValueChanged += _ => { UpdateBotDifficulty(); UpdateRewardsHint(); };
         _bestOf.ItemSelected += _ => UpdateRewardsHint();
         _friendly = new CheckBox { Text = "Permitir daño entre aliados", ButtonPressed = true }; Row(grid, "Fuego amigo", _friendly);
         _score = Number(1, 200, 15); Row(grid, "Puntos para ganar", _score);

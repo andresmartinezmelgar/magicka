@@ -42,7 +42,7 @@ public sealed partial class GameService(ServerSettings settings, ILogger<GameSer
         if (string.IsNullOrWhiteSpace(request.Name) || request.Name.Length > 32 || request.Name.Any(char.IsControl) ||
             request.Password == null || request.Password.Length > 128 || !Enum.IsDefined(request.Mode) || !Enum.IsDefined(request.Map) ||
             request.MaxPlayers < (request.Mode == GameMode.Defense ? 1 : 2) || request.MaxPlayers > (request.Mode == GameMode.Defense ? DefenseRules.MaxDefenders : 16) || request.Bots < 0 || request.Bots >= request.MaxPlayers ||
-            request.ScoreLimit is < 1 or > 200 || request.Tickets is < 5 or > 1000 ||
+            !Enum.IsDefined(request.BotDifficulty) || request.ScoreLimit is < 1 or > 200 || request.Tickets is < 5 or > 1000 ||
             request.BestOf is not (1 or 5 or 7 or 9) ||
             (request.Mode is GameMode.Arena or GameMode.Defense) && request.BestOf > 1 || !Enum.IsDefined(request.DefenseFlow) || !Enum.IsDefined(request.SurvivalDifficulty) ||
             (request.Mode == GameMode.Duel && request.MaxPlayers != 2))
@@ -53,6 +53,7 @@ public sealed partial class GameService(ServerSettings settings, ILogger<GameSer
             return (null, "Mapa no disponible para salas online.", 400);
         if (!NewGameAllowed(request.Mode, request.Map)) return (null, "Esta opción no está disponible para nuevas partidas.", 403);
         var options = new WorldOptions { Mode = request.Mode, Map = request.Map, MaxPlayers = request.MaxPlayers, Bots = request.Bots,
+            BotDifficulty = request.BotDifficulty,
             FriendlyFire = request.Mode != GameMode.Defense && request.FriendlyFire, ScoreLimit = request.ScoreLimit, Tickets = request.Tickets,
             DefenseFlow = request.DefenseFlow, SurvivalDifficulty = request.SurvivalDifficulty,
             EnemyTuning = request.Mode == GameMode.Defense ? Availability.Survival.For(request.SurvivalDifficulty) : new() };

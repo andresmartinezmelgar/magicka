@@ -15,6 +15,7 @@ public sealed partial class GameWorld
             SurvivalMap = s.SurvivalMap ?? s.Options.SurvivalMap ?? SurvivalMapSpec.Legacy,
             FriendlyFire = s.Options.FriendlyFire, DefenseFlow = s.Options.DefenseFlow, Seed = s.Options.Seed,
             SurvivalDifficulty = s.Options.SurvivalDifficulty,
+            BotDifficulty = s.Options.BotDifficulty,
             ScoreLimit = s.Options.ScoreLimit, Tickets = s.Options.Tickets
         });
         world.Tick = s.Tick; world._nextEvent = s.NextEvent; world._nextMinion = s.NextMinion; world._nextEntity = s.NextEntity;

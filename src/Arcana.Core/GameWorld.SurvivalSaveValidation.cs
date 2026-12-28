@@ -15,7 +15,8 @@ public sealed partial class GameWorld
             save.BestiaryUid is { Length: <= 128 } && save.State.ValueKind == JsonValueKind.Object);
         var s = save!.State.Deserialize<SavedSurvival>(SurvivalSave.Json);
         Require(s != null && s.Options != null && s.Options.Mode == GameMode.Defense && s.Options.Map == ArenaMapId.Bastion &&
-            s.Options.MaxPlayers is >= 1 and <= DefenseRules.MaxDefenders && Enum.IsDefined(s.Options.DefenseFlow) && Enum.IsDefined(s.Options.SurvivalDifficulty) &&
+            s.Options.MaxPlayers is >= 1 and <= DefenseRules.MaxDefenders && Enum.IsDefined(s.Options.DefenseFlow) &&
+            Enum.IsDefined(s.Options.SurvivalDifficulty) && Enum.IsDefined(s.Options.BotDifficulty) &&
             s.Defenders is { Length: >= 1 and <= DefenseRules.MaxDefenders } && s.Defenders.Length <= s.Options.MaxPlayers &&
             s.Minions is { Length: <= DefenseRules.MaxMinions } && s.EffectSources is { Length: <= 512 } && s.Drops is { Length: <= DefenseRules.MaxDrops } &&
             s.Projectiles is { Length: <= 2048 } && s.Walls is { Length: <= 2048 } && s.Fields is { Length: <= 2048 } &&

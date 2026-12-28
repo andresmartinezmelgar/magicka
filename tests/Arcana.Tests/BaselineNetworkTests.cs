@@ -111,7 +111,10 @@ internal static class BaselineNetworkTests
         await AsyncTest("Contraseña de sala, aforo y sala inexistente se validan", async () =>
         {
             var room = await RoomBrowser.CreateAsync(server, new() { Name = "Duelo privado", ServerPassword = password,
-                Password = "sala-clave-é", Mode = GameMode.Duel, MaxPlayers = 2, Bots = 1 });
+                Password = "sala-clave-é", Mode = GameMode.Duel, MaxPlayers = 2, Bots = 1, BotDifficulty = BotDifficulty.Hard });
+            Check(room.BotDifficulty == BotDifficulty.Hard &&
+                (await RoomBrowser.ListAsync(server)).Rooms.Any(r => r.Id == room.Id && r.BotDifficulty == BotDifficulty.Hard),
+                "La dificultad del bot cambió entre la creación y el directorio de salas.");
             await using var wrong = new ArenaConnection(); bool rejected = false;
             try { await wrong.ConnectAsync(server, "Sin clave", -1, password, roomId: room.Id, roomPassword: "incorrecta"); }
             catch (InvalidOperationException e) { rejected = e.Message.Contains("sala"); }
@@ -150,6 +153,10 @@ internal static class BaselineNetworkTests
             try { await RoomBrowser.CreateAsync(server, new() { Name = "Mapa inválido", Map = (ArenaMapId)99, ServerPassword = password }); }
             catch (InvalidOperationException) { rejected = true; }
             Check(rejected, "Se admitió una sala con un mapa inexistente.");
+            rejected = false;
+            try { await RoomBrowser.CreateAsync(server, new() { Bots = 1, BotDifficulty = (BotDifficulty)99, ServerPassword = password }); }
+            catch (InvalidOperationException) { rejected = true; }
+            Check(rejected, "Se admitió un nivel de bots inexistente.");
             using var http = new HttpClient();
             string directory = await http.GetStringAsync(RoomBrowser.Endpoint(server, "rooms"));
             Check(!directory.Contains("sala-clave") && (password.Length == 0 || !directory.Contains(password)), "Se expuso una contraseña en el directorio.");

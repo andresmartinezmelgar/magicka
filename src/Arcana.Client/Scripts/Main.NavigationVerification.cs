@@ -84,12 +84,26 @@ public partial class Main
                     var mode = (OptionButton)_launcher.FindChild("LocalModeChoice", true, false);
                     var maps = (OptionButton)_launcher.FindChild("LocalMapChoice", true, false);
                     var bots = (OptionButton)_launcher.FindChild("LocalBotsChoice", true, false);
+                    var botLevel = (OptionButton)_launcher.FindChild("LocalBotDifficulty", true, false);
+                    if (size.X == 640)
+                        Check(botLevel.GetSelectedId() == (int)BotDifficulty.Normal, "Los bots no empiezan en Normal.");
+                    mode.Select(mode.GetItemIndex((int)GameMode.Defense));
+                    mode.EmitSignal(OptionButton.SignalName.ItemSelected, mode.Selected);
+                    bots.Select(bots.GetItemIndex(0));
+                    bots.EmitSignal(OptionButton.SignalName.ItemSelected, bots.Selected);
+                    Check(!botLevel.IsVisibleInTree() && ((Control)_launcher.FindChild("LocalDifficultyChoice", true, false)).IsVisibleInTree(),
+                        "Sin aliados solo debe elegirse la dificultad de los enemigos.");
                     mode.Select(mode.GetItemIndex((int)GameMode.Duel));
                     mode.EmitSignal(OptionButton.SignalName.ItemSelected, mode.Selected);
                     maps.Select(maps.GetItemIndex((int)ArenaMapId.Classic));
                     await Frames();
                     Check(mode.ItemCount == 4 && maps.ItemCount > 0 && bots.ItemCount == 1 && bots.GetSelectedId() == 1,
                         "La configuración local no conserva el duelo contra un bot.");
+                    Check(botLevel.IsVisibleInTree() && !botLevel.Disabled && botLevel.Size.X >= 160 && botLevel.ItemCount == 3 &&
+                        Enumerable.Range(0, 3).Select(i => botLevel.GetItemText(i)).SequenceEqual(new[] { "Fácil", "Normal", "Difícil" }),
+                        "El selector de los bots no ofrece los tres niveles.");
+                    botLevel.Select(botLevel.GetItemIndex((int)BotDifficulty.Hard));
+                    await Frames();
                     Capture(size.X + "-contra-ia");
                     if (size.X == 960)
                     {
@@ -97,8 +111,9 @@ public partial class Main
                         Check(!play.Disabled, "El modo local depende de la disponibilidad online.");
                         await Click(play); await Ready();
                         Check(_connection == null && _practice?.Options.Mode == GameMode.Duel &&
-                            _practice.Players.Count == 2 && _practice.Players.Values.Count(p => p.Bot) == 1,
-                            "No se inició el duelo local con un bot.");
+                            _practice.Players.Count == 2 && _practice.Players.Values.Count(p => p.Bot) == 1 &&
+                            _practice.Options.BotDifficulty == BotDifficulty.Hard,
+                            "No se inició el duelo local con un bot en Difícil.");
                         ReturnToLauncher();
                     }
                 }

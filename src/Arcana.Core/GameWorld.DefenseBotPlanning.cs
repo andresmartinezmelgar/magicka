@@ -12,7 +12,7 @@ public sealed partial class GameWorld
     {
         _defenseBotPlanClock -= dt;
         if (_defenseBotPlanClock > 0) return;
-        _defenseBotPlanClock = 0.45f;
+        _defenseBotPlanClock = 0.45f * _botTactics.DecisionScale;
         ClearDefensePlanningScratch();
         var bots = _planningBots; var humans = _planningHumans; var threats = _planningThreats;
         var attacks = _planningAttacks; var healers = _planningHealers;

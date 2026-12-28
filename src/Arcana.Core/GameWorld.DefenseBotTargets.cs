@@ -22,7 +22,7 @@ public sealed partial class GameWorld
         foreach (var candidate in _players.Values)
         {
             if (candidate.Alive && candidate.Id != bot.Id && !healers.Contains(candidate.Id) &&
-                candidate.Health < candidate.MaxHealth * (previous == candidate.Id ? 0.82f : 0.55f) &&
+                candidate.Health < candidate.MaxHealth * (previous == candidate.Id ? 0.82f : _botTactics.HelpAllyAt) &&
                 V2.Distance(candidate.Position, bot.Position) < 12)
             {
                 float health = candidate.Health / candidate.MaxHealth;

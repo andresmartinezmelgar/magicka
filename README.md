@@ -65,7 +65,7 @@ Los archivos con `from-vVERSION` o extensión `.delta` son **parches para actual
 
 1. Abre **Mi perfil** y conecta la cuenta de Google si el servidor la requiere.
 2. Elige **Jugar online** para ver las salas. Puedes entrar en una existente o crear una con tus propias reglas.
-3. **Contra la IA** permite elegir modo, mapa y bots sin conectarse a ningún servidor. En Supervivencia local se puede guardar y continuar la partida.
+3. En **Contra la IA** y al crear una sala con bots, elige **Dificultad de los bots**. En Fácil reaccionan más despacio y apuntan con menos precisión. Normal mantiene su comportamiento anterior. En Difícil reaccionan antes y adaptan sus hechizos al rival. El nivel se aplica a todos los bots de la partida. En Supervivencia controla la respuesta y las curas de los aliados, se guarda al continuar y es independiente de la dificultad de los enemigos.
 4. **Supervivencia** abre directamente el formulario de creación con el modo y el mapa seleccionados. Puedes jugar en el servidor con un único humano o en cooperativo.
 5. Si recibes objetos, **Botín de la partida** separa las piezas guardadas en tu cuenta de las temporales. Las entregas pendientes se pueden actualizar sin salir.
 

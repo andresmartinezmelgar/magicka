@@ -1,5 +1,12 @@
 # Cambios
 
+## 0.29.90
+
+- En «Contra la IA» y al crear una sala con bots puedes elegir Fácil, Normal o Difícil. Normal conserva el comportamiento anterior.
+- En Fácil los bots apuntan con menos precisión y dejan pausas entre ataques. En Difícil reaccionan antes, aprovechan las cargas y eligen hechizos según la distancia y el estado del rival.
+- En Supervivencia el nivel de los bots cambia la rapidez de respuesta y las curas de los aliados. Se conserva al continuar la partida y es independiente de la dificultad de los enemigos.
+- Cliente, servidor y Observatorio comparten la versión 0.29.90.
+
 ## 0.29.89
 
 - Supervivencia: conserva la distribución y opciones guardadas del HUD; reajusta las medidas del resumen de progreso y estabiliza el panel de explicación y sus controles.

@@ -82,7 +82,14 @@ public partial class RoomLobby
         UpdateTeamChoice();
         _objective.Visible = room != null;
         _objective.Text = room == null ? "" : MatchRules.Objective(room.Mode, room.ScoreLimit, room.Tickets, room.Map) +
-            (room.Mode == GameMode.Defense ? "\n" + SurvivalDifficulties.Description(room.SurvivalDifficulty) : "");
+            (room.Mode == GameMode.Defense ? "\n" + SurvivalDifficulties.Description(room.SurvivalDifficulty) : "") +
+            (room.Bots > 0 ? $"\nDificultad de los bots: {BotDifficulties.Name(room.BotDifficulty)}" : "");
+    }
+
+    private void UpdateBotDifficulty()
+    {
+        ((Control)_botDifficulty.GetParent()).Visible = _bots.Value > 0;
+        _botDifficulty.Disabled = _busy;
     }
 
     private void UpdateTeamChoice()
@@ -111,7 +118,12 @@ public partial class RoomLobby
         bool available = GameChoiceLists.Apply(_mode, _map, RoomAvailability, favorMap);
         foreach (var button in _matchButtons) button.Visible = available;
         if (!available)
-        { _creationObjective.Text = "No hay nuevas partidas disponibles."; ((Control)_survivalDifficulty.GetParent()).Hide(); return; }
+        {
+            _creationObjective.Text = "No hay nuevas partidas disponibles.";
+            ((Control)_survivalDifficulty.GetParent()).Hide();
+            ((Control)_botDifficulty.GetParent()).Hide();
+            return;
+        }
         var mode = (GameMode)_mode.GetSelectedId(); var map = (ArenaMapId)_map.GetSelectedId();
         var definition = ArenaMap.Get(map);
         ((Control)_survivalDifficulty.GetParent()).Visible = mode == GameMode.Defense;
@@ -119,6 +131,7 @@ public partial class RoomLobby
         _capacity.MinValue = mode == GameMode.Defense ? 1 : 2;
         _capacity.MaxValue = mode == GameMode.Defense ? 4 : 16;
         _bots.MaxValue = _capacity.Value - 1;
+        UpdateBotDifficulty();
         _bestOf.Disabled = _busy || mode is GameMode.Defense or GameMode.Arena;
         UpdateTeamChoice();
         ((Control)_capacity.GetParent()).Visible = mode != GameMode.Duel;

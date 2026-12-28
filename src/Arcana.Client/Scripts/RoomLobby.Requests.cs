@@ -154,6 +154,7 @@ public partial class RoomLobby
         int team = Ui.SelectedTeam(_teamChoice);
         var request = new CreateRoomRequest { Name = _roomName.Text, Mode = (GameMode)_mode.GetSelectedId(), Map = (ArenaMapId)_map.GetSelectedId(),
             MaxPlayers = (int)_capacity.Value, Bots = (int)_bots.Value, FriendlyFire = _friendly.ButtonPressed,
+            BotDifficulty = (BotDifficulty)_botDifficulty.GetSelectedId(),
             ScoreLimit = (int)_score.Value, Tickets = (int)_tickets.Value,
             BestOf = (GameMode)_mode.GetSelectedId() is GameMode.Arena or GameMode.Defense ? 1 : _bestOf.GetSelectedId(),
             DefenseFlow = DefenseFlow.Continuous, SurvivalDifficulty = (SurvivalDifficulty)_survivalDifficulty.GetSelectedId(),

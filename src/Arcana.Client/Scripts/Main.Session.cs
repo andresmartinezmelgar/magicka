@@ -133,16 +133,16 @@ public partial class Main
 
     public void StartPractice(string name, int team, GameMode mode, int bots, WizardType wizardType = WizardType.Balanced,
         ArenaMapId map = ArenaMapId.Classic, DefenseFlow defenseFlow = DefenseFlow.Continuous,
-        SurvivalDifficulty difficulty = SurvivalDifficulty.Normal)
+        SurvivalDifficulty difficulty = SurvivalDifficulty.Normal, BotDifficulty botDifficulty = BotDifficulty.Normal)
     {
         if (!CanStartRegularMatch() || !Enum.IsDefined(mode) || !Enum.IsDefined(map) ||
             !ArenaMap.Get(map).SupportsMode(mode)) return;
-        if (RequireSurvivalOverview(mode, () => StartPracticeCore(name, team, mode, bots, wizardType, map, defenseFlow, difficulty))) return;
-        StartPracticeCore(name, team, mode, bots, wizardType, map, defenseFlow, difficulty);
+        void Start() => StartPracticeCore(name, team, mode, bots, wizardType, map, defenseFlow, difficulty, botDifficulty);
+        if (!RequireSurvivalOverview(mode, Start)) Start();
     }
 
     private void StartPracticeCore(string name, int team, GameMode mode, int bots, WizardType wizardType,
-        ArenaMapId map, DefenseFlow defenseFlow, SurvivalDifficulty difficulty)
+        ArenaMapId map, DefenseFlow defenseFlow, SurvivalDifficulty difficulty, BotDifficulty botDifficulty)
     {
         if (!CanStartRegularMatch()) return;
         _resumingSurvival = null;
@@ -157,13 +157,15 @@ public partial class Main
             ApplyPracticeEquipment(); StartGame(_practice.Snapshot()); return;
         }
         _practice = new(new WorldOptions { Mode = mode, Map = map, MaxPlayers = mode == GameMode.Defense ? 4 : mode == GameMode.Duel ? 2 : 8,
-            FriendlyFire = mode != GameMode.Defense, ScoreLimit = mode == GameMode.Duel ? 5 : 15, Tickets = 75, DefenseFlow = defenseFlow, SurvivalDifficulty = difficulty });
+            FriendlyFire = mode != GameMode.Defense, ScoreLimit = mode == GameMode.Duel ? 5 : 15, Tickets = 75,
+            DefenseFlow = defenseFlow, SurvivalDifficulty = difficulty, BotDifficulty = botDifficulty });
         var player = _practice.AddPlayer(name, team, wizardType: wizardType)!; _localId = player.Id;
         ApplyPracticeEquipment();
         for (int i = 0; i < (mode == GameMode.Defense ? Math.Clamp(bots, 0, 3) : mode == GameMode.Duel ? 1 : Math.Clamp(bots, 1, 7)); i++)
             _practice.AddPlayer($"Bot {i + 1}", -1, true, (WizardType)(i % 5));
         _serverName = "Local · " + _practice.Map.Name; _localSequence = 0;
-        Diagnostics.Info("practice.start", "Partida local iniciada.", new Dictionary<string, object?> { ["mode"] = mode, ["bots"] = bots, ["wizardType"] = wizardType });
+        Diagnostics.Info("practice.start", "Partida local iniciada.", new Dictionary<string, object?>
+            { ["mode"] = mode, ["bots"] = bots, ["botDifficulty"] = botDifficulty, ["wizardType"] = wizardType });
         StartGame(_practice.Snapshot());
     }
 

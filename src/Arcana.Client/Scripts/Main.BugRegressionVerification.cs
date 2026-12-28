@@ -85,6 +85,13 @@ public partial class Main
                 modeChoice.EmitSignal(OptionButton.SignalName.ItemSelected, modeChoice.Selected);
                 await Frames(); CheckText(lobby);
                 var difficulty = (OptionButton)lobby.FindChild("RoomSurvivalDifficulty", true, false);
+                var bots = (SpinBox)lobby.FindChild("RoomBots", true, false);
+                var botLevel = (OptionButton)lobby.FindChild("RoomBotDifficulty", true, false);
+                Check(!botLevel.IsVisibleInTree(), "Se pide dificultad en una sala sin bots.");
+                bots.Value = 1; await Frames(); CheckText(lobby);
+                Check(botLevel.IsVisibleInTree() && botLevel.Size.X >= 160 && botLevel.ItemCount == 3 &&
+                    botLevel.GetSelectedId() == (int)BotDifficulty.Normal, "Falta el nivel de los bots aliados.");
+                botLevel.Select(botLevel.GetItemIndex((int)BotDifficulty.Easy));
                 Check(difficulty.IsVisibleInTree() && difficulty.Size.X >= 160 && difficulty.ItemCount == 4 &&
                     difficulty.GetSelectedId() == (int)SurvivalDifficulty.Normal,
                     "La dificultad de Supervivencia no aparece con sus cuatro opciones o no cabe.");

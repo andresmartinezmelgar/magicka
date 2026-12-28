@@ -76,7 +76,7 @@ public sealed partial class GameWorld
         AutoShopDefenseBot(bot);
         if (healing && target == bot)
         {
-            bot.BotDecision = 0.65f;
+            bot.BotDecision = 0.65f * _botTactics.DecisionScale;
             CancelCast(bot); bot.Selection.Clear();
             for (int i = 0; i < 3; i++) bot.Selection.Add(Element.Life);
             SelfCast(bot); return;
@@ -91,7 +91,7 @@ public sealed partial class GameWorld
         if (attack == Element.Lightning && wet)
         {
             CancelCast(bot); bot.Selection.Clear(); bot.Selection.Add(Element.Fire);
-            SelfCast(bot); bot.BotDecision = 0.4f; return;
+            SelfCast(bot); bot.BotDecision = 0.4f * _botTactics.DecisionScale; return;
         }
         // Conserva las tres variantes del hechizo preferido al intercalar otros elementos.
         int recipeTurn = weakness.HasValue ? turn : turn - turn / DefenseBotPriorityCycle;
@@ -99,8 +99,8 @@ public sealed partial class GameWorld
             : attack == null ? SafeDefenseBotAttack(distance, turn, wet)
             : AttunedDefenseBotAttack(attack.Value, distance / bot.Equipment.Range, recipeTurn, weakness.HasValue);
         var spell = new SpellRecipe(recipe);
-        bot.BotDecision = (spell.Shape is SpellShape.Rock or SpellShape.Shards ? 0.8f : 0.45f)
-            + bot.Id % 3 * 0.07f;
+        bot.BotDecision = ((spell.Shape is SpellShape.Rock or SpellShape.Shards ? 0.8f : 0.45f)
+            + bot.Id % 3 * 0.07f) * _botTactics.DecisionScale;
         if (bot.Channel is { } channel && channel.Elements.SequenceEqual(recipe)) return;
         CancelCast(bot); bot.Selection.Clear();
         foreach (var element in recipe) bot.Selection.Add(element);
