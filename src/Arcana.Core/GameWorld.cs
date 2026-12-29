@@ -61,7 +61,7 @@ public sealed partial class GameWorld
         ResetScores();
         InitializeDefense();
         for (int i = 0; i < Math.Min(Options.Bots, Options.MaxPlayers); i++)
-            AddPlayer($"Bot {i + 1}", -1, true, (WizardType)(i % 5));
+            AddPlayer($"Bot {i + 1}", -1, true);
     }
 
     public Wizard? AddPlayer(string name, int preferredTeam = -1, bool bot = false, WizardType wizardType = WizardType.Balanced)
@@ -84,7 +84,8 @@ public sealed partial class GameWorld
         }
         string cleanName = new((name ?? "Mago").Where(c => !char.IsControl(c) && c != '[' && c != ']').Take(24).ToArray());
         if (string.IsNullOrWhiteSpace(cleanName)) cleanName = "Mago";
-        var wizard = new Wizard { Id = IsDefense ? _nextMinion++ : _nextPlayer++, Name = cleanName.Trim(), Team = team, Bot = bot, WizardType = wizardType };
+        // El identificador de clase antiguo se valida para clientes previos, pero todos los jugadores y bots nuevos son magos genéricos.
+        var wizard = new Wizard { Id = IsDefense ? _nextMinion++ : _nextPlayer++, Name = cleanName.Trim(), Team = team, Bot = bot, WizardType = WizardType.Balanced };
         wizard.Position = Map.IsPractice ? PracticeLayout.Respawn : Options.Mode == GameMode.Arena ? ArenaSpawnPosition(wizard, null)
             : TeamSpawn(team, _players.Values.Count(p => p.Team == team));
         if (ConquestToWin && !Walkable(wizard.Position)) wizard.Position = RespawnPosition(wizard);

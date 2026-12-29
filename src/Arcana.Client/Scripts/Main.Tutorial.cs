@@ -8,12 +8,13 @@ public partial class Main
     private sealed record TutorialStep(string Title, string Text, Func<WorldSnapshot, bool>? Goal = null,
         Func<V2?>? Marker = null, Action? Prepare = null);
 
-    private const string TutorialProgressFile = "tutorial-progress";
+    private const string TutorialProgressFile = "general-tutorial-v2";
+    private Control? _tutorialMenu;
     private TutorialChapter _tutorialProgress;
     private GameWorld.TutorialScenario? _tutorial;
     private TutorialGuide? _tutorialGuide;
     private HBoxContainer? _tutorialGuideHost;
-    private PanelContainer? _tutorialMarker;
+    private PanelContainer? _tutorialMarker, _tutorialControlHighlight;
     private EquipmentPanel? _tutorialInventory;
     private TutorialStep[] _tutorialSteps = [];
     private int _tutorialStepIndex;
@@ -26,21 +27,68 @@ public partial class Main
 
     private void InitializeTutorial()
     {
-        int stored = DevicePreferences.Read<int>(TutorialProgressFile);
-        _tutorialProgress = Enum.IsDefined((TutorialChapter)stored) ? (TutorialChapter)stored : TutorialChapter.Basics;
+        int stored = AvailabilityVerification ? 0 : DevicePreferences.Read<int>(TutorialProgressFile);
+        _tutorialProgress = (TutorialChapter)stored is TutorialChapter.Basics or TutorialChapter.Duel or
+            TutorialChapter.Arena or TutorialChapter.Warfare or TutorialChapter.Completed ? (TutorialChapter)stored : TutorialChapter.Basics;
     }
 
     internal bool CanStartRegularMatch() => !TutorialActive && !SurvivalOverviewOpen;
+
+    internal void OpenTutorialMenu()
+    {
+        if (_playing || Loading || _reconnecting || TutorialActive || SurvivalOverviewOpen || GodotObject.IsInstanceValid(_tutorialMenu)) return;
+        var root = new Control { Name = "TutorialMenu", Theme = Ui.Theme(), MouseFilter = Control.MouseFilterEnum.Stop };
+        _ui.AddChild(root); Ui.Full(root); _tutorialMenu = root;
+        var shade = new ColorRect { Color = Ui.ModalDim, MouseFilter = Control.MouseFilterEnum.Stop };
+        root.AddChild(shade); Ui.Full(shade);
+        var margin = new MarginContainer();
+        root.AddChild(margin); Ui.Full(margin);
+        foreach (string side in new[] { "left", "right", "top", "bottom" })
+            margin.AddThemeConstantOverride("margin_" + side, Ui.IsMobile ? 16 : 32);
+        var outer = new VBoxContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        outer.AddThemeConstantOverride("separation", 6); margin.AddChild(outer);
+        var scroll = new ContentScrollContainer { SizeFlagsVertical = Control.SizeFlags.ExpandFill,
+            HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled, VerticalScrollMode = ScrollContainer.ScrollMode.Auto };
+        outer.AddChild(scroll); Ui.VisibleVerticalScroll(scroll);
+        var center = new CenterContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill,
+            SizeFlagsVertical = Control.SizeFlags.ExpandFill };
+        scroll.AddChild(center);
+        var card = new PanelContainer { CustomMinimumSize = new(Math.Min(580, Math.Max(200, GetViewport().GetVisibleRect().Size.X - 80)), 0) };
+        center.AddChild(card); card.AddThemeStyleboxOverride("panel", Ui.ModalPanel());
+        var box = new VBoxContainer { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        box.AddThemeConstantOverride("separation", 8); card.AddChild(box);
+        margin.Resized += () => card.CustomMinimumSize = new(Math.Min(580, Math.Max(160, margin.Size.X - 56)), 0);
+        box.AddChild(Ui.TextBlock("Tutorial", 26, Ui.Gold));
+        var general = Ui.Button(TutorialCompleted ? "Tutorial general · repetir" :
+            _tutorialProgress == TutorialChapter.Basics ? "Tutorial general" : "Tutorial general · continuar", () => { CloseTutorialMenu(); OpenTutorial(); }, true);
+        general.Name = "TutorialGeneral"; general.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        general.CustomMinimumSize = new(0, 60); box.AddChild(general);
+        box.AddChild(Ui.TextBlock("Controles, elementos, combinaciones, apoyo, poderes, modos y equipo. Practica objetivos con los controles reales.", 15, Ui.Muted));
+        if (_tutorialProgress is not (TutorialChapter.Basics or TutorialChapter.Completed))
+            box.AddChild(Ui.Button("Repetir desde el principio", () => { CloseTutorialMenu(); OpenTutorialAt(TutorialChapter.Basics, false); }));
+        var survival = Ui.Button("Tutorial de Supervivencia", () => { CloseTutorialMenu(); OpenSurvivalOverview(); });
+        survival.Name = "TutorialSurvival"; survival.SizeFlagsHorizontal = Control.SizeFlags.ExpandFill;
+        survival.CustomMinimumSize = new(0, 60); box.AddChild(survival);
+        box.AddChild(Ui.TextBlock("La guía existente de oleadas, poderes y equipamiento de Supervivencia.", 15, Ui.Muted));
+        var back = Ui.Button("Volver", CloseTutorialMenu);
+        back.Name = "TutorialMenuBack"; back.CustomMinimumSize = new(0, 46); outer.AddChild(back);
+    }
+
+    private void CloseTutorialMenu()
+    {
+        if (GodotObject.IsInstanceValid(_tutorialMenu)) _tutorialMenu!.QueueFree();
+        _tutorialMenu = null;
+    }
 
     internal void OpenTutorial() => OpenTutorialAt(TutorialCompleted ? TutorialChapter.Basics : _tutorialProgress, firstWave: false);
     internal void OpenFirstWaveTutorial() => OpenTutorialAt(TutorialChapter.Survival, firstWave: true);
 
     private void OpenTutorialAt(TutorialChapter chapter, bool firstWave)
     {
-        if (!AvailabilityVerification) return;
         if (TutorialActive || SurvivalOverviewOpen || _playing || Loading || _reconnecting) return;
         if (GodotObject.IsInstanceValid(_equipmentPanel) && !_equipmentPanel!.IsQueuedForDeletion())
         { _equipmentPanel.Close(() => OpenTutorialAt(chapter, firstWave)); return; }
+        CloseTutorialMenu();
         CloseAccountProfile();
         CloseMenuHelp();
         CloseBestiary();
@@ -51,7 +99,7 @@ public partial class Main
         StartTutorialChapter(chapter);
     }
 
-    private void StartTutorialChapter(TutorialChapter chapter)
+    private void StartTutorialChapter(TutorialChapter chapter, int step = 0)
     {
         ClearTutorialControls();
         _defensePanel?.QueueFree(); _defensePanel = null;
@@ -67,11 +115,17 @@ public partial class Main
         _tutorialGuideHost.AnchorLeft = _tutorialGuideHost.AnchorRight = 0.5f;
         _tutorialGuideHost.OffsetTop = Ui.IsMobile ? 6 : 12;
         _tutorialGuide = new TutorialGuide(); _tutorialGuideHost.AddChild(_tutorialGuide);
-        _tutorialGuide.Build(AdvanceTutorial, RepeatTutorialChapter, _firstWaveTutorial ? () => ReturnToLauncher() : null);
+        _tutorialGuide.Build(AdvanceTutorial, RepeatTutorialChapter, () => ReturnToLauncher(), PreviousTutorialStep);
         if (_firstWaveTutorial)
             _tutorialGuide.BuildPracticeLinks(() => OpenTutorialResource(HelpTopic.Elements), () => OpenTutorialResource(HelpTopic.Spells));
         ResizeTutorialGuide();
         GetViewport().SizeChanged += ResizeTutorialGuide;
+
+        _tutorialControlHighlight = new PanelContainer { Name = "TutorialControlHighlight", MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false, ZIndex = 5 };
+        var outline = Ui.Panel(Colors.Transparent, 12, Ui.Gold);
+        outline.BorderWidthLeft = outline.BorderWidthRight = outline.BorderWidthTop = outline.BorderWidthBottom = 3;
+        _tutorialControlHighlight.AddThemeStyleboxOverride("panel", outline);
+        _ui.AddChild(_tutorialControlHighlight);
 
         _tutorialMarker = new PanelContainer { Name = "TutorialObjective", MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
         _tutorialMarker.AddThemeStyleboxOverride("panel", Ui.Panel(new Color("12283d"), 5, Ui.Gold));
@@ -79,7 +133,7 @@ public partial class Main
         marker.MouseFilter = Control.MouseFilterEnum.Ignore;
         _tutorialMarker.AddChild(marker); _ui.AddChild(_tutorialMarker);
 
-        BeginTutorialStep(0);
+        BeginTutorialStep(step < 0 ? _tutorialSteps.Length - 1 : step);
         _renderer.Clear();
         StartGame(_snapshot!);
     }
@@ -88,7 +142,7 @@ public partial class Main
     {
         if (_tutorialGuideHost == null) return;
         float width = GetViewport().GetVisibleRect().Size.X;
-        float panelWidth = Math.Min(Math.Max(0, width - 20), Math.Clamp(width * (Ui.IsMobile ? 0.64f : 0.48f), 290, 620));
+        float panelWidth = Math.Min(Math.Max(0, width - 20), Math.Clamp(width * (Ui.IsMobile ? 0.66f : 0.48f), 340, 620));
         _tutorialGuideHost.OffsetLeft = -panelWidth / 2;
         _tutorialGuideHost.OffsetRight = panelWidth / 2;
     }
@@ -98,6 +152,7 @@ public partial class Main
         if (_tutorialGuideHost != null) GetViewport().SizeChanged -= ResizeTutorialGuide;
         _tutorialGuideHost?.QueueFree(); _tutorialGuideHost = null; _tutorialGuide = null;
         _tutorialMarker?.QueueFree(); _tutorialMarker = null;
+        _tutorialControlHighlight?.QueueFree(); _tutorialControlHighlight = null;
         _tutorialInventory?.QueueFree(); _tutorialInventory = null;
     }
 
@@ -119,6 +174,8 @@ public partial class Main
 
     private void BeginTutorialStep(int index)
     {
+        // Tras un objetivo logrado el input está congelado. Liberarlo antes de cancelar el lanzamiento.
+        _tutorialStepReady = _tutorialRetry = false;
         StopInput();
         _ignoreLeftUntilRelease = true;
         _tutorialStepIndex = index;
@@ -140,19 +197,30 @@ public partial class Main
             _tutorialSaveFailed ? "Guardar de nuevo" :
             _tutorial.Chapter == TutorialChapter.Inventory && _tutorialStepIndex == 0 ? "Abrir inventario" :
             lastStep && _firstWaveTutorial ? "Terminar" :
-            lastStep && _tutorial.Chapter == TutorialChapter.Inventory ? "Terminar tutorial" : "Continuar";
+            lastStep && (_tutorial.Chapter is TutorialChapter.Inventory or TutorialChapter.Warfare) ? "Terminar" : "Siguiente";
         string body = _tutorialRetry ? "Repite la práctica para completar el objetivo del capítulo." :
             _tutorialSaveFailed ? "No se pudo guardar el tutorial en este dispositivo. Vuelve a intentar el guardado." : step.Text;
-        string chapter = _firstWaveTutorial ? "Primera oleada" : $"Tutorial {(int)_tutorial.Chapter + 1}/6";
+        string chapter = _firstWaveTutorial ? "Primera oleada" : $"Capítulo {(int)_tutorial.Chapter + 1}/4";
         _tutorialGuide.ShowStep($"{step.Title}  ·  {chapter}  ·  Paso {_tutorialStepIndex + 1}/{_tutorialSteps.Length}",
-            body, next, _tutorialStepReady || _tutorialRetry || reopenInventory,
+            body + (_tutorialStepReady && step.Goal != null ? "\nObjetivo conseguido." : ""), next, _tutorialStepReady || _tutorialRetry || reopenInventory,
             retry: !_tutorialRetry && !_tutorialStepReady && _tutorialStepIndex > 0,
-            showResources: _firstWaveTutorial && lastStep);
+            showResources: _firstWaveTutorial && lastStep, canBack: _tutorialStepIndex > 0 || !_firstWaveTutorial && _tutorial.Chapter != TutorialChapter.Basics);
     }
 
     private void RepeatTutorialChapter()
     {
-        if (_tutorial != null && _playing && !Loading) StartTutorialChapter(_tutorial.Chapter);
+        if (_tutorial == null || !_playing || Loading) return;
+        // Reiniciar únicamente el ejercicio, no obligar a repetir todo el capítulo.
+        if (_tutorial.Chapter == TutorialChapter.Basics) BeginTutorialStep(_tutorialStepIndex);
+        else StartTutorialChapter(_tutorial.Chapter, _tutorialStepIndex);
+    }
+
+    private void PreviousTutorialStep()
+    {
+        if (_tutorial == null || !_playing || Loading) return;
+        if (_tutorialStepIndex > 0) { BeginTutorialStep(_tutorialStepIndex - 1); return; }
+        if (!_firstWaveTutorial && _tutorial.Chapter is TutorialChapter.Duel or TutorialChapter.Arena or TutorialChapter.Warfare)
+            StartTutorialChapter((TutorialChapter)((int)_tutorial.Chapter - 1), -1);
     }
 
     private void AdvanceTutorial()
@@ -169,10 +237,10 @@ public partial class Main
             return;
         }
         if (_firstWaveTutorial) { ReturnToLauncher(); return; }
-        var next = (TutorialChapter)((int)_tutorial.Chapter + 1);
-        if (!TutorialCompleted)
+        var next = _tutorial.Chapter == TutorialChapter.Warfare ? TutorialChapter.Completed : (TutorialChapter)((int)_tutorial.Chapter + 1);
+        if (!TutorialCompleted && (next == TutorialChapter.Completed || (int)next > (int)_tutorialProgress))
         {
-            bool stored = DevicePreferences.Write(TutorialProgressFile, (int)next);
+            bool stored = AvailabilityVerification || DevicePreferences.Write(TutorialProgressFile, (int)next);
             if (!stored && next == TutorialChapter.Completed)
             { _tutorialSaveFailed = true; RefreshTutorialGuide(); return; }
             _tutorialProgress = next;
@@ -212,6 +280,7 @@ public partial class Main
         _tutorialGuide.Visible = visible;
         _tutorialGuideHost.Visible = visible && _tutorialInventory == null;
         _tutorialMarker.Hide();
+        _tutorialControlHighlight?.Hide();
         if (!visible) return;
         if (_tutorialGuideHost.Visible && _tutorialGuideHost.GetIndex() != _ui.GetChildCount() - 1)
             _ui.MoveChild(_tutorialGuideHost, -1);
@@ -234,14 +303,34 @@ public partial class Main
                 _tutorialRetry = true;
                 RefreshTutorialGuide();
             }
-            else if (_tutorial.Chapter == TutorialChapter.Basics && (!_tutorial.Player.Alive || _tutorial.Target?.Alive == false))
+            else if (_tutorial.Chapter == TutorialChapter.Basics && (!_tutorial.Player.Alive || _tutorial.Target?.Alive == false || (_tutorial.Ally?.Alive == false && step.Title != "Reanimar a un aliado")))
             {
                 if (step.Prepare != null) step.Prepare();
                 else _tutorial.ResetExercise();
                 _snapshot = _practice!.Snapshot();
             }
         }
-        if (_tutorialStepReady || _tutorialRetry || step.Marker?.Invoke() is not { } at) return;
+        if (_tutorialStepReady || _tutorialRetry) return;
+        if (_tutorialControlHighlight != null && _touch != null && Ui.IsMobile)
+        {
+            string key = step.Title switch
+            {
+                "Moverte" => "Move", "Apuntar" or "Lanzar un hechizo" => "Aim",
+                "Seleccionar un elemento" => "TouchElementFire", "Curar a un aliado" => "Aim",
+                "Protegerte" or "Curarte" or "Escudo y Vida" or "Escudo de Fuego" or "Protección de Agua" or "Armadura de Tierra" => "TouchSelf",
+                "Descarga en área" or "Minas ofensivas" => "TouchNova",
+                "Practica Acelerar" => "TouchMagick0", "Practica Teletransporte" => "TouchMagick1", "Practica Meteorito" => "TouchMagick2",
+                _ => ""
+            };
+            if (_touch.LayoutRectangles.TryGetValue(key, out var control))
+            {
+                var rect = control.Grow(3);
+                _tutorialControlHighlight.Position = rect.Position + _touch.GlobalPosition;
+                _tutorialControlHighlight.Size = rect.Size;
+                _tutorialControlHighlight.Show();
+            }
+        }
+        if (step.Marker?.Invoke() is not { } at) return;
         var screen = _renderer.Camera.UnprojectPosition(ArenaRenderer.World(at, 1.8f));
         var size = GetViewport().GetVisibleRect().Size;
         _tutorialMarker.Position = new(Math.Clamp(screen.X - _tutorialMarker.Size.X / 2, 4, Math.Max(4, size.X - _tutorialMarker.Size.X - 4)),

@@ -2,7 +2,7 @@ namespace Arcana.Core;
 
 public enum WizardType { Balanced, Pyromancer, Cryomancer, Stormcaller, Geomancer }
 
-/// <summary>La afinidad se elige al entrar. El servidor calcula cada componente elemental del daño.</summary>
+/// <summary>Tipos históricos del protocolo y afinidades de los enemigos. Los magos jugables se normalizan a Balanced.</summary>
 public static class WizardTypes
 {
     public const float Bonus = 1.25f;
@@ -21,7 +21,7 @@ public static class WizardTypes
     public static string Name(WizardType type) => type switch
     {
         WizardType.Pyromancer => "Piromante", WizardType.Cryomancer => "Criomante",
-        WizardType.Stormcaller => "Tempestario", WizardType.Geomancer => "Geomante", _ => "Equilibrado"
+        WizardType.Stormcaller => "Tempestario", WizardType.Geomancer => "Geomante", _ => "Mago"
     };
     public static string Description(WizardType type) => type switch
     {
@@ -29,6 +29,6 @@ public static class WizardTypes
         WizardType.Cryomancer => "+25 % daño de frío · recibe +25 % de fuego",
         WizardType.Stormcaller => "+25 % daño de rayo · recibe +25 % de tierra",
         WizardType.Geomancer => "+25 % daño de tierra · recibe +25 % de rayo",
-        _ => "Daño normal · sin debilidad adicional"
+        _ => "Atributos base comunes · especialización mediante equipo"
     };
 }

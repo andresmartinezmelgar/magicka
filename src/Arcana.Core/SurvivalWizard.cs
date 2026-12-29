@@ -126,7 +126,7 @@ internal sealed class SurvivalWizard
             Id = Id,
             Name = Name,
             Bot = Bot,
-            WizardType = WizardType,
+            WizardType = minion ? WizardType : Arcana.Core.WizardType.Balanced,
             Equipment = Equipment,
             Position = Position,
             Facing = Facing,

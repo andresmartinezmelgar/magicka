@@ -217,20 +217,20 @@ internal static class BaselineNetworkTests
             await Task.WhenAll(sender, connection.DisposeAsync().AsTask(), connection.DisposeAsync().AsTask());
             Check(!connection.Connected && !connection.Send(new() { Type = "release" }), "Una conexión cerrada aceptó mensajes.");
         });
-        await AsyncTest("La red replica tipos y objetivos y aplica la debilidad en el servidor", async () =>
+        await AsyncTest("La red acepta tipos antiguos, replica magos genéricos y aplica daño base", async () =>
         {
             var room = await RoomBrowser.CreateAsync(server, new() { Name = "Afinidades", ServerPassword = password, Mode = GameMode.Arena,
                 MaxPlayers = 2, ScoreLimit = 7, Tickets = 33 });
             await using var a = new ArenaConnection(); await using var b = new ArenaConnection();
             await a.ConnectAsync(server, "Piromante", 0, password, roomId: room.Id, wizardType: WizardType.Pyromancer);
             await b.ConnectAsync(server, "Tempestario", 1, password, roomId: room.Id, wizardType: WizardType.Stormcaller);
-            await WaitFor(() => b.Latest!.Players.Any(p => p.Id == a.PlayerId && p.WizardType == WizardType.Pyromancer), "El rival no recibió el tipo.");
+            await WaitFor(() => b.Latest!.Players.Any(p => p.Id == a.PlayerId && p.WizardType == WizardType.Balanced), "El rival no recibió el tipo.");
             Check(a.Latest!.ScoreLimit == 7 && a.Latest.StartingTickets == 33 &&
-                b.Latest!.Players.First(p => p.Id == b.PlayerId).WizardType == WizardType.Stormcaller, "Se perdieron los objetivos o el tipo.");
+                b.Latest!.Players.First(p => p.Id == b.PlayerId).WizardType == WizardType.Balanced, "Se perdieron los objetivos o el tipo.");
             await Task.Delay(1300);
             a.Send(new() { Type = "element", Element = Element.Cold }); a.Send(new() { Type = "self" });
             await WaitFor(() => b.Latest!.Players.First(p => p.Id == a.PlayerId).Health < 1000, "No se aplicó el daño.");
-            Check(Math.Abs(b.Latest!.Players.First(p => p.Id == a.PlayerId).Health - 970) < 0.01f, "El servidor no aplicó el +25 % de debilidad al frío.");
+            Check(Math.Abs(b.Latest!.Players.First(p => p.Id == a.PlayerId).Health - 976) < 0.01f, "El servidor conserva una debilidad de clase.");
         });
         await AsyncTest("La red replica escudo regenerativo y minas de vida armadas", async () =>
         {

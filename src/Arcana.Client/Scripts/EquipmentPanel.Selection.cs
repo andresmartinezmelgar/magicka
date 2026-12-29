@@ -156,17 +156,32 @@ public partial class EquipmentPanel
     private static Button PickerAction(HBoxContainer actions, string prefix, string id, Texture2D icon, Color color,
         string caption, string tooltip, Action pressed)
     {
-        var box = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }; box.AddThemeConstantOverride("separation", 1); actions.AddChild(box);
-        var button = Ui.Button("", pressed);
+        var button = Ui.Button(caption, pressed);
         button.Name = prefix + id; button.SetMeta("item_id", id);
-        button.Icon = icon; button.ExpandIcon = true; button.AddThemeConstantOverride("icon_max_width", 25);
-        button.AddThemeColorOverride("icon_normal_color", color);
-        button.CustomMinimumSize = new(Ui.IsMobile ? 64 : 48, Ui.IsMobile ? 64 : 48);
+        button.Icon = icon; button.ExpandIcon = true;
+        button.IconAlignment = HorizontalAlignment.Center;
+        button.VerticalIconAlignment = VerticalAlignment.Top;
+        button.Alignment = HorizontalAlignment.Center;
+        button.AddThemeConstantOverride("icon_max_width", 25);
+        foreach (string state in new[] { "normal", "hover", "pressed", "focus" })
+        {
+            button.AddThemeColorOverride("icon_" + state + "_color", color);
+            button.AddThemeColorOverride("font_" + state + "_color", color);
+        }
+        foreach (string state in new[] { "normal", "hover", "pressed", "disabled" })
+        {
+            if (button.GetThemeStylebox(state) is not StyleBoxFlat original) continue;
+            var style = (StyleBoxFlat)original.Duplicate();
+            style.ContentMarginLeft = style.ContentMarginRight = 5;
+            style.ContentMarginTop = style.ContentMarginBottom = 5;
+            button.AddThemeStyleboxOverride(state, style);
+        }
+        button.AddThemeFontSizeOverride("font_size", Ui.IsMobile ? 13 : 14);
+        button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        button.CustomMinimumSize = new(Ui.IsMobile ? 64 : 48, Ui.IsMobile ? 68 : 60);
         button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        button.MouseFilter = MouseFilterEnum.Pass; button.TooltipText = tooltip; button.AccessibilityName = tooltip; box.AddChild(button);
-        var label = Ui.TextBlock(caption, 13, color); label.HorizontalAlignment = HorizontalAlignment.Center;
-        label.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        label.MouseFilter = MouseFilterEnum.Ignore; box.AddChild(label);
+        button.MouseFilter = MouseFilterEnum.Pass; button.TooltipText = tooltip; button.AccessibilityName = tooltip;
+        actions.AddChild(button);
         return button;
     }
 

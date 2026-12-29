@@ -162,7 +162,7 @@ public partial class Main
         var player = _practice.AddPlayer(name, team, wizardType: wizardType)!; _localId = player.Id;
         ApplyPracticeEquipment();
         for (int i = 0; i < (mode == GameMode.Defense ? Math.Clamp(bots, 0, 3) : mode == GameMode.Duel ? 1 : Math.Clamp(bots, 1, 7)); i++)
-            _practice.AddPlayer($"Bot {i + 1}", -1, true, (WizardType)(i % 5));
+            _practice.AddPlayer($"Bot {i + 1}", -1, true);
         _serverName = "Local · " + _practice.Map.Name; _localSequence = 0;
         Diagnostics.Info("practice.start", "Partida local iniciada.", new Dictionary<string, object?>
             { ["mode"] = mode, ["bots"] = bots, ["botDifficulty"] = botDifficulty, ["wizardType"] = wizardType });

@@ -113,43 +113,43 @@ internal static class BaselineSpellTests
 
     public static void RunAffinities(Action<string, Action> Test)
     {
-        Test("Afinidades: bonus y debilidad por elemento para todos los tipos", () =>
+        Test("Magos: los tipos antiguos se normalizan y no dan ventajas por clase", () =>
         {
             foreach (var type in Enum.GetValues<WizardType>().Where(t => t != WizardType.Balanced))
             {
                 var element = WizardTypes.Affinity(type)!.Value; var opposite = WizardTypes.Weakness(type)!.Value;
                 float normal = NovaDamage(WizardType.Balanced, WizardType.Balanced, element);
-                Check(Math.Abs(NovaDamage(type, WizardType.Balanced, element) - normal * 1.25f) < 0.01f, "No se aplica el bonus de " + type);
+                Check(Math.Abs(NovaDamage(type, WizardType.Balanced, element) - normal) < 0.01f, "No se aplica el bonus de " + type);
                 float counter = NovaDamage(WizardType.Balanced, WizardType.Balanced, opposite);
-                Check(Math.Abs(NovaDamage(WizardType.Balanced, type, opposite) - counter * 1.25f) < 0.01f, "No se aplica la debilidad de " + type);
+                Check(Math.Abs(NovaDamage(WizardType.Balanced, type, opposite) - counter) < 0.01f, "No se aplica la debilidad de " + type);
             }
-            Check(Math.Abs(NovaDamage(WizardType.Pyromancer, WizardType.Cryomancer, Element.Fire) - 58 * 1.5625f) < 0.01f, "Bonus y debilidad no se multiplican.");
+            Check(Math.Abs(NovaDamage(WizardType.Pyromancer, WizardType.Cryomancer, Element.Fire) - 58) < 0.01f, "Una clase antigua todavía modifica el daño.");
         });
         Test("Combinaciones: el bonus no multiplica todo el hechizo ni la curación", () =>
         {
             float mixed = NovaDamage(WizardType.Pyromancer, WizardType.Balanced, Element.Fire, Element.Arcane);
-            Check(Math.Abs(mixed - (58 * 1.25f + 115)) < 0.01f, "El bonus de fuego multiplicó el componente arcano.");
-            Check(Math.Abs(NovaDamage(WizardType.Pyromancer, WizardType.Balanced, Element.Water, Element.Fire) - (80 * 1.25f + 80)) < 0.01f, "El bonus de fuego multiplicó también el agua del vapor.");
+            Check(Math.Abs(mixed - (58 + 115)) < 0.01f, "El bonus de fuego multiplicó el componente arcano.");
+            Check(Math.Abs(NovaDamage(WizardType.Pyromancer, WizardType.Balanced, Element.Water, Element.Fire) - (80 + 80)) < 0.01f, "El bonus de fuego multiplicó también el agua del vapor.");
             var w = new GameWorld(); var p = w.AddPlayer("Piromante", wizardType: WizardType.Pyromancer)!; p.Health = 500;
             Select(w, p, Element.Life); Send(w, p, "self"); Check(p.Health == 645, "La afinidad alteró la curación.");
         });
-        Test("La quemadura conserva la potencia del piromante al desconectarse", () =>
+        Test("La quemadura conserva su potencia al desconectarse", () =>
         {
             var w = new GameWorld(new() { Mode = GameMode.Arena });
             var a = w.AddPlayer("Fuego", wizardType: WizardType.Pyromancer)!; var b = w.AddPlayer("Hielo", wizardType: WizardType.Cryomancer)!;
             a.Position = new(-2, 0); b.Position = new(1, 0); a.Invulnerable = b.Invulnerable = 0;
             Select(w, a, Element.Fire); Send(w, a, "nova"); float health = b.Health; w.RemovePlayer(a.Id);
             for (int i = 0; i < 60; i++) w.Step();
-            Check(Math.Abs(health - b.Health - 28 * 1.5625f) < 0.02f, "La quemadura perdió el bonus o la debilidad.");
+            Check(Math.Abs(health - b.Health - 28) < 0.02f, "La quemadura perdió el bonus o la debilidad.");
         });
-        Test("La debilidad consume más escudo y los efectos de impacto tienen límite", () =>
+        Test("El escudo recibe daño base y los efectos de impacto tienen límite", () =>
         {
             var w = new GameWorld(new() { Mode = GameMode.Arena });
             var a = w.AddPlayer("Hielo", wizardType: WizardType.Cryomancer)!; var b = w.AddPlayer("Fuego", wizardType: WizardType.Pyromancer)!;
             a.Position = new(-2, 0); b.Position = new(1, 0); a.Invulnerable = b.Invulnerable = 0;
             b.Shield = b.ShieldMax = 420; b.ShieldTime = 12;
             Select(w, a, Element.Cold); Send(w, a, "nova");
-            Check(Math.Abs(b.Shield - (420 - 24 * 1.5625f)) < 0.01f && b.Health == 1000, "La debilidad ignoró el escudo.");
+            Check(Math.Abs(b.Shield - (420 - 24)) < 0.01f && b.Health == 1000, "La debilidad ignoró el escudo.");
             Check(w.Snapshot().Events.Any(e => e.Kind == "shield_hit"), "Falta el impacto de escudo.");
             a.ActionCooldown = 0; b.Shield = 1; Select(w, a, Element.Cold); Send(w, a, "nova");
             Check(w.Snapshot().Events.Count(e => e.Kind == "shield_break") == 1 && b.Shield == 0, "La rotura se perdió por el límite de efectos.");
@@ -164,7 +164,7 @@ internal static class BaselineSpellTests
             var p = w.AddPlayer("Mago", wizardType: WizardType.Geomancer)!;
             w.ApplyMessage(p.Id, new() { Type = "input", Sequence = 1, WizardType = WizardType.Pyromancer });
             var state = Protocol.Deserialize<WorldSnapshot>(Protocol.Serialize(w.Snapshot()))!;
-            Check(state.Players[0].WizardType == WizardType.Geomancer, "Una intención cambió el tipo o no se replicó.");
+            Check(state.Players[0].WizardType == WizardType.Balanced, "Una intención cambió el tipo o no se replicó.");
             bool rejected = false;
             try { SnapshotValidation.Check(state with { Players = [state.Players[0] with { WizardType = (WizardType)999 }] }); }
             catch (InvalidDataException) { rejected = true; }

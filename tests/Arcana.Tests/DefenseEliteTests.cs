@@ -185,12 +185,21 @@ internal static class DefenseEliteTests
             catch (InvalidDataException) { rejected = true; }
             Check(rejected, "La red admite Vida como punto débil.");
         });
-        test("Aliados: mantienen separación del humano y priorizan su afinidad durante la rotación", () =>
+        test("Aliados: mantienen separación del humano y priorizan el equipo durante la rotación", () =>
         {
             var (w, p) = World(); p.Invulnerable = 100000;
             var bots = new[] { WizardType.Pyromancer, WizardType.Cryomancer, WizardType.Geomancer }
                 .Select(type => w.AddPlayer(type.ToString(), bot: true, wizardType: type)!).ToArray();
-            foreach (var bot in bots) bot.Position = p.Position;
+            var favoredElements = new[] { Element.Fire, Element.Cold, Element.Earth };
+            for (int i = 0; i < bots.Length; i++)
+            {
+                bots[i].Position = p.Position;
+                var gear = EquipmentCatalogue.Generate(new Random(190 + i), slot: EquipmentSlot.Weapon, tier: ItemTier.Gold) with
+                {
+                    Bonuses = [new(new[] { EquipmentStat.FirePower, EquipmentStat.ColdPower, EquipmentStat.EarthPower }[i], .25f, .4f, .25f)]
+                };
+                Call(w, "GrantDefenseItem", bots[i], gear);
+            }
             Step(w, 240);
             Check(bots.All(b => V2.Distance(b.Position, p.Position) >= 3 && V2.Distance(b.Position, p.Position) < 16), "Los aliados se apilan sobre el humano o lo abandonan.");
             var (enemy, _) = Spawn(w, MinionKind.Tank, new(-16, 0)); enemy.Health = enemy.MaxHealth = 100000; enemy.Frozen = 1000;
@@ -200,12 +209,12 @@ internal static class DefenseEliteTests
                 w.Step();
                 foreach (var bot in bots)
                     if ((bot.Channel ?? bot.Charging) is { Healing: false } actual &&
-                        actual.Count(WizardTypes.Affinity(bot.WizardType)!.Value) >= 2)
+                        actual.Count(favoredElements[Array.IndexOf(bots, bot)]) >= 2)
                         favored.Add(bot.Id);
             }
-            Check(favored.Count == 3, "Un especialista no atacó con su afinidad durante la rotación.");
+            Check(favored.Count == 3, "Un bot no atacó con el elemento de su equipo durante la rotación.");
         });
-        test("Aliados: el punto débil prima sobre la afinidad y el tempestario se seca antes de atacar", () =>
+        test("Aliados: el punto débil prima sobre el equipo y un bot se seca antes de atacar", () =>
         {
             var (w, p) = World(); p.Invulnerable = 100000;
             var fire = w.AddPlayer("Piromante", bot: true, wizardType: WizardType.Pyromancer)!; fire.Position = new(-20, -1);

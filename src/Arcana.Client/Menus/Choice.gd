@@ -24,11 +24,11 @@ func _ready() -> void:
 	_seal = load("res://Assets/CapturePoints/%s.png" % SEALS[kind])
 	match kind:
 		0:
-			_art = _wizard(1)
-			_rival = _wizard(3)
-		1: _art = _wizard(2)
+			_art = _wizard(0)
+			_rival = _wizard(0)
+		1: _art = _wizard(0)
 		2: set_wizard(0)
-		3: _art = _wizard(4)
+		3: _art = _wizard(0)
 	add_child(_margin)
 	_margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -138,8 +138,4 @@ func _pose(atlas: Texture2D, frame: int, center: Vector2, height: float) -> void
 	var offset := Vector2(frame % 4, floori(frame / 4.0)) * cell
 	var dest := Rect2(center - Vector2.ONE * height / 2, Vector2.ONE * height)
 	var source := Rect2(offset + Vector2.ONE, cell - Vector2.ONE * 2)
-	# La fila siguiente del geomante invade los últimos ocho píxeles de esta celda.
-	if kind == 3:
-		dest.size.y *= (source.size.y - 10.0) / source.size.y
-		source.size.y -= 10.0
 	draw_texture_rect_region(atlas, dest, source)

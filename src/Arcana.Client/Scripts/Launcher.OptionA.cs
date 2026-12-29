@@ -111,6 +111,7 @@ public partial class Launcher
         _homeMenu.GetNode<Button>("%HomePvp").Pressed += () => OpenOnline();
         _homeMenu.GetNode<Button>("%HomeAi").Pressed += OpenLocal;
         _homeMenu.GetNode<Button>("%HomeSurvival").Pressed += () => OpenOnline(survival: true);
+        _homeMenu.GetNode<Button>("%HomeTutorial").Pressed += _main.OpenTutorialMenu;
         var profile = _homeMenu.GetNode<Button>("%HomeProfile");
         profile.Pressed += _main.OpenAccountProfile;
         profile.Call("set_wizard", (int)SelectedWizardType);

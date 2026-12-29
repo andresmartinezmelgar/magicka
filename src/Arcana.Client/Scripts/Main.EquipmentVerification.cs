@@ -59,7 +59,7 @@ public partial class Main
             ["EquipmentTrash_", "EquipmentEquip_"];
         var actions = prefixes
             .Select(prefix => panel.FindChild(prefix + id, true, false) as Button).ToArray();
-        if (actions.Any(b => b?.Icon == null || b.Text.Length != 0) ||
+        if (actions.Any(b => b?.Icon == null || string.IsNullOrWhiteSpace(b.Text)) ||
             !canImprove && panel.FindChild("EquipmentUpgrade_" + id, true, false) != null ||
             panel.FindChild("EquipmentFavorite_" + id, true, false) is not Button ||
             panel.FindChild("EquipmentAutoSell_" + id, true, false) != null ||

@@ -22,7 +22,7 @@ internal static class HelpCatalogue
         new(HelpTopic.Modes, "Modos de juego", "Objetivos, salas y supervivencia."),
         new(HelpTopic.Equipment, "Equipo y mejoras", "Atributos, anillos y efectos especiales."),
         new(HelpTopic.Relics, "Reliquias", "Qué recoges y cuánto duran sus efectos."),
-        new(HelpTopic.Wizards, "Tipos de mago", "Elige afinidad y conoce su debilidad.")
+        new(HelpTopic.Wizards, "Magos y equipamiento", "Especializa a tu mago con las piezas que equipa.")
     ];
 
     internal static HelpArticle[] Build(bool mobile)
@@ -76,7 +76,7 @@ internal static class HelpCatalogue
                 roles[(int)element] + "\n\nSupera a " + Ui.ElementName(ElementInteractions.StrongAgainst(element)) +
                 ". Es vulnerable a " + Ui.ElementName(ElementInteractions.Weakness(element)) + ".");
         Add(HelpTopic.Elements, "protection", "Cómo se calcula una protección elemental",
-            "Contra una protección: +50 % al superar su elemento, −50 % si te contrarresta y −82 % contra el mismo elemento. Cada componente de una mezcla se compara con la defensa por separado. La afinidad y la debilidad del mago se aplican además. Agua y Vida desgastan protecciones con sus ventajas, pero esa presión no daña la salud al romperlas.");
+            "Contra una protección: +50 % al superar su elemento, −50 % si te contrarresta y −82 % contra el mismo elemento. Cada componente de una mezcla se compara con la defensa por separado. Algunos enemigos pueden tener resistencias o debilidades adicionales. Agua y Vida desgastan protecciones con sus ventajas, pero esa presión no daña la salud al romperlas.");
 
         foreach (var mode in new[] { GameMode.Defense, GameMode.Duel, GameMode.Arena, GameMode.Warfare })
             Add(HelpTopic.Modes, "mode-" + mode, Ui.ModeName(mode),
@@ -138,10 +138,9 @@ internal static class HelpCatalogue
             "Camina sobre una reliquia para recogerla. Sus efectos se acumulan. En Santuario y Coliseo reaparecen a los 12 s y las mejoras se pierden al morir; en Coliseo cambian de posición y la vida ganada por bajas se conserva. En Supervivencia, oro, equipo y reliquias se conservan entre tus vidas hasta empezar otra partida.");
         foreach (var buff in Enum.GetValues<BuffKind>())
             Add(HelpTopic.Relics, "relic-" + buff, RelicBuffs.Name(buff), RelicBuffs.Description(buff));
-        Add(HelpTopic.Wizards, "choose", "Qué cambia al elegir un mago",
-            "Elige tu tipo antes de entrar en la partida. Todos pueden usar los ocho elementos. La afinidad aumenta solo su componente elemental, incluida la quemadura. La debilidad también consume más escudo. El tipo se conserva al reaparecer.");
-        foreach (var wizard in Enum.GetValues<WizardType>())
-            Add(HelpTopic.Wizards, "wizard-" + wizard, WizardTypes.Name(wizard), WizardTypes.Description(wizard));
+        Add(HelpTopic.Wizards, "choose", "Cómo especializar tu mago",
+            "Todos pueden usar los ocho elementos. El equipo potencia componentes de daño, curación, alcance o escudo. No hay clases elementales de jugador.");
+        Add(HelpTopic.Wizards, "wizard-Balanced", "Mago", "Todos comparten atributos base. Utiliza el equipamiento para especializar el daño, las resistencias y el apoyo.");
         return articles.ToArray();
     }
 

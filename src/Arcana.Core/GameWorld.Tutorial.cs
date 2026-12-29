@@ -13,6 +13,7 @@ public sealed partial class GameWorld
         public GameWorld World { get; }
         public Wizard Player { get; }
         public Wizard? Target { get; private set; }
+        public Wizard? Ally { get; private set; }
         public string TrainingWeaponId { get; } = "";
         public static V2 MovementStart => new(-7, 0);
         public static V2 MovementGoal => new(-2, 0);
@@ -22,7 +23,8 @@ public sealed partial class GameWorld
             Chapter = chapter;
             var mode = chapter switch
             {
-                TutorialChapter.Basics or TutorialChapter.Arena => GameMode.Arena,
+                TutorialChapter.Arena => GameMode.Arena,
+                TutorialChapter.Basics => GameMode.Warfare,
                 TutorialChapter.Duel => GameMode.Duel,
                 TutorialChapter.Warfare => GameMode.Warfare,
                 TutorialChapter.Survival or TutorialChapter.Inventory => GameMode.Defense,
@@ -33,9 +35,9 @@ public sealed partial class GameWorld
             {
                 Mode = mode, Map = defense ? ArenaMapId.Bastion : ArenaMapId.Classic,
                 SurvivalMap = defense ? SurvivalMapSpec.Legacy : null,
-                MaxPlayers = chapter == TutorialChapter.Arena ? 3 : 2,
+                MaxPlayers = chapter is TutorialChapter.Arena or TutorialChapter.Basics ? 3 : 2,
                 ScoreLimit = chapter == TutorialChapter.Duel ? 1 : chapter == TutorialChapter.Arena ? 2 : 15,
-                Tickets = 75, FriendlyFire = false, Seed = 73
+                Tickets = chapter == TutorialChapter.Basics ? 1000 : 75, FriendlyFire = false, Seed = 73
             });
             Player = World.AddPlayer(name, 0)!;
             Player.Invulnerable = 0;
@@ -43,6 +45,7 @@ public sealed partial class GameWorld
             {
                 case TutorialChapter.Basics:
                     Target = World.AddPlayer("Objetivo de práctica", 1)!;
+                    Ally = World.AddPlayer("Aliado de práctica", 0)!;
                     ResetExercise();
                     Player.Position = MovementStart;
                     break;
@@ -116,13 +119,24 @@ public sealed partial class GameWorld
             Target = enemy.Body;
         }
 
-        public void ResetExercise(bool injured = false)
+        public void ResetExercise(bool injured = false, bool injuredAlly = false)
         {
             if (Chapter != TutorialChapter.Basics || Target is not { } target) return;
             World.ResetMatch();
             World._events.Clear(); World._beams.Clear();
             Player.Position = MovementGoal; Player.Facing = new(1, 0); Player.Invulnerable = 0;
             target.Position = new(3, 0); target.Invulnerable = 0;
+            if (Ally is { } ally)
+            {
+                // Fuera de la línea de tiro salvo cuando es el objetivo de la práctica.
+                ally.Position = injuredAlly ? new(3, 0) : new(-9, 5);
+                ally.Invulnerable = 0;
+                if (injuredAlly)
+                {
+                    target.Position = new(8, 4);
+                    ally.Health = ally.MaxHealth / 2;
+                }
+            }
             if (injured) Player.Health = Player.MaxHealth / 2;
         }
     }

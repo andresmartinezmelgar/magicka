@@ -33,8 +33,7 @@ public partial class Launcher : Control
         _main = main; Theme = Ui.Theme(); Ui.Full(this);
         _config.Load("user://launcher.cfg");
         PlayerName = _config.GetValue("player", "name", "Mago").AsString();
-        int savedType = _config.GetValue("player", "wizard_type", 0).AsInt32();
-        SelectedWizardType = Enum.IsDefined((WizardType)savedType) ? (WizardType)savedType : default;
+        SelectedWizardType = WizardType.Balanced;
         var shade = new ColorRect { Color = new Color(0.025f, 0.045f, 0.075f, 0.64f), MouseFilter = MouseFilterEnum.Ignore }; AddChild(shade); Ui.Full(shade);
         var margin = new MarginContainer(); AddChild(margin); Ui.Full(margin);
         foreach (string side in new[] { "left", "right", "top", "bottom" }) margin.AddThemeConstantOverride("margin_" + side, Ui.IsMobile ? 8 : 32);
@@ -96,8 +95,8 @@ public partial class Launcher : Control
     internal void SetWizardProfile(string name, WizardType type)
     {
         PlayerName = name;
-        SelectedWizardType = type;
-        _homeMenu.GetNode<Button>("%HomeProfile").Call("set_wizard", (int)type);
+        SelectedWizardType = WizardType.Balanced;
+        _homeMenu.GetNode<Button>("%HomeProfile").Call("set_wizard", (int)SelectedWizardType);
         Remember();
     }
 

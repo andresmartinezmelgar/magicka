@@ -31,7 +31,8 @@ public partial class RoomLobby : Control
       DisabledMaps = _main.GameAvailability.DisabledMaps.Union(_roomAvailability.DisabledMaps).ToArray() };
     private ElementTextLabel _rewardHint = null!;
     private bool _rewardsConfigured;
-    private SpinBox _capacity = null!, _bots = null!, _score = null!, _tickets = null!;
+    private OptionButton _capacity = null!, _bots = null!;
+    private SpinBox _score = null!, _tickets = null!;
     private CheckBox _friendly = null!;
     private VBoxContainer _listPane = null!, _createPane = null!;
     private GridContainer? _mobileListActions, _mobileCreateActions;
@@ -159,8 +160,8 @@ public partial class RoomLobby : Control
         Row(grid, "Mapa", _map);
         _survivalDifficulty = GameChoiceLists.DifficultyChoice("RoomSurvivalDifficulty");
         Row(grid, "Dificultad de supervivencia", _survivalDifficulty);
-        _capacity = Number(2, 16, 8); Row(grid, "Plazas (incluidos los bots)", _capacity);
-        _bots = Number(0, 7, 0); _bots.Name = "RoomBots"; Row(grid, "Bots (aliados en Supervivencia)", _bots);
+        _capacity = NumberChoice("RoomCapacity", 2, 16, 8); Row(grid, "Plazas (incluidos los bots)", _capacity);
+        _bots = NumberChoice("RoomBots", 0, 7, 0); Row(grid, "Bots (aliados en Supervivencia)", _bots);
         _botDifficulty = GameChoiceLists.BotDifficultyChoice("RoomBotDifficulty");
         Row(grid, "Dificultad de los bots", _botDifficulty);
         _bestOf = new ScrollOptionButton { CustomMinimumSize = new(0, 42), FitToLongestItem = false,
@@ -173,7 +174,7 @@ public partial class RoomLobby : Control
         Row(grid, "Formato de serie", _bestOf);
         _rewardHint = Ui.Label("", 14, Ui.Gold);
         _rewardHint.AutowrapMode = TextServer.AutowrapMode.WordSmart; _createPane.AddChild(_rewardHint);
-        _bots.ValueChanged += _ => { UpdateBotDifficulty(); UpdateRewardsHint(); };
+        _bots.ItemSelected += _ => { UpdateBotDifficulty(); UpdateRewardsHint(); };
         _bestOf.ItemSelected += _ => UpdateRewardsHint();
         _friendly = new CheckBox { Text = "Permitir daño entre aliados", ButtonPressed = true }; Row(grid, "Fuego amigo", _friendly);
         _score = Number(1, 200, 15); Row(grid, "Puntos para ganar", _score);
@@ -187,7 +188,7 @@ public partial class RoomLobby : Control
         ShowCreationObjective();
         ShowObjective();
         UpdateRewardsHint();
-        _capacity.ValueChanged += value => _bots.MaxValue = value - 1;
+        _capacity.ItemSelected += _ => { SyncBotChoices(); UpdateBotDifficulty(); UpdateRewardsHint(); };
         var creation = new GridContainer { Columns = 3 }; creation.AddThemeConstantOverride("h_separation", 12);
         creation.AddThemeConstantOverride("v_separation", 6); _createPane.AddChild(creation);
         ActionButton(creation, "Crear y entrar", Create, true); ActionButton(creation, "Volver a salas", () => SwitchPane(false));

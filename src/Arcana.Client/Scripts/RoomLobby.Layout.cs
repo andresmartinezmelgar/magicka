@@ -29,6 +29,28 @@ public partial class RoomLobby
     private static SpinBox Number(int min, int max, int value) => new() { MinValue = min, MaxValue = max,
         Value = value, Step = 1, CustomMinimumSize = new(0, 40), SizeFlagsHorizontal = SizeFlags.ExpandFill };
 
+    private static OptionButton NumberChoice(string name, int min, int max, int selected)
+    {
+        var choice = new ScrollOptionButton { Name = name, CustomMinimumSize = new(0, 42),
+            SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        SetNumberChoices(choice, min, max, selected);
+        return choice;
+    }
+
+    private static void SetNumberChoices(OptionButton choice, int min, int max, int selected)
+    {
+        selected = Math.Clamp(selected, min, max);
+        if (choice.ItemCount != max - min + 1 || choice.GetItemId(0) != min)
+        {
+            choice.Clear();
+            for (int value = min; value <= max; value++) choice.AddItem(value.ToString(), value);
+        }
+        choice.Select(choice.GetItemIndex(selected));
+    }
+
+    private void SyncBotChoices() =>
+        SetNumberChoices(_bots, 0, _capacity.GetSelectedId() - 1, _bots.GetSelectedId());
+
     private static void Row(GridContainer grid, string title, Control control)
     {
         var field = new VBoxContainer { Name = "RoomField" + control.GetClass(), SizeFlagsHorizontal = SizeFlags.ExpandFill };
@@ -88,7 +110,7 @@ public partial class RoomLobby
 
     private void UpdateBotDifficulty()
     {
-        ((Control)_botDifficulty.GetParent()).Visible = _bots.Value > 0;
+        ((Control)_botDifficulty.GetParent()).Visible = _bots.GetSelectedId() > 0;
         _botDifficulty.Disabled = _busy;
     }
 
@@ -106,7 +128,7 @@ public partial class RoomLobby
             ? "Este servidor no concede recompensas."
             : (GameMode)_mode.GetSelectedId() == GameMode.Defense
                 ? "Defensa: un objeto cada cinco minutos activos por humano con Google, hasta cuatro. Los bots aliados están permitidos."
-                : _bots.Value > 0
+                : _bots.GetSelectedId() > 0
                 ? "SIN RECOMPENSAS: las partidas con IA no conceden premios."
                 : (GameMode)_mode.GetSelectedId() == GameMode.Arena
                     ? "Sin premios por equipos: selecciona Guerra o Duelo para recompensas PvP."
@@ -128,9 +150,9 @@ public partial class RoomLobby
         var definition = ArenaMap.Get(map);
         ((Control)_survivalDifficulty.GetParent()).Visible = mode == GameMode.Defense;
         _survivalDifficulty.Disabled = _busy;
-        _capacity.MinValue = mode == GameMode.Defense ? 1 : 2;
-        _capacity.MaxValue = mode == GameMode.Defense ? 4 : 16;
-        _bots.MaxValue = _capacity.Value - 1;
+        SetNumberChoices(_capacity, mode == GameMode.Defense ? 1 : 2,
+            mode == GameMode.Duel ? 2 : mode == GameMode.Defense ? 4 : 16, _capacity.GetSelectedId());
+        SyncBotChoices();
         UpdateBotDifficulty();
         _bestOf.Disabled = _busy || mode is GameMode.Defense or GameMode.Arena;
         UpdateTeamChoice();
@@ -142,9 +164,9 @@ public partial class RoomLobby
         ((Control)_score.GetParent()).Visible = mode is GameMode.Duel or GameMode.Arena;
         _friendly.Disabled = _busy || mode == GameMode.Defense;
         if (mode == GameMode.Defense) _friendly.ButtonPressed = false;
-        if (mode == GameMode.Duel) _capacity.Value = 2;
         if (mode == GameMode.Defense) _bestOf.Select(0);
-        _capacity.Editable = !_busy && mode != GameMode.Duel;
+        _capacity.Disabled = _busy || mode == GameMode.Duel;
+        _bots.Disabled = _busy || _capacity.GetSelectedId() == 1;
         _tickets.Editable = !_busy && mode == GameMode.Warfare && definition.HoldSeconds == 0 && !definition.SequentialCapture;
         _score.Editable = !_busy && mode is GameMode.Duel or GameMode.Arena;
         _creationObjective.Text = MatchRules.Objective(mode, (int)_score.Value, (int)_tickets.Value, map);

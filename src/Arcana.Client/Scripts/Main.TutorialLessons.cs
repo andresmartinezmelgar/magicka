@@ -9,16 +9,24 @@ public partial class Main
     {
         var player = scenario.Player;
         var target = scenario.Target;
-        string move = Ui.IsMobile ? "Usa el joystick de movimiento." : "Haz clic izquierdo en el suelo o usa las flechas.";
-        string cast = Ui.IsMobile ? "Mantén el joystick de apuntado orientado hacia el objetivo." : "Apunta con el ratón y mantén el botón derecho.";
+        var ally = scenario.Ally;
+        string move = Ui.IsMobile ? "Arrastra el joystick de movimiento (normalmente a la izquierda) y suéltalo para detenerte." : "Haz clic izquierdo en el suelo o usa las flechas.";
+        string cast = Ui.IsMobile ? "Arrastra el joystick de apuntado (normalmente a la derecha) hacia el objetivo; mantenlo para canalizar y suéltalo para dejar de lanzar." : "Apunta con el ratón y mantén el botón derecho.";
         string barrierCast = Ui.IsMobile ? "Orienta el joystick de apuntado y suéltalo para colocar la barrera." : cast;
         string self = Ui.IsMobile ? "Pulsa «Sobre mí»." : "Pulsa el botón central del ratón.";
+        string nova = Ui.IsMobile ? "Pulsa «En área»." : "Mantén Mayús y pulsa el botón derecho." ;
+        string release = Ui.IsMobile ? "Mantén el joystick de apuntado y suéltalo para lanzar." : "Mantén el botón derecho para cargar y suéltalo para lanzar." ;
         string clear = Ui.IsMobile ? "«Limpiar» borra la selección." : "Retroceso borra la selección.";
         string ElementControl(Element element) => Ui.IsMobile ? Ui.ElementName(element) : $"{Ui.ElementName(element)} ({Ui.ElementKey(element)})";
         string fireArcane = $"{ElementControl(Element.Fire)} y {ElementControl(Element.Arcane)}";
         string shield = ElementControl(Element.Shield), life = ElementControl(Element.Life);
         string water = ElementControl(Element.Water), lightning = ElementControl(Element.Lightning);
         string wetBonus = SpellBalance.WetLightning.ToString("0.##", CultureInfo.GetCultureInfo("es-ES"));
+        string fire = ElementControl(Element.Fire), cold = ElementControl(Element.Cold);
+        string arcane = ElementControl(Element.Arcane), earth = ElementControl(Element.Earth);
+        string Mix(params Element[] elements) => string.Join(" + ", elements.Select(ElementControl));
+        string Describe(CastMode mode, params Element[] elements) => SpellCatalogue.Describe(new SpellRecipe(elements), mode);
+        V2? AllyMarker() => ally is { Alive: true } ? ally.Position : null;
         V2? TargetMarker() => target is { Alive: true } ? target.Position : null;
         V2? FirstWaveMarker() => scenario.Target is { Alive: true } enemy ? enemy.Position : null;
         bool AimedAtTarget()
@@ -37,6 +45,15 @@ public partial class Main
         {
             scenario.ResetExercise();
             target!.Position = new(3, -2.5f);
+        }
+        void PrepareAlly()
+        {
+            scenario.ResetExercise(injuredAlly: true);
+        }
+        void PrepareNearTarget()
+        {
+            scenario.ResetExercise();
+            target!.Position = player.Position + new V2(3, 0);
         }
         bool Hits(WorldSnapshot snapshot, params Element[] elements) => snapshot.Beams.Any(beam =>
             beam.Owner == player.Id && elements.All(e => beam.Elements.Contains(e)) &&
@@ -73,29 +90,97 @@ public partial class Main
         {
             TutorialChapter.Basics =>
             [
-                new("Tu primer entrenamiento", "Practicarás los controles, los cuatro modos y el inventario. El avance se guarda por capítulos."),
+                new("Tu primer entrenamiento", "Aprende con objetivos reales sin gastar oro ni afectar a tus estadísticas. Completa cada tarea para habilitar Siguiente. Puedes volver atrás, repetir el capítulo o salir."),
                 new("Moverte", $"{move} Lleva a tu mago hasta la marca «Objetivo».",
                     _ => V2.Distance(player.Position, GameWorld.TutorialScenario.MovementGoal) < 1.1f,
                     () => GameWorld.TutorialScenario.MovementGoal, PrepareMovement),
                 new("Apuntar", Ui.IsMobile ? "Orienta el joystick de apuntado hacia el mago marcado. Este mismo control apunta y lanza." :
                     "Coloca el cursor sobre el mago marcado. El cursor indica hacia dónde saldrá el hechizo.",
                     _ => AimedAtTarget(), TargetMarker, PrepareAim),
-                new("Combinar y lanzar", $"Selecciona {fireArcane} para formar un haz de fuego. {cast} Puedes combinar hasta tres elementos o repetirlos. Los incompatibles se cancelan. {clear}",
+                new("Seleccionar un elemento", $"Busca los ocho botones de elementos. Pulsa {fire}; mira la carga seleccionada en el HUD. {clear}",
+                    _ => player.Selection.Elements.SequenceEqual(new[] { Element.Fire }), Prepare: () => scenario.ResetExercise()),
+                new("Lanzar un hechizo", $"Selecciona {fire} y ataca al rival. {cast} Fuego causa daño y puede dejar quemadura.",
+                    _ => target!.Health < target.MaxHealth && target.Burning > 0, TargetMarker, () => scenario.ResetExercise()),
+                new("Combinar elementos", $"Selecciona {fireArcane} antes de lanzar. {cast} Arcano convierte la combinación en un haz continuo de mayor alcance. Puedes cargar hasta tres elementos.",
                     s => target!.Health < target.MaxHealth && Hits(s, Element.Fire, Element.Arcane), TargetMarker, () => scenario.ResetExercise()),
-                new("Crear una barrera", $"Selecciona {shield} y lanza hacia delante. {barrierCast} La barrera intercepta hechizos. Escudo con Tierra crea un muro más resistente.",
+                new("Elementos incompatibles", $"Ya tienes {fire} seleccionado. Pulsa {cold}: se anulan entre sí. También se cancelan Vida/Arcano, Agua/Rayo, Tierra/Rayo y dos Escudos. {clear}",
+                    _ => player.Selection.Elements.Count == 0 && player.Channel == null && player.Charging == null, Prepare: () =>
+                    { scenario.ResetExercise(); player.Selection.Add(Element.Fire); }),
+                new("Crear una barrera", $"Selecciona {shield} y lanza hacia delante. {barrierCast} La barrera intercepta hechizos enemigos y deja pasar los tuyos. Colócala entre un rival y tu equipo.",
                     s => s.Walls.Any(w => w.Owner == player.Id && w.Elements.Contains(Element.Shield)), TargetMarker, () => scenario.ResetExercise()),
-                new("Protegerte", $"Selecciona {shield}. {self} Ahora el escudo va sobre tu mago y absorbe daño. Combinarlo con otro elemento cambia la protección.",
+                new("Muro de piedra", $"Combina {Mix(Element.Shield, Element.Earth)}. {barrierCast} Tierra forma una barrera sólida, útil para cortar el paso.",
+                    s => s.Walls.Any(w => w.Owner == player.Id && w.Elements.Contains(Element.Earth)), TargetMarker, () => scenario.ResetExercise()),
+                new("Protegerte", $"Selecciona {shield}. {self} El escudo personal absorbe daño y tiene una duración limitada.",
                     _ => player.Shield > 0, Prepare: () => scenario.ResetExercise()),
-                new("Protección elemental", $"Combina {shield} con {water}. {self} La protección de Agua resiste mejor Fuego, pero es débil ante Frío.",
-                    _ => player.Shield > 0 && player.Ward.Contains(Element.Water), Prepare: () => scenario.ResetExercise()),
-                new("Curarte", $"Estás a media vida. Selecciona {life}. {self} Vida recupera salud y, lanzada hacia delante, puede curar a aliados.",
+                new("Curarte", $"Estás a media vida. Selecciona {life}. {self} Vida recupera salud de forma instantánea; repetir Vida aumenta la curación.",
                     _ => player.Health > player.MaxHealth / 2, Prepare: () => scenario.ResetExercise(injured: true)),
-                new("Mojar al objetivo", $"Selecciona {water} y moja al rival. {cast} Agua pura aplica Mojado y empuja. Con Fuego forma vapor y con Frío lanza fragmentos.",
+                new("Curar a un aliado", $"El mago marcado es de tu equipo y está herido. Selecciona {life}. {cast} Mantén el haz de Vida sobre él hasta recuperar parte de su salud.",
+                    _ => ally!.Health > ally.MaxHealth * .6f, AllyMarker, PrepareAlly),
+                new("Escudo y Vida", $"Combina {Mix(Element.Shield, Element.Life)}. {self} {Describe(CastMode.Self, Element.Shield, Element.Life)} Espera a que suba tu salud.",
+                    _ => player.Shield > 0 && player.RegenerationRate > 0 && player.Health > player.MaxHealth * .53f,
+                    Prepare: () => scenario.ResetExercise(injured: true)),
+                new("Escudo de Fuego", $"Combina {Mix(Element.Shield, Element.Fire)}. {self} La guarda reduce el daño de Fuego y Frío, pero Agua la contrarresta. No te hace inmune.",
+                    _ => player.Shield > 0 && player.Ward.Contains(Element.Fire), Prepare: () => scenario.ResetExercise()),
+                new("Protección de Agua", $"Combina {shield} con {water}. {self} La protección de Agua resiste mejor Fuego y Agua, pero es débil ante Frío. Adapta el escudo al ataque enemigo.",
+                    _ => player.Shield > 0 && player.Ward.Contains(Element.Water), Prepare: () => scenario.ResetExercise()),
+                new("Armadura de Tierra", $"Combina {Mix(Element.Shield, Element.Earth)} y lánzala sobre ti. {self} {Describe(CastMode.Self, Element.Shield, Element.Earth)}",
+                    _ => player.Shield > 0 && player.Ward.Contains(Element.Earth), Prepare: () => scenario.ResetExercise()),
+                new("Mojar al objetivo", $"Selecciona {water} y moja al rival. {cast} Agua aplica Mojado y empuja.",
                     _ => target!.Wet > 0, TargetMarker, () => scenario.ResetExercise()),
-                new("Aprovechar una debilidad", $"Usa {lightning} contra el rival mojado. Si se seca, aplica Agua de nuevo antes de seleccionar Rayo. Mojado multiplica el daño eléctrico base por {wetBonus}. Si tú estás mojado, también puedes dañarte al lanzar Rayo.",
-                    s => target!.Wet > 0 && target.Health < target.MaxHealth && Hits(s, Element.Lightning), TargetMarker),
-                new("Contrarrestar estados", "Fuego sobre ti te seca y elimina el frío. Frío ralentiza y congela con más facilidad a un objetivo mojado. El tipo de mago también influye. El Piromante inflige un 25 % más de daño de fuego y recibe un 25 % más de daño de frío."),
-                new("Práctica libre", "En el Laboratorio puedes repetir combinaciones, medir efectos sobre objetivos y probar barreras y minas. En Versus IA puedes practicar las reglas de cada modo con bots.")
+                new("Mojado y Rayo", $"Usa {lightning} contra el objetivo mojado. Si se seca, aplica Agua de nuevo. Mojado multiplica el daño eléctrico base por {wetBonus}. Si tú estás mojado, Rayo puede dañarte.",
+                    s => target!.Wet > 0 && target.Health < target.MaxHealth && Hits(s, Element.Lightning), TargetMarker,
+                    () => { scenario.ResetExercise(); target!.Wet = 30; }),
+                new("Mojado y Frío", $"Selecciona {cold} y apunta al objetivo mojado. {cast} Frío ralentiza y congela más fácilmente a los mojados. Aprovecha el control para cambiar de hechizo.",
+                    _ => target!.Frozen > 0, TargetMarker, () => { scenario.ResetExercise(); target!.Wet = 30; }),
+                new("Apagar quemaduras", $"Estás ardiendo. Selecciona {water} y lánzala sobre ti. {self} Agua apaga el fuego, aunque te deja mojado.",
+                    _ => player.Burning <= 0 && player.Wet > 0, Prepare: () => { scenario.ResetExercise(); player.Burning = 30; }),
+                new("Secarte y descongelarte", $"Estás mojado. Selecciona {fire}. {self} Fuego elimina Mojado y Frío. No lo uses sobre ti estando seco.",
+                    _ => player.Wet <= 0 && player.Chill <= 0, Prepare: () => { scenario.ResetExercise(); player.Wet = 30; player.Chill = .3f; }),
+                new("Vapor", $"Combina {Mix(Element.Water, Element.Fire)}. {cast} {Describe(CastMode.Forward, Element.Water, Element.Fire)}",
+                    s => target!.Health < target.MaxHealth && Hits(s, Element.Water, Element.Fire), TargetMarker,
+                    () => scenario.ResetExercise()),
+                new("Fragmentos de hielo", $"Combina {Mix(Element.Water, Element.Cold)}. {cast} {Describe(CastMode.Forward, Element.Water, Element.Cold)}",
+                    s => s.Projectiles.Any(p => p.Owner == player.Id && p.Elements.Contains(Element.Water) && p.Elements.Contains(Element.Cold)), TargetMarker,
+                    () => scenario.ResetExercise()),
+                new("Carga una roca", $"Selecciona {earth}. {release} Cuanto más tiempo cargues, más potente será. Tierra pura causa impacto directo.",
+                    s => s.Projectiles.Any(p => p.Owner == player.Id && p.Elements.Contains(Element.Earth)), TargetMarker,
+                    () => scenario.ResetExercise()),
+                new("Roca elemental", $"Combina {Mix(Element.Earth, Element.Fire)}. {release} La roca imbuida explota al impactar y deja suelo ardiente.",
+                    s => s.Fields.Any(f => f.Owner == player.Id && f.Kind == "burning_ground"), TargetMarker,
+                    () => scenario.ResetExercise()),
+                new("Descarga en área", $"Acércate al rival marcado. Selecciona {arcane}. {nova} Un pulso afecta a los objetivos cercanos y visibles, no a una dirección concreta.",
+                    s => target!.Health < target.MaxHealth && s.Events.Any(e => e.Kind == "nova" && e.Elements.Contains(Element.Arcane)), TargetMarker,
+                    PrepareNearTarget),
+                new("Minas de vida", $"Combina {Mix(Element.Shield, Element.Life)} y lanza hacia delante. {barrierCast} {Describe(CastMode.Forward, Element.Shield, Element.Life)}",
+                    s => s.Fields.Any(f => f.Owner == player.Id && f.Elements.Contains(Element.Life)), TargetMarker,
+                    () => scenario.ResetExercise()),
+                new("Minas ofensivas", $"Combina {Mix(Element.Shield, Element.Arcane)}. {nova} {Describe(CastMode.Nova, Element.Shield, Element.Arcane)}",
+                    s => s.Fields.Any(f => f.Owner == player.Id && f.Kind == "mine" && f.Elements.Contains(Element.Arcane)), Prepare: () => scenario.ResetExercise()),
+                new("Poderes especiales", Ui.IsMobile ? "Los botones de poderes permiten acelerar, teletransportarte, lanzar un meteorito o reanimar. Requieren energía y tienen recarga. Mantén y apunta los que necesitan destino." :
+                    "Los números 1, 2, 3 y 4 activan Acelerar, Teletransporte, Meteorito y Reanimar. Requieren energía y tienen recarga; algunos usan la posición del cursor."),
+                new("Practica Acelerar", Ui.IsMobile ? "Pulsa Celeridad; observa el efecto y la energía." : "Pulsa 1 para Acelerar; observa el efecto y la energía.",
+                    _ => player.Haste > 0, Prepare: () => scenario.ResetExercise()),
+                new("Practica Meteorito", Ui.IsMobile ? "Mantén Meteoro y arrastra hacia el objetivo, luego suelta para lanzarlo." : "Apunta al rival y pulsa 3 para lanzar Meteorito.",
+                    s => s.Fields.Any(f => f.Owner == player.Id && f.Kind == "meteor"), TargetMarker, () => scenario.ResetExercise()),
+                new("Practica Teletransporte", Ui.IsMobile ? "Mantén Traslación, apunta hacia un espacio libre y suelta." : "Apunta a un espacio libre y pulsa 2.",
+                    s => s.Events.Any(e => e.Kind == "blink_arrive"), Prepare: () => scenario.ResetExercise()),
+                new("Reanimar a un aliado", Ui.IsMobile ? "El aliado marcado está caído. Acércate y pulsa Reanimación." :
+                    "El aliado marcado está caído. Pulsa 4 cuando esté a menos de 8 m. Reanimar solo funciona en los modos por equipos.",
+                    _ => ally!.Alive, () => ally?.Position, () => { PrepareAlly(); ally!.Health = 0; ally.Respawn = 120; }),
+                new("Trabajo en equipo", "Mientras otro mago ataca, cura a tus compañeros o coloca barreras para protegerlos. Vigila la energía, los tiempos de recarga y el fuego amigo."),
+                .. (Ui.IsMobile ? new TutorialStep[]
+                {
+                    new("Hechizos automáticos", "Abre Menú y activa Hechizos automáticos. Regresa al combate para ver Defensa y Ataque; no cambia tu configuración habitual.",
+                        _ => _tutorialSpellShortcuts.Enabled && !_paused, Prepare: () => scenario.ResetExercise()),
+                    new("Defensa automática", "Pulsa Defensa y luego Sobre mí para preparar y aplicar protección. El selector considera tu vida, escudo y aliados heridos.",
+                        _ => player.Shield > 0, Prepare: () => scenario.ResetExercise()),
+                    new("Ataque automático", "Pulsa Ataque y apunta al objetivo. El juego prepara una combinación útil. Después puedes repetir o cambiar la mezcla.",
+                        _ => target!.Health < target.MaxHealth, TargetMarker, () => scenario.ResetExercise()),
+                    new("Vuelve a elegir", "Abre Menú y desactiva Hechizos automáticos para recuperar la selección manual.",
+                        _ => !_tutorialSpellShortcuts.Enabled && !_paused, Prepare: () => scenario.ResetExercise())
+                } : []),
+                new("Cruces y refracción", "Dos haces pueden combinar sus efectos y cambiar de dirección al cruzarse. Los escudos desvían o bloquean haces; el escudo básico deja pasar los propios hechizos. Prueba los cruces en Laboratorio."),
+                new("Práctica libre", "En Ayuda → Laboratorio puedes probar las combinaciones, ver los efectos y simular cruces de haces. El catálogo describe por separado los lanzamientos hacia delante, sobre ti y en área.")
             ],
             TutorialChapter.Duel =>
             [
@@ -115,7 +200,13 @@ public partial class Main
                 new("Guerra de puntos", "Controlas el equipo azul. Busca los círculos en el mapa. En la Arena clásica, la ventaja en puntos controlados reduce los tickets del rival. Las bajas también cuestan tickets."),
                 new("Captura el punto central", $"{move} Entra en el círculo marcado y mantente dentro hasta que sea azul. Si un rival entra mientras estás dentro, el punto queda disputado y la captura se detiene.",
                     s => s.Points.Any(p => p.Id == 1 && p.Owner == player.Team), () => scenario.World.Map.ControlPoints[1]),
-                new("Qué puntos necesita tu equipo", "En la Arena clásica conviene conservar más puntos que el rival. En Ciudadela hay que controlar los tres sin disputa durante 15 segundos. En Frente se capturan los cinco en orden desde tu base.")
+                new("Qué puntos necesita tu equipo", "En la Arena clásica conviene conservar más puntos que el rival. En Ciudadela hay que controlar los tres sin disputa durante 15 segundos. En Frente se capturan los cinco en orden desde tu base."),
+                new("Inventario permanente", "Desde Inicio → Inventario puedes elegir gorro, pecho, arma, botas, anillo de oro y anillo mágico. Pulsa una ranura, compara los atributos y utiliza Equipar o Desequipar. Los cambios se guardan al salir."),
+                new("Especializa tu mago", "Todos los magos comparten los atributos base. El equipo define tu especialización: potencia de Fuego, Rayo u otro elemento, alcance, velocidad, curación, escudo o estados. Compara los totales en Estadísticas."),
+                new("Venta y mejoras", "Marca como favoritos los objetos que quieras conservar. Los favoritos y los equipados están protegidos. Comprueba el precio de venta o mejora dentro de su botón antes de confirmar. Los míticos se venden manualmente."),
+                new("Rarezas y anillos", "Las piezas de mayor calidad permiten atributos y efectos distintos. El anillo de oro aumenta la obtención de oro; el mágico aporta escudo y efectos de familia. Dos o cuatro piezas míticas de una familia activan bonos de conjunto."),
+                new("Tienda, perfil y configuración", "La Tienda permite consultar y comprar ofertas con el oro disponible. Mi perfil contiene estadísticas y nombre del mago. Ajusta audio, controles y HUD en las opciones. Puedes consultar Ayuda, el catálogo y el Laboratorio cuando quieras."),
+                new("Entrenamiento completado", "Ya has practicado movimiento, apuntado, ataque, combinaciones, defensa, apoyo, poderes y modos competitivos. El tutorial de Supervivencia es independiente y está disponible en Inicio → Tutorial.")
             ],
             TutorialChapter.Survival =>
             [

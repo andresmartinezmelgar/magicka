@@ -87,3 +87,14 @@ script = ExtResource("2_card")
 kind = 2
 title = "Mi perfil"
 detail = "Personaje y estadísticas"
+
+
+[node name="HomeTutorial" type="Button" parent="HomeScroll/Gutters/Column/OptionAHomeCards"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+script = ExtResource("2_card")
+kind = 2
+title = "Tutorial"
+detail = "Aprende a jugar"

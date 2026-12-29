@@ -206,11 +206,11 @@ public partial class Main
                     fullPanel.Size.X < GetViewport().GetVisibleRect().Size.X * 0.75f ||
                     choices.Size.X < GetViewport().GetVisibleRect().Size.X * 0.65f)
                     throw new InvalidOperationException("INICIO: las tarjetas online han quedado encogidas.");
-                if (choices is not GridContainer home || home.Columns is not (2 or 4))
-                    throw new InvalidOperationException("INICIO: las cuatro tarjetas deben aprovechar filas completas.");
+                if (choices is not GridContainer home || home.Columns is not (2 or 3))
+                    throw new InvalidOperationException("INICIO: las tarjetas deben distribuirse en dos o tres columnas.");
                 var cards = choices.GetChildren().OfType<Button>().ToArray();
-                if (!cards.Select(card => card.Name.ToString()).SequenceEqual(new[] { "HomePvp", "HomeAi", "HomeSurvival", "HomeProfile" }))
-                    throw new InvalidOperationException("INICIO: faltan Online, Contra la IA, Supervivencia o Perfil.");
+                if (!cards.Select(card => card.Name.ToString()).SequenceEqual(new[] { "HomePvp", "HomeAi", "HomeSurvival", "HomeProfile", "HomeTutorial" }))
+                    throw new InvalidOperationException("INICIO: faltan Online, Contra la IA, Supervivencia, Perfil o Tutorial.");
                 foreach (Button card in cards)
                     if (card.Size.X < 170 || card.GetGlobalRect().Position.X < 0 ||
                         card.GetGlobalRect().End.X > GetViewport().GetVisibleRect().End.X)

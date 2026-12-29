@@ -59,6 +59,25 @@ internal static class SurvivalTests
             Send("element", Element.Life); Send("self");
             Check(p.Health > p.MaxHealth / 2, "El autocast de Vida no recuperó salud.");
 
+            lesson.ResetExercise(injuredAlly: true);
+            var ally = lesson.Ally!;
+            Check(ally.Team == p.Team && target.Team != p.Team, "El aliado de entrenamiento no pertenece al equipo.");
+            w.ApplyMessage(p.Id, new() { Type = "input", Sequence = p.LastSequence + 1, AimX = ally.Position.X, AimY = ally.Position.Y });
+            w.ApplyMessage(p.Id, new() { Type = "element", Sequence = p.LastSequence + 1, Element = Element.Life });
+            w.ApplyMessage(p.Id, new() { Type = "cast", Sequence = p.LastSequence + 1 });
+            Advance(w, 16);
+            Check(ally.Health > ally.MaxHealth / 2, "Vida no cura al aliado.");
+            lesson.ResetExercise(injured: true);
+            Send("element", Element.Shield); Send("element", Element.Life); Send("self");
+            Advance(w, 60);
+            Check(p.Shield > 0 && p.Health > p.MaxHealth / 2 && p.RegenerationRate > 0, "Escudo + Vida no regenera.");
+            lesson.ResetExercise();
+            Send("element", Element.Shield); Send("element", Element.Fire); Send("self");
+            Check(p.Shield > 0 && p.Ward.Contains(Element.Fire), "Falta la guarda de fuego.");
+            lesson.ResetExercise(injuredAlly: true); ally.Health = 0; ally.Respawn = 120;
+            w.ApplyMessage(p.Id, new() { Type = "magick", Sequence = p.LastSequence + 1, Slot = 3 });
+            Check(ally.Alive, "Reanimación no recupera al aliado de práctica.");
+
             lesson.ResetExercise();
             Send("input"); Send("element", Element.Water); Send("cast");
             Advance(w, 6);
@@ -99,7 +118,7 @@ internal static class SurvivalTests
             var human = w.AddPlayer("Humano")!;
             var bot = w.AddPlayer("Bot", bot: true, wizardType: WizardType.Pyromancer)!;
             var choose = typeof(GameWorld).GetMethod("AttunedDefenseBotAttack", BindingFlags.NonPublic | BindingFlags.Static)!;
-            Check((Element?)Call(w, "PreferredDefenseBotElement", bot) == Element.Fire, "Se perdió la afinidad del mago.");
+            Check(bot.WizardType == WizardType.Balanced && (Element?)Call(w, "PreferredDefenseBotElement", bot) == null, "Un bot sin equipo tiene afinidad de clase.");
             var random = new Random(21);
             foreach (var (element, stat) in new[]
             {

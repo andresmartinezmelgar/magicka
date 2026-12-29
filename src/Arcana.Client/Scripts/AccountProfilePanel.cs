@@ -136,31 +136,17 @@ public partial class AccountProfilePanel : Control
     private void BuildWizardSettings(VBoxContainer content)
     {
         content.AddChild(Ui.TextBlock("TU PERSONAJE", Ui.IsMobile ? 20 : 19, Ui.Gold));
-        _wizardFields = new GridContainer { Columns = 2, SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _wizardFields.AddThemeConstantOverride("h_separation", 12); content.AddChild(_wizardFields);
+        _wizardFields = new GridContainer { Columns = 1, SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        content.AddChild(_wizardFields);
         var nameColumn = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        var typeColumn = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        _wizardFields.AddChild(nameColumn); _wizardFields.AddChild(typeColumn);
+        _wizardFields.AddChild(nameColumn);
         nameColumn.AddChild(Ui.TextBlock("Nombre del mago", 16, Ui.Muted));
         var name = new LineEdit { Name = "ProfileWizardName", MaxLength = 24, Text = _main.LocalWizardName,
             SizeFlagsHorizontal = SizeFlags.ExpandFill };
         Ui.TouchTarget(name); nameColumn.AddChild(name);
-        typeColumn.AddChild(Ui.TextBlock("Tipo de mago", 16, Ui.Muted));
-        var wizardType = new ScrollOptionButton { Name = "WizardTypeChoice", SizeFlagsHorizontal = SizeFlags.ExpandFill };
-        foreach (var type in Enum.GetValues<WizardType>()) wizardType.AddItem(WizardTypes.Name(type), (int)type);
-        wizardType.Select(wizardType.GetItemIndex((int)_main.InventoryWizardType));
-        Ui.TouchTarget(wizardType); typeColumn.AddChild(wizardType);
-        var description = Ui.TextBlock(WizardTypes.Description(_main.InventoryWizardType), 15, Ui.Muted);
+        var description = Ui.TextBlock("Todos los magos comparten los mismos atributos base. El equipo define sus especializaciones.", 15, Ui.Muted);
         description.AutowrapMode = TextServer.AutowrapMode.WordSmart; content.AddChild(description);
-        var savedHint = Ui.TextBlock("Los cambios del personaje se guardan automáticamente.", 14, Ui.Muted);
-        savedHint.AutowrapMode = TextServer.AutowrapMode.WordSmart; content.AddChild(savedHint);
-        void Save() => _main.SetWizardProfile(name.Text, (WizardType)wizardType.GetSelectedId());
-        name.TextChanged += _ => Save();
-        wizardType.ItemSelected += _ =>
-        {
-            description.Text = WizardTypes.Description((WizardType)wizardType.GetSelectedId());
-            Save();
-        };
+        name.TextChanged += _ => _main.SetWizardProfile(name.Text, WizardType.Balanced);
     }
 
     private void ResizeProfileCard()
@@ -170,7 +156,7 @@ public partial class AccountProfilePanel : Control
         _responsiveCard.CustomMinimumSize = new Vector2(
             Math.Max(220, Math.Min(Ui.IsMobile ? 1050 : 860, width - 2 * _responsivePadding - 36)), 0);
         _profileActions.Columns = width < 560 ? 1 : 2;
-        _wizardFields.Columns = width < 560 ? 1 : 2;
+        _wizardFields.Columns = 1;
         float height = GetViewport().GetVisibleRect().Size.Y < 640 ? 60 : 76;
         foreach (var button in new[] { _login, _logout, _statistics, _checkUpdate, _touchControls, _bestiary, _deleteAccount, _advertisingToggle, _managementToggle }) button.CustomMinimumSize = new(0, height);
     }

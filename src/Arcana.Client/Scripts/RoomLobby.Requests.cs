@@ -14,8 +14,9 @@ public partial class RoomLobby
             _serverPasswordEntry.Editable = !busy;
         _mode.Disabled = _map.Disabled = _friendly.Disabled = _teamChoice.Disabled = busy;
         _bestOf.Disabled = busy || (GameMode)_mode.GetSelectedId() == GameMode.Arena;
-        _bots.Editable = _score.Editable = _tickets.Editable = !busy;
-        _capacity.Editable = !busy && (GameMode)_mode.GetSelectedId() != GameMode.Duel;
+        _score.Editable = _tickets.Editable = !busy;
+        _bots.Disabled = busy || _capacity.GetSelectedId() == 1;
+        _capacity.Disabled = busy || (GameMode)_mode.GetSelectedId() == GameMode.Duel;
         ShowCreationObjective();
     }
 
@@ -153,7 +154,7 @@ public partial class RoomLobby
         if (_busy || _mode.ItemCount == 0 || _map.ItemCount == 0 || !RoomAvailability.OnlineEnabled) return;
         int team = Ui.SelectedTeam(_teamChoice);
         var request = new CreateRoomRequest { Name = _roomName.Text, Mode = (GameMode)_mode.GetSelectedId(), Map = (ArenaMapId)_map.GetSelectedId(),
-            MaxPlayers = (int)_capacity.Value, Bots = (int)_bots.Value, FriendlyFire = _friendly.ButtonPressed,
+            MaxPlayers = _capacity.GetSelectedId(), Bots = _bots.GetSelectedId(), FriendlyFire = _friendly.ButtonPressed,
             BotDifficulty = (BotDifficulty)_botDifficulty.GetSelectedId(),
             ScoreLimit = (int)_score.Value, Tickets = (int)_tickets.Value,
             BestOf = (GameMode)_mode.GetSelectedId() is GameMode.Arena or GameMode.Defense ? 1 : _bestOf.GetSelectedId(),

@@ -150,7 +150,7 @@ internal static partial class VisualFixture
         var movement = facing * (view == null && phase is >= 20 and < 45 ? (phase - 20) * 0.05f : 0);
         var players = state.Players.Select((p, index) => p with
         {
-            Team = index < 5 ? 0 : 1,
+            Team = index < 5 ? 0 : 1, WizardType = (WizardType)(index % 5),
             Position = new V2(-9 + (index % 5) * 4.5f, index < 5 ? -2.5f : 4.5f) + movement,
             Facing = facing, Health = 830, Shield = index is 2 or 8 ? 210 : 0, ShieldMax = 420, ShieldSeconds = 6.4f,
             Casting = view == null ? phase >= 45 : index is 1 or 8,

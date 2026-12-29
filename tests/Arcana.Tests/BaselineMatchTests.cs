@@ -22,7 +22,7 @@ internal static class BaselineMatchTests
                 Check(state.MatchEnded && state.Winner == (mode == GameMode.Duel ? a.Team : a.Id), "Ganador incorrecto.");
                 Check(state.ScoreLimit == 2 && state.StartingTickets == 33 && MatchRules.Objective(mode, 2, 33).Contains("2"), "La ayuda no recibe el límite real.");
                 for (int i = 0; i < 550; i++) w.Step();
-                Check(!w.MatchEnded && a.Kills == 0 && a.WizardType == WizardType.Pyromancer, "La nueva partida perdió el tipo o mantuvo bajas.");
+                Check(!w.MatchEnded && a.Kills == 0 && a.WizardType == WizardType.Balanced, "La nueva partida perdió el tipo o mantuvo bajas.");
             }
         });
         Test("Obstáculos bloquean movimiento y rayos", () =>

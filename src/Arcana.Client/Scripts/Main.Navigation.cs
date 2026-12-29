@@ -8,6 +8,7 @@ public partial class Main
     internal bool NavigateBack()
     {
         if (SurvivalOverviewOpen) { _overview!.Cancel(); return true; }
+        if (GodotObject.IsInstanceValid(_tutorialMenu)) { CloseTutorialMenu(); return true; }
         if (_updateNotice?.HandleBack() == true) return true;
         var choices = _ui.FindChildren(Ui.TouchScrollPopupName, "PopupPanel", true, false)
             .OfType<PopupPanel>().LastOrDefault(popup => popup.Visible);

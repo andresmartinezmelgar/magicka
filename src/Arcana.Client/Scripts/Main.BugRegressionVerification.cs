@@ -68,6 +68,14 @@ public partial class Main
                     .Any(label => label.Text.Contains("prueba.example", StringComparison.OrdinalIgnoreCase)),
                     "La dirección del servidor aparece en la pantalla o sus errores.");
                 _launcher.CloseRooms(); await Frames();
+                OpenTutorialMenu(); await Frames();
+                Check(_tutorialMenu?.FindChild("TutorialGeneral", true, false) is Button &&
+                    _tutorialMenu.FindChild("TutorialSurvival", true, false) is Button &&
+                    _tutorialMenu.FindChild("TutorialMenuBack", true, false) is Button,
+                    "No están disponibles los dos tutoriales y Volver.");
+                NavigateBack(); await Frames();
+                Check(_tutorialMenu == null, "Atrás no cierra el selector de tutoriales.");
+
                 var lobby = new RoomLobby(); _ui.AddChild(lobby);
                 lobby.Build(this, "127.0.0.1:1", "", "Nombre de mago para probar", 0, WizardType.Balanced);
                 lobby.FindChildren("*", "Button", true, false).OfType<Button>().Single(b => b.Text == "Crear sala").EmitSignal(BaseButton.SignalName.Pressed);
@@ -85,10 +93,13 @@ public partial class Main
                 modeChoice.EmitSignal(OptionButton.SignalName.ItemSelected, modeChoice.Selected);
                 await Frames(); CheckText(lobby);
                 var difficulty = (OptionButton)lobby.FindChild("RoomSurvivalDifficulty", true, false);
-                var bots = (SpinBox)lobby.FindChild("RoomBots", true, false);
+                var bots = (OptionButton)lobby.FindChild("RoomBots", true, false);
+                var capacity = (OptionButton)lobby.FindChild("RoomCapacity", true, false);
+                Check(capacity.ItemCount == 4 && capacity.GetItemId(0) == 1 && capacity.GetItemId(3) == 4, "Plazas de Supervivencia no ofrece 1–4.");
                 var botLevel = (OptionButton)lobby.FindChild("RoomBotDifficulty", true, false);
                 Check(!botLevel.IsVisibleInTree(), "Se pide dificultad en una sala sin bots.");
-                bots.Value = 1; await Frames(); CheckText(lobby);
+                bots.Select(bots.GetItemIndex(1)); bots.EmitSignal(OptionButton.SignalName.ItemSelected, bots.Selected);
+                await Frames(); CheckText(lobby);
                 Check(botLevel.IsVisibleInTree() && botLevel.Size.X >= 160 && botLevel.ItemCount == 3 &&
                     botLevel.GetSelectedId() == (int)BotDifficulty.Normal, "Falta el nivel de los bots aliados.");
                 botLevel.Select(botLevel.GetItemIndex((int)BotDifficulty.Easy));
@@ -97,6 +108,10 @@ public partial class Main
                     "La dificultad de Supervivencia no aparece con sus cuatro opciones o no cabe.");
                 Check(fields.GetChildren().OfType<VBoxContainer>().Where(f => f.IsVisibleInTree()).All(f => f.Size.X >= 160),
                     "Los campos visibles de Supervivencia se comprimen.");
+                capacity.Select(capacity.GetItemIndex(1)); capacity.EmitSignal(OptionButton.SignalName.ItemSelected, capacity.Selected);
+                await Frames();
+                Check(bots.ItemCount == 1 && bots.GetSelectedId() == 0 && bots.Disabled && !botLevel.IsVisibleInTree(),
+                    "Una plaza debe reservar al anfitrión y eliminar los bots sobrantes.");
                 lobby.QueueFree(); await Frames();
                 var world = new GameWorld(new() { Mode = GameMode.Warfare });
                 var blue = world.AddPlayer("Nombre largo del equipo azul", 0)!; world.AddPlayer("Nombre largo del equipo rojo", 1);
