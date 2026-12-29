@@ -188,7 +188,7 @@ public partial class RoomLobby : Control
         ShowCreationObjective();
         ShowObjective();
         UpdateRewardsHint();
-        _capacity.ItemSelected += _ => { SyncBotChoices(); UpdateBotDifficulty(); UpdateRewardsHint(); };
+        _capacity.ItemSelected += _ => { SyncBotChoices(); UpdateRewardsHint(); };
         var creation = new GridContainer { Columns = 3 }; creation.AddThemeConstantOverride("h_separation", 12);
         creation.AddThemeConstantOverride("v_separation", 6); _createPane.AddChild(creation);
         ActionButton(creation, "Crear y entrar", Create, true); ActionButton(creation, "Volver a salas", () => SwitchPane(false));

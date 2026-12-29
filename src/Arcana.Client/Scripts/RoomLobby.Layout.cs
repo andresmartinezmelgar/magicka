@@ -48,8 +48,15 @@ public partial class RoomLobby
         choice.Select(choice.GetItemIndex(selected));
     }
 
-    private void SyncBotChoices() =>
-        SetNumberChoices(_bots, 0, _capacity.GetSelectedId() - 1, _bots.GetSelectedId());
+    private void SyncBotChoices()
+    {
+        int maximumBots = Math.Max(0, _capacity.GetSelectedId() - 1);
+        SetNumberChoices(_bots, 0, maximumBots, _bots.GetSelectedId());
+        // La capacidad cambia también directamente desde el desplegable, sin
+        // pasar por ShowCreationObjective. Mantener opciones y disponibilidad juntas.
+        _bots.Disabled = _busy || maximumBots == 0;
+        UpdateBotDifficulty();
+    }
 
     private static void Row(GridContainer grid, string title, Control control)
     {
@@ -153,7 +160,6 @@ public partial class RoomLobby
         SetNumberChoices(_capacity, mode == GameMode.Defense ? 1 : 2,
             mode == GameMode.Duel ? 2 : mode == GameMode.Defense ? 4 : 16, _capacity.GetSelectedId());
         SyncBotChoices();
-        UpdateBotDifficulty();
         _bestOf.Disabled = _busy || mode is GameMode.Defense or GameMode.Arena;
         UpdateTeamChoice();
         ((Control)_capacity.GetParent()).Visible = mode != GameMode.Duel;
@@ -166,7 +172,6 @@ public partial class RoomLobby
         if (mode == GameMode.Defense) _friendly.ButtonPressed = false;
         if (mode == GameMode.Defense) _bestOf.Select(0);
         _capacity.Disabled = _busy || mode == GameMode.Duel;
-        _bots.Disabled = _busy || _capacity.GetSelectedId() == 1;
         _tickets.Editable = !_busy && mode == GameMode.Warfare && definition.HoldSeconds == 0 && !definition.SequentialCapture;
         _score.Editable = !_busy && mode is GameMode.Duel or GameMode.Arena;
         _creationObjective.Text = MatchRules.Objective(mode, (int)_score.Value, (int)_tickets.Value, map);

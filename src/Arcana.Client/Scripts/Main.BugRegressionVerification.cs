@@ -108,10 +108,26 @@ public partial class Main
                     "La dificultad de Supervivencia no aparece con sus cuatro opciones o no cabe.");
                 Check(fields.GetChildren().OfType<VBoxContainer>().Where(f => f.IsVisibleInTree()).All(f => f.Size.X >= 160),
                     "Los campos visibles de Supervivencia se comprimen.");
-                capacity.Select(capacity.GetItemIndex(1)); capacity.EmitSignal(OptionButton.SignalName.ItemSelected, capacity.Selected);
-                await Frames();
+                void Pick(OptionButton selector, int id)
+                {
+                    selector.Select(selector.GetItemIndex(id));
+                    selector.EmitSignal(OptionButton.SignalName.ItemSelected, selector.Selected);
+                }
+                Pick(capacity, 4); Pick(bots, 3); await Frames();
+                Check(bots.ItemCount == 4 && bots.GetSelectedId() == 3 && !bots.Disabled && botLevel.IsVisibleInTree(),
+                    "Cuatro plazas deben permitir tres bots además del anfitrión.");
+                Pick(capacity, 2); await Frames();
+                Check(bots.ItemCount == 2 && bots.GetSelectedId() == 1 && !bots.Disabled && botLevel.IsVisibleInTree(),
+                    "Al reducir plazas deben ajustarse los bots, sin ocultar su dificultad mientras quede alguno.");
+                Pick(capacity, 1); await Frames();
                 Check(bots.ItemCount == 1 && bots.GetSelectedId() == 0 && bots.Disabled && !botLevel.IsVisibleInTree(),
-                    "Una plaza debe reservar al anfitrión y eliminar los bots sobrantes.");
+                    $"Una plaza debe reservar al anfitrión y eliminar los bots sobrantes: opciones={bots.ItemCount}, bots={bots.GetSelectedId()}, bloqueado={bots.Disabled}, dificultad visible={botLevel.IsVisibleInTree()}.");
+                Pick(capacity, 4); await Frames();
+                Check(bots.ItemCount == 4 && bots.GetSelectedId() == 0 && !bots.Disabled && !botLevel.IsVisibleInTree(),
+                    "Ampliar la capacidad debe reactivar los bots sin añadirlos automáticamente.");
+                Pick(bots, 2); await Frames();
+                Check(botLevel.IsVisibleInTree() && botLevel.GetSelectedId() == (int)BotDifficulty.Easy,
+                    "La dificultad elegida debe mantenerse al volver a habilitar los bots.");
                 lobby.QueueFree(); await Frames();
                 var world = new GameWorld(new() { Mode = GameMode.Warfare });
                 var blue = world.AddPlayer("Nombre largo del equipo azul", 0)!; world.AddPlayer("Nombre largo del equipo rojo", 1);

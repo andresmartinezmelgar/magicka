@@ -152,9 +152,15 @@ jobs:
         run: tests/firebase-rules/node_modules/.bin/firebase emulators:exec --only firestore --project demo-arcana-arena --config firebase.json -- 'dotnet run --project tests/Arcana.Account.Tests/Arcana.Account.Tests.csproj -c Release --no-build'
 
   visual-audit:
-    name: Simulaciones visuales reales con Xvfb
+    name: Simulaciones visuales reales con Xvfb (${{ matrix.suite }})
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    # Cada bloque mantiene sus pruebas y capturas. Publicar sigue requiriendo
+    # el éxito de visual-audit en TODAS las entradas de la matriz.
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [graficos, combate, navegacion]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -181,6 +187,7 @@ jobs:
           dotnet build src/Arcana.Server/Arcana.Server.csproj -c Debug --nologo
           "$GODOT" --headless --editor --path src/Arcana.Client --import
       - name: Comprobar bonificaciones activas, persistencia y consulta de otros magos
+        if: matrix.suite == 'graficos'
         run: |
           set -euo pipefail
           bash scripts/test-client-smoke.sh equipment-smoke "$ARCANA_GODOT"
@@ -189,6 +196,7 @@ jobs:
           bash scripts/test-client-smoke.sh equipment-elements-smoke "$ARCANA_GODOT"
           bash scripts/test-client-smoke.sh equipment-public-smoke "$ARCANA_GODOT"
       - name: Verificar lotes gráficos con viewport real en escritorio y móvil
+        if: matrix.suite == 'graficos'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
@@ -202,6 +210,7 @@ jobs:
             ! grep -E '^(ERROR:|SCRIPT ERROR:)|SMOKE_FAILED' "$RUNNER_TEMP/batch-native-$surface.log"
           done
       - name: Verificar visor privado de estadísticas en escritorio y móvil
+        if: matrix.suite == 'graficos'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
@@ -217,6 +226,7 @@ jobs:
             ! grep -E '^(ERROR:|SCRIPT ERROR:)|SMOKE_FAILED' "$RUNNER_TEMP/statistics-$surface.log"
           done
       - name: Verificar retratos del bestiario, reliquias y guardado local en escritorio y móvil
+        if: matrix.suite == 'graficos'
         run: |
           set -euo pipefail
           for viewport in 1280x720 720x540; do
@@ -234,6 +244,7 @@ jobs:
           grep -q 'SURVIVAL_SAVE_SMOKE_OK' "$RUNNER_TEMP/survival-save-mobile.log"
           ! grep -E '^(ERROR:|SCRIPT ERROR:)|SMOKE_FAILED' "$RUNNER_TEMP/survival-save-mobile.log"
       - name: Verificar guía previa obligatoria de Supervivencia y repetición
+        if: matrix.suite == 'graficos'
         run: |
           set -euo pipefail
           for surface in desktop mobile; do
@@ -244,6 +255,7 @@ jobs:
             ! grep -E '^(ERROR:|SCRIPT ERROR:)|SMOKE_FAILED' "$RUNNER_TEMP/survival-overview-$surface.log"
           done
       - name: Capturar paneles de guía ampliados y mano de pulsación
+        if: matrix.suite == 'graficos'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
@@ -260,6 +272,7 @@ jobs:
             test "$(find "$target" -name '*.png' -size +0c | wc -l)" -ge 7
           done
       - name: Verificar los diez biomas de Supervivencia en escritorio y móvil
+        if: matrix.suite == 'graficos'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
@@ -275,6 +288,7 @@ jobs:
             ! grep -E '^(ERROR:|SCRIPT ERROR:)|SMOKE_FAILED' "$RUNNER_TEMP/biomes-$surface.log"
           done
       - name: Renderizar capturas de móvil y escritorio y validar los límites
+        if: matrix.suite == 'graficos'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
@@ -350,6 +364,7 @@ jobs:
           print(f'VISUAL_QA_OK: {len(files)} PNG válidos, {unique} fotogramas distintos, siete vistas de ayuda, diez biomas, escenarios de tamaño, auras de piedra y seis vistas estadísticas en móvil/escritorio.')
           PY
       - name: Verificar guía de supervivencia en pantalla pequeña
+        if: matrix.suite == 'combate'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
@@ -359,6 +374,7 @@ jobs:
           grep -q 'DEFENSE_SMOKE_OK' "$RUNNER_TEMP/defense-small.log"
           ! grep -E '^(ERROR:|SCRIPT ERROR:)|SMOKE_FAILED' "$RUNNER_TEMP/defense-small.log"
       - name: Verificar y capturar tienda permanente en escritorio y móvil
+        if: matrix.suite == 'combate'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
@@ -375,6 +391,7 @@ jobs:
             ! grep -E '^(ERROR:|SCRIPT ERROR:)|SMOKE_FAILED' "$RUNNER_TEMP/shop-$surface.log"
           done
       - name: Verificar y capturar la venta en escritorio y pantallas móviles pequeñas
+        if: matrix.suite == 'combate'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
@@ -397,6 +414,7 @@ jobs:
             ! grep -E '^(ERROR:|SCRIPT ERROR:)|SMOKE_FAILED' "$RUNNER_TEMP/quick-sale-$surface.log"
           done
       - name: Verificar favoritos, equipos, ventas múltiples y editor táctil
+        if: matrix.suite == 'combate'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
@@ -413,6 +431,7 @@ jobs:
             ! grep -E '^(ERROR:|SCRIPT ERROR:)|SMOKE_FAILED' "$RUNNER_TEMP/usability-$surface.log"
           done
       - name: Verificar Defensa en escritorio y móvil y capturar tienda, inventario y botín
+        if: matrix.suite == 'combate'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
@@ -433,6 +452,7 @@ jobs:
           grep -q 'DEFENSE_SMOKE_OK' "$RUNNER_TEMP/defense-desktop.log"
           ! grep -E '^(ERROR:|SCRIPT ERROR:)|DEFENSE_SMOKE_FAILED' "$RUNNER_TEMP/defense-desktop.log"
       - name: Verificar marcadores de hielo y rocas en escritorio y móvil
+        if: matrix.suite == 'combate'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
@@ -448,6 +468,7 @@ jobs:
             test -s "$target/roca.png"
           done
       - name: Revisar áreas, auras y pasivas en escritorio y móvil
+        if: matrix.suite == 'combate'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
@@ -476,6 +497,7 @@ jobs:
                   assert actual == size, (path, actual, size)
           PY
       - name: Verificar reconexión desde la interfaz móvil
+        if: matrix.suite == 'combate'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
@@ -491,6 +513,7 @@ jobs:
           grep -q 'RECONNECT_SMOKE_OK' "$RUNNER_TEMP/reconnect-client.log"
           ! grep -E '^(ERROR:|SCRIPT ERROR:)|RECONNECT_SMOKE_FAILED' "$RUNNER_TEMP/reconnect-client.log"
       - name: Medir Supervivencia con combate, IA, inventario y portales
+        if: matrix.suite == 'combate'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
@@ -499,6 +522,7 @@ jobs:
           grep -q 'PROFILE_OK' "$RUNNER_TEMP/survival-profile.log"
           python3 scripts/check-survival-profile.py artifacts/visual-review/survival-performance/report.json
       - name: Regresiones de sesión, OAuth, navegación y PvP adaptable
+        if: matrix.suite == 'navegacion'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
@@ -515,6 +539,7 @@ jobs:
             ! grep -E '^(ERROR:|SCRIPT ERROR:)|REGRESSION_SMOKE_FAILED' "$RUNNER_TEMP/regressions-$surface.log"
           done
       - name: Revisar navegación, ajustes y HUD automático en móvil y escritorio
+        if: matrix.suite == 'navegacion'
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
@@ -533,7 +558,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: ArcanaArena-Capturas-QA
+          name: ${{ matrix.suite == 'graficos' && 'ArcanaArena-Capturas-QA' || format('ArcanaArena-Capturas-QA-{0}', matrix.suite) }}
           path: artifacts/visual-review/
           if-no-files-found: warn
           retention-days: 14
