@@ -106,7 +106,7 @@ public partial class EquipmentPanel
             else extra.Free();
             if (entry != null) description.AddChild(Ui.TextBlock($"Mejoras: {entry.Upgrades} / 10", 15, Ui.Muted));
             string proceeds = BotInventory ? " para el bot." : TemporaryInventory ? " de esta partida." : ".";
-            var trash = PickerAction(actions, "EquipmentTrash_", item.Id, _trashIcon, Ui.Red, $"+{item.SaleGold} oro",
+            var trash = PickerAction(actions, "EquipmentTrash_", item.Id, _trashIcon, Ui.Red, $"Vender\n+{item.SaleGold} oro",
                 $"Vender esta pieza por {item.SaleGold} oro" + proceeds +
                 (!CanSellInventory ? " " + SaleBlockedReason : "") +
                 (Ui.IsMobile ? " Doble toque para vender sin confirmar." : " Doble clic para vender sin confirmar."), () => ClickSell(item.Id));
@@ -128,7 +128,7 @@ public partial class EquipmentPanel
             string currency = BotInventory ? "del bot" : entry == null ? "de cuenta" : "de partida";
             long availableGold = _defensePlayer?.Gold ?? _draft?.Gold ?? 0;
             var upgrade = PickerAction(actions, "EquipmentUpgrade_", item.Id, _upgradeIcon, Ui.Health,
-                maximum ? "Máximo" : $"{cost} oro",
+                maximum ? "Máximo" : $"Mejorar\n{cost} oro",
                 maximum ? "Esta pieza ha alcanzado su límite de mejora." :
                 $"Mejorar por {cost} oro {currency}. Mejora {itemLevel + 1} / 10." +
                 (RingEffects.IsRing(item.Slot) ? " El efecto del anillo progresa con su nivel." : "") +
@@ -178,7 +178,7 @@ public partial class EquipmentPanel
         }
         button.AddThemeFontSizeOverride("font_size", Ui.IsMobile ? 13 : 14);
         button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        button.CustomMinimumSize = new(Ui.IsMobile ? 64 : 48, Ui.IsMobile ? 68 : 60);
+        button.CustomMinimumSize = new(Ui.IsMobile ? 64 : 48, Ui.IsMobile ? 82 : 74);
         button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         button.MouseFilter = MouseFilterEnum.Pass; button.TooltipText = tooltip; button.AccessibilityName = tooltip;
         actions.AddChild(button);

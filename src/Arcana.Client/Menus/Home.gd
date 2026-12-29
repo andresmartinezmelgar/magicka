@@ -38,7 +38,7 @@ func _layout() -> void:
 	var columns := mini(count, 2)
 	if count == 3 and size.x >= 800:
 		columns = 3
-	elif count >= 4 and width >= 760:
+	elif count >= 4 and (width >= 760 or width >= 535 and size.y <= 630):
 		columns = 3
 	%OptionAHomeCards.columns = 1 if size.x < 555 else columns
 	%OptionAHomeCards.add_theme_constant_override("h_separation", gap)

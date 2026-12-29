@@ -119,11 +119,16 @@ internal static class BaselineSpellTests
             {
                 var element = WizardTypes.Affinity(type)!.Value; var opposite = WizardTypes.Weakness(type)!.Value;
                 float normal = NovaDamage(WizardType.Balanced, WizardType.Balanced, element);
-                Check(Math.Abs(NovaDamage(type, WizardType.Balanced, element) - normal) < 0.01f, "No se aplica el bonus de " + type);
+                Check(Math.Abs(NovaDamage(type, WizardType.Balanced, element) - normal) < 0.01f, "Persiste el bonus de " + type);
                 float counter = NovaDamage(WizardType.Balanced, WizardType.Balanced, opposite);
-                Check(Math.Abs(NovaDamage(WizardType.Balanced, type, opposite) - counter) < 0.01f, "No se aplica la debilidad de " + type);
+                Check(Math.Abs(NovaDamage(WizardType.Balanced, type, opposite) - counter) < 0.01f, "Persiste la debilidad de " + type);
             }
             Check(Math.Abs(NovaDamage(WizardType.Pyromancer, WizardType.Cryomancer, Element.Fire) - 58) < 0.01f, "Una clase antigua todavía modifica el daño.");
+            var (world, attacker, defender) = Setup();
+            world.EquipPlayer(attacker.Id, EquipmentModifiers.None with { Fire = 1.25f });
+            Select(world, attacker, Element.Fire); Send(world, attacker, "nova");
+            Check(Math.Abs(1000 - defender.Health - 58 * 1.25f) < .01f,
+                "Al quitar las clases se perdió la especialización de equipo.");
         });
         Test("Combinaciones: el bonus no multiplica todo el hechizo ni la curación", () =>
         {

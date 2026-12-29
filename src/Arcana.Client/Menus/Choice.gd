@@ -73,8 +73,8 @@ func _layout() -> void:
 		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER if stacked else HORIZONTAL_ALIGNMENT_LEFT
 	_margin.add_theme_constant_override("margin_left", inset)
 	_margin.add_theme_constant_override("margin_right", inset)
-	_title.add_theme_font_size_override("font_size", roundi(clampf(46 * scale_factor, 23, 58)))
-	_detail.add_theme_font_size_override("font_size", roundi(clampf(18.5 * scale_factor, 13, 23)))
+	_title.add_theme_font_size_override("font_size", roundi(clampf(46 * scale_factor, 17 if size.x < 260 else 23, 58)))
+	_detail.add_theme_font_size_override("font_size", roundi(clampf(18.5 * scale_factor, 11 if size.x < 260 else 13, 23)))
 	queue_redraw()
 
 func _outline(inset: float, cut: float) -> PackedVector2Array:

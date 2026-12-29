@@ -218,7 +218,14 @@ public partial class Main
     private void PreviousTutorialStep()
     {
         if (_tutorial == null || !_playing || Loading) return;
-        if (_tutorialStepIndex > 0) { BeginTutorialStep(_tutorialStepIndex - 1); return; }
+        if (_tutorialStepIndex > 0)
+        {
+            int previous = _tutorialStepIndex - 1;
+            if (_tutorial.Chapter is TutorialChapter.Duel or TutorialChapter.Arena or TutorialChapter.Warfare)
+                StartTutorialChapter(_tutorial.Chapter, previous);
+            else BeginTutorialStep(previous);
+            return;
+        }
         if (!_firstWaveTutorial && _tutorial.Chapter is TutorialChapter.Duel or TutorialChapter.Arena or TutorialChapter.Warfare)
             StartTutorialChapter((TutorialChapter)((int)_tutorial.Chapter - 1), -1);
     }
@@ -319,7 +326,7 @@ public partial class Main
                 "Seleccionar un elemento" => "TouchElementFire", "Curar a un aliado" => "Aim",
                 "Protegerte" or "Curarte" or "Escudo y Vida" or "Escudo de Fuego" or "Protección de Agua" or "Armadura de Tierra" => "TouchSelf",
                 "Descarga en área" or "Minas ofensivas" => "TouchNova",
-                "Practica Acelerar" => "TouchMagick0", "Practica Teletransporte" => "TouchMagick1", "Practica Meteorito" => "TouchMagick2",
+                "Practica Acelerar" => "TouchMagick0", "Practica Teletransporte" => "TouchMagick1", "Practica Meteorito" => "TouchMagick2", "Reanimar a un aliado" => "TouchMagick3",
                 _ => ""
             };
             if (_touch.LayoutRectangles.TryGetValue(key, out var control))

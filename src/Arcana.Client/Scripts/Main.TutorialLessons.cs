@@ -164,9 +164,10 @@ public partial class Main
                     s => s.Fields.Any(f => f.Owner == player.Id && f.Kind == "meteor"), TargetMarker, () => scenario.ResetExercise()),
                 new("Practica Teletransporte", Ui.IsMobile ? "Mantén Traslación, apunta hacia un espacio libre y suelta." : "Apunta a un espacio libre y pulsa 2.",
                     s => s.Events.Any(e => e.Kind == "blink_arrive"), Prepare: () => scenario.ResetExercise()),
-                new("Reanimar a un aliado", Ui.IsMobile ? "El aliado marcado está caído. Acércate y pulsa Reanimación." :
+                new("Reanimar a un aliado", Ui.IsMobile ? "El aliado marcado está caído. Acércate y pulsa Reanimar." :
                     "El aliado marcado está caído. Pulsa 4 cuando esté a menos de 8 m. Reanimar solo funciona en los modos por equipos.",
-                    _ => ally!.Alive, () => ally?.Position, () => { PrepareAlly(); ally!.Health = 0; ally.Respawn = 120; }),
+                    s => ally!.Alive && s.Events.Any(e => e.Kind == "magick" && e.Text == SpellBalance.Magicks[3].Name), () => ally?.Position,
+                    () => { PrepareAlly(); ally!.Health = 0; ally.Respawn = 10000; }),
                 new("Trabajo en equipo", "Mientras otro mago ataca, cura a tus compañeros o coloca barreras para protegerlos. Vigila la energía, los tiempos de recarga y el fuego amigo."),
                 .. (Ui.IsMobile ? new TutorialStep[]
                 {
