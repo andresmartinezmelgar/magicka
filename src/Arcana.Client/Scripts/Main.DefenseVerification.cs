@@ -45,10 +45,10 @@ public partial class Main
         void Call(string name, params object[] values) => typeof(GameWorld).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(world, values);
         // La escena comprueba compras sobre ocho piezas conocidas. La velocidad de render
         // del runner no debe permitir que el bot genere botín adicional antes de abrir la tienda.
-        // Los enemigos de este escenario infligen 600 de daño. El bot debe llegar
-        // vivo a la comprobación de economía: su protección se renueva en cada
-        // fotograma de prueba, sin superar el máximo de 1,2 s del protocolo.
-        // Su caída y reaparición se comprueban explícitamente más adelante.
+        // Los enemigos de este escenario infligen 600 de daño. El jugador y el
+        // bot deben llegar vivos a la comprobación de economía, con su protección
+        // renovada durante la preparación, sin superar los 1,2 s del protocolo.
+        // La caída y reaparición del bot se comprueban explícitamente más adelante.
         foreach (var bot in world.Players.Values.Where(p => p.Bot))
         {
             bot.BotDecision = 10000;
@@ -94,11 +94,13 @@ public partial class Main
         if (_defenseLootReview != null) return CheckDefenseLootReview();
         try
         {
-            // Evita que la velocidad del runner determine si el bot llega vivo a
-            // la tienda. Solo afecta a este escenario, no al juego ni al protocolo.
+            // El combate preparatorio no debe decidir al azar si el comprador o
+            // el bot sobreviven, en función de la semilla o del FPS del runner.
+            // No se revive a nadie: la compra sigue exigiendo magos vivos y oro.
+            // Solo afecta al escenario de prueba; no modifica el juego ni el protocolo.
             if (_defenseSmokePhase < 3)
-                foreach (var bot in _practice!.Players.Values.Where(p => p.Bot && p.Alive))
-                    bot.Invulnerable = 1.2f;
+                foreach (var defender in _practice!.Players.Values.Where(p => p.Alive))
+                    defender.Invulnerable = 1.2f;
             if (++_defenseSmokeFrame < (_defenseSmokePhase >= 4 ? 15 : 45)) return false;
             _defenseSmokeFrame = 0;
             void Check(bool value, string reason) { if (!value) throw new InvalidOperationException(reason); }
@@ -209,7 +211,12 @@ public partial class Main
             {
                 var aura = (Button)panel.FindChild("DefenseAura0", true, false);
                 var passive = (Button)panel.FindChild("DefensePassive0", true, false);
-                Check(!aura.Disabled && !passive.Disabled, "No se pueden comprar poderes.");
+                var buyer = state.Players.Single(p => p.Id == _localId);
+                var wallet = state.Defense!.Defenders.Single(p => p.PlayerId == _localId);
+                Check(buyer.Alive && !state.MatchEnded && wallet.Gold == DefenseSmokeStartingGold,
+                    $"Preparación de compra inválida: vivo={buyer.Alive}, vida={buyer.Health}, muertes={buyer.Deaths}, partida terminada={state.MatchEnded}, oro={wallet.Gold}.");
+                Check(!aura.Disabled && !passive.Disabled,
+                    $"No se pueden comprar poderes: aura={aura.Disabled}, pasiva={passive.Disabled}, oro={wallet.Gold}, tienda abierta={panel.ShopOpen}.");
                 panel.ShowPowers(false); aura.EmitSignal(Button.SignalName.Pressed);
                 panel.ShowPowers(true); passive.EmitSignal(Button.SignalName.Pressed);
                 var after = _practice.Snapshot().Defense!.Defenders.Single(p => p.PlayerId == _localId);
