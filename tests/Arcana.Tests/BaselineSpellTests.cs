@@ -125,6 +125,7 @@ internal static class BaselineSpellTests
             }
             Check(Math.Abs(NovaDamage(WizardType.Pyromancer, WizardType.Cryomancer, Element.Fire) - 58) < 0.01f, "Una clase antigua todavía modifica el daño.");
             var (world, attacker, defender) = Setup();
+            defender.Position = new(1, 0);
             world.EquipPlayer(attacker.Id, EquipmentModifiers.None with { Fire = 1.25f });
             Select(world, attacker, Element.Fire); Send(world, attacker, "nova");
             Check(Math.Abs(1000 - defender.Health - 58 * 1.25f) < .01f,

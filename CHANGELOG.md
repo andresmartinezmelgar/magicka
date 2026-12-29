@@ -1,5 +1,13 @@
 # Cambios
 
+## 0.29.91
+
+- Salas: plazas y número de bots mediante desplegables; en Supervivencia se ofrecen de una a cuatro plazas y los bots no ocupan la del anfitrión.
+- Inventario permanente y temporal: iconos, textos y precios de venta o mejora dentro del mismo botón.
+- Nuevo acceso Tutorial en Inicio con la guía general interactiva independiente de la guía de Supervivencia. Prácticas con movimiento, apuntado, mezclas, curación y reanimación de aliados, defensas elementales y magias especiales; capítulos de Duelo, Arena, Guerra y explicación de equipamiento.
+- Los personajes jugables y bots usan un mago genérico, con atributos base comunes y especialización mediante equipo. Se conservan las afinidades de los enemigos, los inventarios y la compatibilidad con los identificadores antiguos.
+- Cliente, servidor y Observatorio comparten la versión 0.29.91.
+
 ## 0.29.90
 
 - En «Contra la IA» y al crear una sala con bots puedes elegir Fácil, Normal o Difícil. Normal conserva el comportamiento anterior.
