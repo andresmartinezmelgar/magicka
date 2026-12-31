@@ -25,6 +25,7 @@ public sealed partial class GameWorld
     {
         if (!target.Alive) return;
         var equipment = TryCombatSource(owner, out var attacker) ? attacker.Equipment : EquipmentModifiers.None;
+        if (_tutorialChannelContact != null) RecordTutorialChannelContact(target, spell, attacker);
         if (spell.Healing && target.VulnerableElement == null) HealAs(_statisticsAttack ?? MatchStatisticsCollector.Shape(spell.Shape), target, SpellBalance.Heal * spell.Count(Element.Life) * scale * HealingPower(owner), owner);
         if (target.Invulnerable > 0) return;
         if (TryCombatSource(owner, out var source) && source.Id != target.Id && Allied(source, target) && (!Options.FriendlyFire || IsDefense)) return;

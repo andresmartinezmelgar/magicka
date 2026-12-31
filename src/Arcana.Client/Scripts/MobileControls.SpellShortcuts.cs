@@ -20,6 +20,17 @@ public partial class MobileControls
     internal bool AutomaticSpells { get; private set; }
     internal Func<WizardSnapshot, EquipmentModifiers?>? ShortcutEquipment { get; set; }
     internal bool AttackShortcutPrepared => _preparedShortcut != null && _preparedShortcut == _attackShortcut;
+    private bool _channelOnlyAttack;
+    internal bool ChannelOnlyAttack
+    {
+        get => _channelOnlyAttack;
+        set
+        {
+            if (_channelOnlyAttack == value) return;
+            _channelOnlyAttack = value;
+            _lastShortcutTick = -1;
+        }
+    }
 
     private void BuildSpellShortcuts()
     {
@@ -90,7 +101,7 @@ public partial class MobileControls
         ShowShortcut(_defenseShortcut, SpellRecommendations.ChooseDefense(world, player,
             world.Defense == null ? ShortcutEquipment?.Invoke(player) : null));
         ShowShortcut(_attackShortcut, SpellRecommendations.ChooseAttack(world, player,
-            world.Defense == null ? ShortcutEquipment?.Invoke(player) : null));
+            world.Defense == null ? ShortcutEquipment?.Invoke(player) : null, channelOnly: ChannelOnlyAttack));
     }
 
     private static void ShowShortcut(TouchShortcut shortcut, SpellSuggestion? choice)

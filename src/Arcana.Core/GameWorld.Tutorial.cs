@@ -5,6 +5,38 @@ public enum TutorialChapter { Basics, Duel, Arena, Warfare, Survival, Inventory,
 public sealed partial class GameWorld
 {
     private bool _tutorialFirstWave;
+    private TutorialChannelContact? _tutorialChannelContact;
+
+    // Solo existe mientras se practica un hechizo canalizado. Cuenta contactos reales
+    // de la simulación (60 Hz), nunca daño persistente, tiempo de render ni tiempo de espera.
+    private sealed class TutorialChannelContact(int player, int target, Element[] elements)
+    {
+        private long _lastTick = -1;
+        private SpellRecipe? _recipe;
+        private int _ticks;
+
+        public void Record(long tick, int owner, int victim, SpellRecipe spell)
+        {
+            if (_ticks >= TutorialScenario.SustainedContactTicks || owner != player || victim != target ||
+                (elements.Length == 0 ? spell.Healing || SpellBalance.Damage(spell) <= 0 : !elements.All(spell.Has))) return;
+            if (tick == _lastTick && ReferenceEquals(spell, _recipe)) return;
+            _ticks = tick == _lastTick + 1 && ReferenceEquals(spell, _recipe) ? _ticks + 1 : 1;
+            _lastTick = tick; _recipe = spell;
+        }
+
+        // Una vez alcanzados los 90 ticks, el logro no depende de que coincida con
+        // un fotograma de la UI ni de que el jugador siga pulsando después del mínimo.
+        public int Ticks(long tick, SpellRecipe? channel) =>
+            _ticks >= TutorialScenario.SustainedContactTicks || tick == _lastTick && ReferenceEquals(channel, _recipe) ? _ticks : 0;
+    }
+
+    private void RecordTutorialChannelContact(Wizard target, SpellRecipe spell, Wizard? attacker)
+    {
+        if (_tutorialChannelContact == null || attacker == null || !ReferenceEquals(attacker.Channel, spell) ||
+            target.Invulnerable > 0 || !target.Alive ||
+            (spell.Healing ? !Allied(attacker, target) : !Hostile(attacker, target))) return;
+        _tutorialChannelContact.Record(Tick, attacker.Id, target.Id, spell);
+    }
 
     /// <summary>Partidas locales preparadas para practicar con las reglas de combate y equipo del juego.</summary>
     public sealed class TutorialScenario
@@ -17,6 +49,22 @@ public sealed partial class GameWorld
         public string TrainingWeaponId { get; } = "";
         public static V2 MovementStart => new(-7, 0);
         public static V2 MovementGoal => new(-2, 0);
+        public const int SustainedContactTicks = 90; // 1,5 segundos de simulación.
+        public float SustainedContactProgress => Math.Clamp(
+            (World._tutorialChannelContact?.Ticks(World.Tick, Player.Channel) ?? 0) / (float)SustainedContactTicks, 0, 1);
+        public bool SustainedContactComplete => SustainedContactProgress >= 1;
+
+        public void ConfigureSustainedContact(Wizard? target, Element[]? elements = null)
+        {
+            World._tutorialChannelContact = target == null ? null : new(Player.Id, target.Id, elements ?? []);
+            if (Chapter == TutorialChapter.Survival && target != null)
+            {
+                // El enemigo de la primera oleada debe resistir la práctica incluso
+                // con ataques de tres cargas. La lección final vuelve a crearlo normal.
+                target.MaxHealth = Math.Max(target.MaxHealth, 1200);
+                target.Health = target.MaxHealth;
+            }
+        }
 
         public TutorialScenario(TutorialChapter chapter, string name)
         {
@@ -44,7 +92,7 @@ public sealed partial class GameWorld
             switch (chapter)
             {
                 case TutorialChapter.Basics:
-                    Target = World.AddPlayer("Objetivo de práctica", 1)!;
+                    Target = World.AddPlayer("Rival de práctica", 1)!;
                     Ally = World.AddPlayer("Aliado de práctica", 0)!;
                     ResetExercise();
                     Player.Position = MovementStart;
@@ -105,6 +153,7 @@ public sealed partial class GameWorld
         public void PrepareFirstWave()
         {
             if (Chapter != TutorialChapter.Survival) return;
+            World._tutorialChannelContact = null;
             if (Target != null && World._minions.TryGetValue(Target.Id, out var previous)) World.RetireDefenseMinion(previous);
             World._projectiles.Clear(); World._fields.Clear(); World._walls.Clear(); World._beams.Clear();
             Player.Position = World.Map.Spawn(0, Player.Id % 4);
@@ -122,6 +171,7 @@ public sealed partial class GameWorld
         public void ResetExercise(bool injured = false, bool injuredAlly = false)
         {
             if (Chapter != TutorialChapter.Basics || Target is not { } target) return;
+            World._tutorialChannelContact = null;
             World.ResetMatch();
             World._events.Clear(); World._beams.Clear();
             Player.Position = MovementGoal; Player.Facing = new(1, 0); Player.Invulnerable = 0;

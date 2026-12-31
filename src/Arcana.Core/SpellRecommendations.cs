@@ -64,7 +64,8 @@ public static class SpellRecommendations
                 Geometry.SegmentCapsule(from, at, w.A, w.B, .1f) != null);
     }
 
-    public static SpellSuggestion ChooseAttack(WorldSnapshot world, WizardSnapshot caster, EquipmentModifiers? equipped = null)
+    public static SpellSuggestion ChooseAttack(WorldSnapshot world, WizardSnapshot caster, EquipmentModifiers? equipped = null,
+        bool channelOnly = false)
     {
         var defense = world.Defense;
         var gear = Equipment(world, caster, equipped);
@@ -108,6 +109,8 @@ public static class SpellRecommendations
         float bestDamage = 0, bestDirect = 0;
         foreach (var spell in Attacks)
         {
+            // En una práctica de contacto sostenido, evita recomendar proyectiles instantáneos.
+            if (channelOnly && spell.Shape is not (SpellShape.Beam or SpellShape.Spray or SpellShape.Lightning)) continue;
             // La descarga directa puede dañar al mago mojado. Un haz arcano con Rayo usa otro lanzamiento.
             if (range > spell.Range * gear.Range + .7f || caster.Wet > 0 && spell.Shape == SpellShape.Lightning) continue;
             float direct = DamageValue(spell, caster, aimed, gear, range);

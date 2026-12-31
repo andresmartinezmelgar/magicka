@@ -86,6 +86,67 @@ internal static class SurvivalTests
             Advance(w, 6);
             Check(target.Wet > 0 && target.Health < target.MaxHealth, "El ejercicio de Rayo no pudo dañar al objetivo mojado.");
         });
+        test("Tutorial: un contacto de 1,5 s exige 90 ticks consecutivos, no el daño residual", () =>
+        {
+            var lesson = new GameWorld.TutorialScenario(TutorialChapter.Basics, "Aprendiz");
+            var world = lesson.World; var player = lesson.Player; var target = lesson.Target!;
+            lesson.ResetExercise();
+            lesson.ConfigureSustainedContact(target, [Element.Fire]);
+            void Send(string type, Element element = default, bool miss = false) =>
+                Check(world.ApplyMessage(player.Id, new() { Type = type, Sequence = player.LastSequence + 1,
+                    Element = element, AimX = miss ? player.Position.X - 5 : target.Position.X,
+                    AimY = miss ? player.Position.Y : target.Position.Y }), "No se aceptó " + type);
+            void Hold(int ticks, bool miss = false)
+            { for (int i = 0; i < ticks; i++) { Send("input", miss: miss); world.Step(); } }
+            void Cast(Element element) { Send("input"); Send("element", element); Send("cast"); }
+
+            Cast(Element.Fire); Hold(1);
+            Check(target.Health < target.MaxHealth && !lesson.SustainedContactComplete, "Un solo impacto completó el paso.");
+            Send("release"); Hold(100);
+            Check(target.Burning > 0 && lesson.SustainedContactProgress == 0, "La quemadura residual contó como ataque.");
+            Cast(Element.Fire); Hold(45); Hold(1, miss: true);
+            Check(lesson.SustainedContactProgress == 0, "Desviar el chorro no reinició el contacto.");
+            Hold(89);
+            Check(!lesson.SustainedContactComplete, "Se completó antes de los 90 ticks.");
+            Hold(1);
+            Check(lesson.SustainedContactComplete, "90 ticks de fuego no completaron el ejercicio.");
+            Send("release"); Hold(1);
+            Check(lesson.SustainedContactComplete, "Soltar después de 90 ticks perdió un logro válido.");
+            lesson.ResetExercise();
+            lesson.ConfigureSustainedContact(target, [Element.Lightning]);
+            target.Wet = 30;
+            Cast(Element.Fire); Hold(90);
+            Check(lesson.SustainedContactProgress == 0, "Un elemento distinto completó el ejercicio de Rayo.");
+            Send("release");
+            target.Wet = 30;
+            Cast(Element.Lightning); Hold(90);
+            Check(lesson.SustainedContactComplete, "La descarga continua no completó la práctica.");
+        });
+        test("Tutorial: la curación sostenida usa el aliado correcto y Supervivencia restaura la vida normal", () =>
+        {
+            var lesson = new GameWorld.TutorialScenario(TutorialChapter.Basics, "Aprendiz");
+            lesson.ResetExercise(injuredAlly: true);
+            var player = lesson.Player; var ally = lesson.Ally!; var world = lesson.World;
+            lesson.ConfigureSustainedContact(ally, [Element.Life]);
+            void Send(string type, V2 at) =>
+                Check(world.ApplyMessage(player.Id, new() { Type = type, Sequence = player.LastSequence + 1,
+                    Element = Element.Life, AimX = at.X, AimY = at.Y }), "No se aceptó " + type);
+            Send("input", ally.Position); Send("element", ally.Position); Send("cast", ally.Position);
+            for (int i = 0; i < 89; i++) { Send("input", ally.Position); world.Step(); }
+            Check(ally.Health > ally.MaxHealth / 2 && !lesson.SustainedContactComplete, "La primera curación completó el paso.");
+            Send("input", ally.Position); world.Step();
+            Check(lesson.SustainedContactComplete, "90 ticks de Vida sobre el aliado no completaron el paso.");
+            lesson.ResetExercise(injuredAlly: true);
+            Check(lesson.SustainedContactProgress == 0, "Repetir heredó la práctica anterior.");
+
+            var survival = new GameWorld.TutorialScenario(TutorialChapter.Survival, "Aprendiz");
+            float originalHealth = survival.Target!.MaxHealth;
+            survival.ConfigureSustainedContact(survival.Target, [Element.Fire]);
+            Check(survival.Target.MaxHealth >= 1200, "El enemigo de práctica no resiste el ataque sostenido.");
+            survival.PrepareFirstWave();
+            Check(survival.Target!.MaxHealth == originalHealth && survival.SustainedContactProgress == 0,
+                "La oleada final conservó la vida reforzada o el progreso anterior.");
+        });
         test("Tutorial: el mapa de puntos permite capturar y el equipo de ejemplo aplica sus atributos", () =>
         {
             var war = new GameWorld.TutorialScenario(TutorialChapter.Warfare, "Aprendiz");

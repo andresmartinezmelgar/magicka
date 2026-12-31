@@ -6,7 +6,8 @@ namespace Arcana.Client;
 public partial class Main
 {
     private sealed record TutorialStep(string Title, string Text, Func<WorldSnapshot, bool>? Goal = null,
-        Func<V2?>? Marker = null, Action? Prepare = null);
+        Func<V2?>? Marker = null, Action? Prepare = null, Func<Wizard?>? SustainedTarget = null,
+        Element[]? SustainedElements = null, float MarkerRadius = 1.15f);
 
     private const string TutorialProgressFile = "general-tutorial-v2";
     private Control? _tutorialMenu;
@@ -14,7 +15,8 @@ public partial class Main
     private GameWorld.TutorialScenario? _tutorial;
     private TutorialGuide? _tutorialGuide;
     private HBoxContainer? _tutorialGuideHost;
-    private PanelContainer? _tutorialMarker, _tutorialControlHighlight;
+    private TutorialObjectiveMarker? _tutorialMarker;
+    private PanelContainer? _tutorialControlHighlight;
     private EquipmentPanel? _tutorialInventory;
     private TutorialStep[] _tutorialSteps = [];
     private int _tutorialStepIndex;
@@ -127,11 +129,8 @@ public partial class Main
         _tutorialControlHighlight.AddThemeStyleboxOverride("panel", outline);
         _ui.AddChild(_tutorialControlHighlight);
 
-        _tutorialMarker = new PanelContainer { Name = "TutorialObjective", MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
-        _tutorialMarker.AddThemeStyleboxOverride("panel", Ui.Panel(new Color("12283d"), 5, Ui.Gold));
-        var marker = Ui.Label("OBJETIVO", 13, Ui.Gold);
-        marker.MouseFilter = Control.MouseFilterEnum.Ignore;
-        _tutorialMarker.AddChild(marker); _ui.AddChild(_tutorialMarker);
+        _tutorialMarker = new TutorialObjectiveMarker();
+        _ui.AddChild(_tutorialMarker);
 
         BeginTutorialStep(step < 0 ? _tutorialSteps.Length - 1 : step);
         _renderer.Clear();
@@ -182,10 +181,20 @@ public partial class Main
         var step = _tutorialSteps[index];
         _tutorialStepReady = step.Goal == null;
         _tutorialRetry = _tutorialSaveFailed = false;
+        _tutorial!.ConfigureSustainedContact(null);
         step.Prepare?.Invoke();
+        ConfigureTutorialContact(step);
         _snapshot = _practice!.Snapshot();
         RefreshTutorialGuide();
     }
+
+    private void ConfigureTutorialContact(TutorialStep step)
+    {
+        _tutorial!.ConfigureSustainedContact(step.SustainedTarget?.Invoke(), step.SustainedElements);
+    }
+
+    private bool TutorialChannelOnlyAttack => TutorialActive && !_tutorialStepReady && !_tutorialRetry &&
+        _tutorialSteps[_tutorialStepIndex] is { SustainedTarget: not null, SustainedElements: null };
 
     private void RefreshTutorialGuide()
     {
@@ -202,7 +211,9 @@ public partial class Main
             _tutorialSaveFailed ? "No se pudo guardar el tutorial en este dispositivo. Vuelve a intentar el guardado." : step.Text;
         string chapter = _firstWaveTutorial ? "Primera oleada" : $"Capítulo {(int)_tutorial.Chapter + 1}/4";
         _tutorialGuide.ShowStep($"{step.Title}  ·  {chapter}  ·  Paso {_tutorialStepIndex + 1}/{_tutorialSteps.Length}",
-            body + (_tutorialStepReady && step.Goal != null ? "\nObjetivo conseguido." : ""), next, _tutorialStepReady || _tutorialRetry || reopenInventory,
+            body + (_tutorialStepReady && step.Goal != null ? "\nTarea completada." :
+                step.SustainedTarget != null && !_tutorialRetry ? "\nMantén el contacto durante 1,5 s: completa el círculo." : ""),
+            next, _tutorialStepReady || _tutorialRetry || reopenInventory,
             retry: !_tutorialRetry && !_tutorialStepReady && _tutorialStepIndex > 0,
             showResources: _firstWaveTutorial && lastStep, canBack: _tutorialStepIndex > 0 || !_firstWaveTutorial && _tutorial.Chapter != TutorialChapter.Basics);
     }
@@ -298,7 +309,8 @@ public partial class Main
         var step = _tutorialSteps[_tutorialStepIndex];
         if (!_tutorialStepReady && !_tutorialRetry)
         {
-            if (step.Goal?.Invoke(snapshot) == true)
+            if (step.Goal?.Invoke(snapshot) == true &&
+                (step.SustainedTarget == null || _tutorial.SustainedContactComplete))
             {
                 StopInput();
                 _tutorialStepReady = true;
@@ -314,11 +326,12 @@ public partial class Main
             {
                 if (step.Prepare != null) step.Prepare();
                 else _tutorial.ResetExercise();
+                ConfigureTutorialContact(step);
                 _snapshot = _practice!.Snapshot();
             }
         }
-        if (_tutorialStepReady || _tutorialRetry) return;
-        if (_tutorialControlHighlight != null && _touch != null && Ui.IsMobile)
+        if (_tutorialRetry) return;
+        if (!_tutorialStepReady && _tutorialControlHighlight != null && _touch != null && Ui.IsMobile)
         {
             string key = step.Title switch
             {
@@ -338,11 +351,8 @@ public partial class Main
             }
         }
         if (step.Marker?.Invoke() is not { } at) return;
-        var screen = _renderer.Camera.UnprojectPosition(ArenaRenderer.World(at, 1.8f));
-        var size = GetViewport().GetVisibleRect().Size;
-        _tutorialMarker.Position = new(Math.Clamp(screen.X - _tutorialMarker.Size.X / 2, 4, Math.Max(4, size.X - _tutorialMarker.Size.X - 4)),
-            Math.Clamp(screen.Y - _tutorialMarker.Size.Y, 4, Math.Max(4, size.Y - _tutorialMarker.Size.Y - 4)));
-        _tutorialMarker.Show();
+        _tutorialMarker.ShowTarget(_renderer.Camera, at, step.MarkerRadius,
+            step.SustainedTarget != null ? _tutorial.SustainedContactProgress : null, _tutorialStepReady);
     }
 
     private bool TutorialBlocksPointer(Vector2 point) => _tutorialGuide?.Blocks(point) == true;

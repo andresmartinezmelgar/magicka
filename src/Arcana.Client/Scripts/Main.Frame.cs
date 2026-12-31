@@ -108,7 +108,11 @@ public partial class Main
             { _practicePanel.Visible = !_paused && !_help.Visible; _practicePanel.Update(_aim); }
             UpdateTouchLayout();
             PlaceRewardNoticeAfterLayout();
-            _touch?.Update(latest.Players.FirstOrDefault(p => p.Id == _localId), latest);
+            if (_touch != null)
+            {
+                _touch.ChannelOnlyAttack = TutorialChannelOnlyAttack;
+                _touch.Update(latest.Players.FirstOrDefault(p => p.Id == _localId), latest);
+            }
             UpdateAimMarker(latest);
             UpdateTutorial(latest);
             if (!TutorialActive) UpdateMatchLoot(latest, delta);
