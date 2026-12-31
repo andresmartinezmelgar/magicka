@@ -1,5 +1,13 @@
 # Cambios
 
+## 0.29.93
+
+- PvP y Supervivencia: un solo acceso al directorio automático, acciones diferenciadas para consultar y crear salas, y un retroceso coherente entre formulario, listado e Inicio.
+- La entrada se deshabilita en salas llenas y series en curso; cancelar la creación invalida respuestas tardías y un fallo de entrada tras crear no obliga a duplicar la sala.
+- Sala de espera: acciones de cambio de equipo solo cuando son posibles y textos claros al confirmar o retirar la preparación.
+- Observatorio: los textos de los botones permanecen visibles dentro de su área pulsable y se ajustan a varias líneas, incluida la exportación CSV en móvil.
+- Cliente, servidor y Observatorio comparten la versión 0.29.93.
+
 ## 0.29.92
 
 - Tutorial general y primera oleada: los ataques canalizados y la curación de aliados exigen 1,5 segundos de contacto real y continuo con el objetivo. Los impactos breves y el daño residual no completan el ejercicio.
