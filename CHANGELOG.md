@@ -1,5 +1,12 @@
 # Cambios
 
+## 0.29.92
+
+- Tutorial general y primera oleada: los ataques canalizados y la curación de aliados exigen 1,5 segundos de contacto real y continuo con el objetivo. Los impactos breves y el daño residual no completan el ejercicio.
+- Círculos dorados proyectados en el escenario indican dónde moverse, atacar, curar, colocar barreras y minas, capturar puntos y usar magias. El arco verde muestra el progreso del contacto.
+- Recomendaciones de ataque canalizado limitadas a las prácticas automáticas; la selección de hechizos y el equilibrio de las partidas normales permanecen intactos.
+- Cliente, servidor y Observatorio comparten la versión 0.29.92.
+
 ## 0.29.91
 
 - Salas: plazas y número de bots mediante desplegables; en Supervivencia se ofrecen de una a cuatro plazas y los bots no ocupan la del anfitrión.
