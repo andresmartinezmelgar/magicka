@@ -20,6 +20,6 @@ public partial class Launcher
     public override void _ExitTree()
     {
         GetViewport().SizeChanged -= UpdateResponsiveMenu;
-        CancelOnlineSearch(); _host.Dispose();
+        _host.Dispose();
     }
 }

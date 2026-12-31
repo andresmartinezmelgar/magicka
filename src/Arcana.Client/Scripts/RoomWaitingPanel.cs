@@ -51,6 +51,7 @@ public partial class RoomWaitingPanel : Control
         body.AddChild(_teams);
         _blue = TeamList("EQUIPO AZUL", Ui.Blue, 0, out _blueCount, out _blueEmpty, out _blueJoin);
         _red = TeamList("EQUIPO ROJO", Ui.Red, 1, out _redCount, out _redEmpty, out _redJoin);
+        _blueJoin.Hide(); _redJoin.Hide();
         _prizes = Ui.TextBlock("", 14, Ui.Muted); _prizes.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _prizes.HorizontalAlignment = HorizontalAlignment.Center; body.AddChild(_prizes);
 
@@ -60,10 +61,12 @@ public partial class RoomWaitingPanel : Control
         _actions = new GridContainer { Columns = 2 };
         _actions.AddThemeConstantOverride("v_separation", 8);
         _actions.AddThemeConstantOverride("h_separation", 12); content.AddChild(_actions);
-        _ready = Ui.Button("Estoy preparado", () => _submit?.Invoke(new ClientMessage { Type = "lobby-ready" }), true);
+        _ready = Ui.Button("Estoy listo", () => _submit?.Invoke(new ClientMessage { Type = "lobby-ready" }), true);
         _ready.Name = "WaitingRoomReady";
         _start = Ui.Button("Comenzar partida", () => _submit?.Invoke(new ClientMessage { Type = "lobby-start" }), true);
         _start.Name = "WaitingRoomStart";
+        _ready.Disabled = true;
+        _start.Hide();
         _actions.AddChild(_ready); _actions.AddChild(_start);
         _exit = Ui.Button("Salir de la sala", exit);
         _exit.Name = "WaitingRoomExit";
@@ -118,7 +121,7 @@ public partial class RoomWaitingPanel : Control
         empty.HorizontalAlignment = HorizontalAlignment.Center;
         empty.VerticalAlignment = VerticalAlignment.Center;
         empty.AutowrapMode = TextServer.AutowrapMode.WordSmart; members.AddChild(empty);
-        join = Ui.Button(team == 0 ? "Elegir equipo azul" : "Elegir equipo rojo",
+        join = Ui.Button(team == 0 ? "Cambiar a azul" : "Cambiar a rojo",
             () => _submit?.Invoke(new ClientMessage { Type = "lobby-team", Team = team }));
         join.Name = team == 0 ? "WaitingJoinBlue" : "WaitingJoinRed";
         box.AddChild(join);
@@ -174,10 +177,15 @@ public partial class RoomWaitingPanel : Control
         bool enough = snapshot.Players.Length >= 2 && snapshot.Players.All(p => p.Bot || ready.Contains(p.Id));
         bool teams = snapshot.Mode == GameMode.Arena ||
             snapshot.Players.Any(p => p.Team == 0) && snapshot.Players.Any(p => p.Team == 1);
-        _blueJoin.Disabled = own?.Team == 0; _redJoin.Disabled = own?.Team == 1;
-        _blueJoin.Text = own?.Team == 0 ? "Tu equipo · Azul" : "Elegir equipo azul";
-        _redJoin.Text = own?.Team == 1 ? "Tu equipo · Rojo" : "Elegir equipo rojo";
-        _ready.Text = ownReady ? "Cancelar preparado" : "Estoy preparado";
+        // Un equipo ocupado en Duelo no admite un cambio en el servidor.
+        // La tarjeta del jugador ya indica su equipo; no duplicarlo con un botón inerte.
+        bool CanSwitch(int team) => own != null && !own.Bot && own.Team != team &&
+            (snapshot.Mode != GameMode.Duel || !snapshot.Players.Any(p => p.Team == team && p.Id != localId));
+        _blueJoin.Visible = CanSwitch(0);
+        _redJoin.Visible = CanSwitch(1);
+        _blueJoin.Disabled = !_blueJoin.Visible;
+        _redJoin.Disabled = !_redJoin.Visible;
+        _ready.Text = ownReady ? "Dejar de estar listo" : "Estoy listo";
         _ready.Disabled = own == null || own.Bot;
         _start.Visible = host;
         _actions.Columns = ActionColumns(_panel.CustomMinimumSize.X);

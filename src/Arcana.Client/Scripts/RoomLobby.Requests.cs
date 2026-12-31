@@ -8,7 +8,6 @@ public partial class RoomLobby
     public void SetBusy(bool busy)
     {
         _busy = busy; foreach (var b in _buttons) b.Disabled = busy;
-        if (_serverStarting) foreach (var b in _matchButtons) b.Disabled = true;
         _list.Disabled = busy;
         _roomName.Editable = _roomPassword.Editable = _joinPassword.Editable =
             _serverPasswordEntry.Editable = !busy;
@@ -18,6 +17,7 @@ public partial class RoomLobby
         _bots.Disabled = busy || _capacity.GetSelectedId() == 1;
         _capacity.Disabled = busy || (GameMode)_mode.GetSelectedId() == GameMode.Duel;
         ShowCreationObjective();
+        UpdateActionStates();
     }
 
     public void ShowError(string error)
@@ -66,7 +66,8 @@ public partial class RoomLobby
                 if (!Active) return;
                 _serverStarting = false;
                 _address = secureTarget;
-                _heading.Text = "SALAS  /  " + PvpServer.DisplayText(result.Server.Name);
+                _directoryHeading = "SALAS  /  " + PvpServer.DisplayText(result.Server.Name);
+                if (!_createPane.Visible) _heading.Text = _directoryHeading;
                 _roomAvailability = result.Availability;
                 if (UsesPvpDirectory) _main.ApplyGameAvailability(result.Availability);
                 string? previous = Selected()?.Id; _rooms = result.Rooms.Where(r => RoomAvailability.OnlineEnabled && RoomAvailability.Allows(r.Mode, r.Map)).ToArray();
@@ -83,8 +84,10 @@ public partial class RoomLobby
                     Callable.From(_list.RevealSelection).CallDeferred();
                 }
                 ShowObjective();
-                SetBusy(false); _status.Text = secureTarget.StartsWith("wss://", StringComparison.OrdinalIgnoreCase)
-                    ? "Conexión segura" : "";
+                SetBusy(false);
+                _status.Text = _rewardsConfigured && !_main.Accounts.IsDirectFirebaseSession
+                    ? "Inicia sesión con Google en Mi perfil para entrar en este servidor con recompensas."
+                    : secureTarget.StartsWith("wss://", StringComparison.OrdinalIgnoreCase) ? "Conexión segura" : "";
             });
         }
         catch (Exception e) { Failure(e); }
@@ -99,10 +102,8 @@ public partial class RoomLobby
         foreach (var room in _rooms.Skip(_roomPageStart).Take(VisibleRoomsPerPage))
             _list.AddItem($"{room.Name}{(room.PasswordRequired ? " · CON CLAVE" : "")}  ·  {Ui.ModeName(room.Mode)}  ·  {ArenaMap.Get(room.Map).Name}  ·  {room.Players}/{room.MaxPlayers} plazas" +
                 (room.Mode == GameMode.Defense ? " · " + SurvivalDifficulties.Name(room.SurvivalDifficulty) : "") +
-                (room.InProgress && room.BestOf > 1 ? " · EN PARTIDA" : " · DISPONIBLE"));
+                " · " + RoomState(room));
         if (_list.ItemCount > 0) _list.Select(0);
-        if (_roomPagePrevious != null) _roomPagePrevious.Disabled = _roomPageStart == 0;
-        if (_roomPageNext != null) _roomPageNext.Disabled = _roomPageStart + VisibleRoomsPerPage >= _rooms.Length;
         if (_roomPageLabel != null) ((Control)_roomPageLabel.GetParent()).Visible = _rooms.Length > VisibleRoomsPerPage;
         if (_roomPageLabel != null) _roomPageLabel.Text = _rooms.Length == 0
             ? "0 salas"
@@ -151,7 +152,11 @@ public partial class RoomLobby
     private void Create()
     {
         if (_serverStarting) { ShowStartup(); return; }
-        if (_busy || _mode.ItemCount == 0 || _map.ItemCount == 0 || !RoomAvailability.OnlineEnabled) return;
+        if (_busy || !_creationAvailable || !RoomAvailability.OnlineEnabled) return;
+        if (string.IsNullOrWhiteSpace(_roomName.Text))
+        { ShowError("Introduce un nombre para la sala."); return; }
+        if (_serverPasswordRequired && _serverPasswordEntry.Text.Length == 0)
+        { ShowError("Falta la contraseña del servidor. Es distinta de la de la sala."); return; }
         int team = Ui.SelectedTeam(_teamChoice);
         var request = new CreateRoomRequest { Name = _roomName.Text, Mode = (GameMode)_mode.GetSelectedId(), Map = (ArenaMapId)_map.GetSelectedId(),
             MaxPlayers = _capacity.GetSelectedId(), Bots = _bots.GetSelectedId(), FriendlyFire = _friendly.ButtonPressed,
@@ -166,21 +171,47 @@ public partial class RoomLobby
     private async void CreateRoom(CreateRoomRequest request, int team)
     {
         if (!Active || _busy || !RoomAvailability.OnlineEnabled || !_main.CanStartRegularMatch()) return;
+        var attempt = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+        _creationRequest = attempt;
+        var token = attempt.Token;
         Loading("Creando sala…");
         try
         {
-            if (UsesPvpDirectory) _address = await PublicAccountServer.Resolve(PublicAccountServer.Project, _lifetime.Token);
-            string accountToken = await _main.AccountTokenForRoomServer(_address, _lifetime.Token);
-            var room = await RoomBrowser.CreateAsync(_address, request, _lifetime.Token, accountToken);
+            string target = UsesPvpDirectory ? await PublicAccountServer.Resolve(PublicAccountServer.Project, token) : _address;
+            string accountToken = await _main.AccountTokenForRoomServer(target, token);
+            var room = await RoomBrowser.CreateAsync(target, request, token, accountToken);
             _main.Post(() =>
             {
-                if (!Active) return;
+                if (!Active || _creationRequest != attempt || token.IsCancellationRequested) return;
+                _address = target;
+                Loading("Entrando en " + room.Name + "…");
                 _ = _main.ConnectOnline(_address, _playerName, team, request.ServerPassword,
-                    room.Id, request.Password, _wizardType,
-                    error => { if (Active) ShowError("Sala creada, pero no se pudo entrar: " + error); });
+                    room.Id, request.Password, _wizardType, error =>
+                    {
+                        if (!Active || _creationRequest != attempt || token.IsCancellationRequested) return;
+                        FinishCreation();
+                        // Ya existe: reintentar la entrada, no crear otra sala idéntica.
+                        SwitchPane(false);
+                        _rooms = _rooms.Where(existing => existing.Id != room.Id).Append(room).ToArray();
+                        int at = _rooms.Length - 1;
+                        ShowRoomPage(at / VisibleRoomsPerPage * VisibleRoomsPerPage);
+                        _list.Select(at - _roomPageStart);
+                        ShowObjective();
+                        _joinPassword.Text = request.Password;
+                        ShowError("Sala creada. No se pudo entrar: " + error);
+                    }, recovery: token);
             });
         }
-        catch (Exception e) { Failure(e); }
+        catch (Exception e)
+        {
+            if (token.IsCancellationRequested) return;
+            _main.Post(() =>
+            {
+                if (!Active || _creationRequest != attempt) return;
+                FinishCreation();
+                Failure(e);
+            });
+        }
     }
 
     private void Failure(Exception e)
@@ -217,7 +248,51 @@ public partial class RoomLobby
         catch (OperationCanceledException) { }
     }
 
-    private void Close() { _lifetime.Cancel(); _main.CancelPendingConnection(); QueueFree(); }
+    private void FinishCreation(bool cancel = false)
+    {
+        var attempt = _creationRequest;
+        _creationRequest = null;
+        if (attempt == null) return;
+        if (cancel) attempt.Cancel();
+        attempt.Dispose();
+    }
 
-    public override void _ExitTree() { GetViewport().SizeChanged -= UpdateRoomResponsive; _lifetime.Cancel(); _lifetime.Dispose(); }
+    internal void Back()
+    {
+        if (!_createPane.Visible) { Close(); return; }
+        // Un retroceso durante la creación invalida tanto la respuesta HTTP
+        // como la conexión tardía. Nunca se entra en una partida desde la lista.
+        bool cancelCreation = _creationRequest != null;
+        if (cancelCreation)
+        {
+            FinishCreation(cancel: true);
+            _main.CancelPendingConnection();
+            SetBusy(false);
+        }
+        SwitchPane(false);
+        if (cancelCreation) Refresh();
+    }
+
+    internal void Dismiss()
+    {
+        if (IsQueuedForDeletion()) return;
+        _lifetime.Cancel();
+        FinishCreation(cancel: true);
+        _main.CancelPendingConnection();
+        QueueFree();
+    }
+
+    private void Close()
+    {
+        Dismiss();
+        _onClose?.Invoke();
+    }
+
+    public override void _ExitTree()
+    {
+        GetViewport().SizeChanged -= UpdateRoomResponsive;
+        _lifetime.Cancel();
+        FinishCreation(cancel: true);
+        _lifetime.Dispose();
+    }
 }

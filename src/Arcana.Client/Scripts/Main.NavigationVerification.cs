@@ -183,8 +183,30 @@ public partial class Main
                 await Click(Exit(loading, "LoadingCancel")); Check(canceled, "Cancelar carga no responde."); loading.QueueFree(); await Frames();
 
                 var lobby = new RoomLobby(); _ui.AddChild(lobby);
-                lobby.Build(this, "127.0.0.1:1", "", "Navegación", 0, WizardType.Balanced); await Frames();
+                lobby.Build(this, "127.0.0.1:1", "", "Navegación", 0, WizardType.Balanced, refreshRooms: false); await Frames();
+                var openRoom = new RoomInfo("prueba", "Sala de prueba", GameMode.Duel, 1, 2, 0, true, 5, 75, false);
+                Check(!RoomLobby.CanEnter(null) && RoomLobby.CanEnter(openRoom) &&
+                    !RoomLobby.CanEnter(openRoom with { Players = 2 }) &&
+                    !RoomLobby.CanEnter(openRoom with { BestOf = 5, InProgress = true }) &&
+                    RoomLobby.CanEnter(openRoom with { BestOf = 1, InProgress = true }),
+                    "El estado de entrada no coincide con la ocupación o el inicio de una serie.");
+                Check(lobby.MobileRoomButtons.Length == 4 &&
+                    lobby.MobileRoomButtons.Single(b => b.Text == "Entrar en sala").Disabled,
+                    "La lista vacía permite entrar o duplica acciones.");
+                await Click(lobby.MobileRoomButtons.Single(b => b.Text == "Crear sala"));
+                Check(lobby.CreationOpen && lobby.MobileRoomButtons.Length == 2, "Crear sala no abre un formulario con dos acciones.");
+                await Click(Exit(lobby, "RoomLobbyCreationBack"));
+                Check(!lobby.CreationOpen && !lobby.IsQueuedForDeletion(), "Volver a salas sale del directorio.");
                 await Click(Exit(lobby, "RoomLobbyBack")); Check(!GodotObject.IsInstanceValid(lobby) || lobby.IsQueuedForDeletion(), "No se sale de las salas.");
+                _launcher.NavigateOptionA(2); await Frames();
+                var survivalLobby = _launcher.RoomsForVerification!;
+                Check(survivalLobby.CreationOpen, "Supervivencia no entra en creación.");
+                Back(); await Frames();
+                Check(!survivalLobby.CreationOpen && _launcher.RoomsForVerification == survivalLobby,
+                    "Atrás del sistema no coincide con Volver a salas.");
+                Back(); await Frames();
+                Check(_launcher.RoomsForVerification == null && _launcher.PageForVerification == 0,
+                    "Atrás del directorio no vuelve a Inicio.");
                 bool left = false; var waiting = new RoomWaitingPanel(); _ui.AddChild(waiting); waiting.Build(_ => { }, () => left = true);
                 var room = new GameWorld(new() { Mode = GameMode.Duel }); var host = room.AddPlayer("Anfitrión", 0)!;
                 room.AddPlayer("Rival", 1);

@@ -9,14 +9,12 @@ public partial class Launcher : Control
     private OptionButton _team = null!;
     internal string PlayerName { get; private set; } = "Mago";
     private ElementTextLabel _status = null!;
-    private Button _connect = null!, _officialOnline = null!;
+    private Button _connect = null!;
     private RoomLobby? _lobby;
     private readonly LocalServerHost _host = new();
     internal WizardType SelectedWizardType { get; private set; }
     internal bool Hosting => _host.Running || _busy;
     private TabContainer _tabs = null!;
-    private CancellationTokenSource? _onlineSearch;
-    private const string FirebaseProjectId = "arcana-arena-f2997";
     private readonly ConfigFile _config = new();
     private bool _busy;
     private Control _homeMenu = null!;
@@ -70,16 +68,9 @@ public partial class Launcher : Control
         var onlineHelp = Ui.Label("Consulta las salas disponibles para entrar o crear una partida.", 15, Ui.Muted);
         onlineHelp.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         online.AddChild(onlineHelp);
-        // El servidor Windows publica la URL WSS efímera en Firestore. El móvil
-        // la descubre en cada pulsación: nunca hay que copiar la URL de Cloudflare.
-        _officialOnline = Ui.Button("Servidor online con Google · conexión automática", ConnectOfficialOnline, true);
-        _officialOnline.Name = "OnlineFirebaseButton";
-        _officialOnline.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        _officialOnline.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        _officialOnline.CustomMinimumSize = new(0, Ui.IsMobile ? 60 : 46);
-        online.AddChild(_officialOnline);
         BuildLocalSettings(TabBox("Local"));
         _connect = Ui.Button("Ver salas", () => { if (_page == 2) StartLocalMatch(); else Connect(); }, true);
+        _connect.Name = "LauncherPlayAction";
         _playBody.AddChild(_connect);
         _status = Ui.Label("El servidor de PvP se selecciona automáticamente.", 14, Ui.Muted);
         _status.AutowrapMode = TextServer.AutowrapMode.WordSmart; _status.CustomMinimumSize = new(0, 45); _playBody.AddChild(_status);
@@ -117,19 +108,15 @@ public partial class Launcher : Control
         _homeMenu.Visible = page == 0;
         if (page == 0) UpdateAccountStatus();
         _playBody.Visible = page != 0;
-        ((Control)_team.GetParent().GetParent()).Visible = page != 0;
-        ((Control)_team.GetParent()).Visible = page != 0;
+        // El equipo online se elige una sola vez, en la sala correspondiente.
+        ((Control)_team.GetParent().GetParent()).Visible = page == 2;
+        ((Control)_team.GetParent()).Visible = page == 2;
         _status.Visible = page != 0;
 
         _menuBack.Visible = page != 0;
         _tabs.Visible = _connect.Visible = page != 0;
         if (page != 0) _tabs.CurrentTab = page == 2 ? 1 : 0;
         _connect.Text = page == 2 ? "Jugar en local" : "Ver salas";
-        if (page != 1 && _onlineSearch != null)
-        {
-            CancelOnlineSearch();
-            SetBusy(false);
-        }
         if (page == 0) _menuBack.Visible = false;
         if (page == 2)
         {
@@ -154,7 +141,7 @@ public partial class Launcher : Control
     }
     public void SetBusy(bool busy, string message = "")
     {
-        _busy = busy; _connect.Disabled = busy; _officialOnline.Disabled = busy;
+        _busy = busy; _connect.Disabled = busy;
         _team.Disabled = busy;
         if (GodotObject.IsInstanceValid(_lobby)) _lobby!.SetBusy(busy);
         ApplyAvailability();

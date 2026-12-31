@@ -30,3 +30,14 @@ test('el modo móvil ocupa el viewport completo y contiene las tablas y cuadríc
   assert.match(selectorBody('.sidebar nav',mobile),/overflow-x:auto/);
   assert.match(selectorBody('.select-wrap,.select-wrap select',mobile),/min-width:0;max-width:100%/);
 });
+
+
+test('una acción con texto conserva el rótulo, admite varias líneas y no supera su caja',()=>{
+  const html=readFileSync(new URL('../web/index.html',import.meta.url),'utf8');
+  assert.match(html,/<span class="button-label">Exportar CSV<\/span>/);
+  assert.match(selectorBody('.button'),/white-space:normal/);
+  assert.match(selectorBody('.button'),/overflow-wrap:anywhere/);
+  assert.match(selectorBody('.button'),/max-width:100%/);
+  assert.match(selectorBody('.button'),/height:auto/);
+  assert.doesNotMatch(selectorBody('.page-heading>.button'),/font-size:0(?:;|$)/);
+});

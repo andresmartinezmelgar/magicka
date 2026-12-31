@@ -46,7 +46,40 @@ try{
        assert.ok(Math.abs(layout.scale-1)<0.02,`${width}: el navegador reduce la escala ${layout.scale}`);
      }
    };
+   const checkButtonText=async (label,root='body')=>{
+     const failures=await page.locator(root).evaluate(root=>{
+       const errors=[];
+       for(const button of root.querySelectorAll('button')){
+         const box=button.getBoundingClientRect();
+         if(!box.width||!box.height||getComputedStyle(button).visibility==='hidden')continue;
+         const walker=document.createTreeWalker(button,NodeFilter.SHOW_TEXT);
+         while(walker.nextNode()){
+           const node=walker.currentNode,text=node.textContent.trim();
+           if(!text)continue;
+           const style=getComputedStyle(node.parentElement);
+           if(parseFloat(style.fontSize)<10)errors.push({text,reason:'texto oculto o ilegible'});
+           const range=document.createRange();range.selectNodeContents(node);
+           for(const r of range.getClientRects()){
+             if(r.width&&r.height&&(r.left<box.left-1||r.right>box.right+1||r.top<box.top-1||r.bottom>box.bottom+1))
+               errors.push({text,reason:'fuera del botón',button:box.toJSON(),textRect:r.toJSON()});
+           }
+         }
+       }
+       return errors;
+     });
+     assert.deepEqual(failures,[],`${width} ${label}: texto fuera del botón`);
+   };
    await checkWidth('resumen');
+   await checkButtonText('resumen');
+   assert.ok(await page.locator('#export .button-label').isVisible(),'Exportar debe conservar su texto también en móvil');
+   // Simular una etiqueta traducida/larga con un ancho deliberadamente estrecho.
+   await page.locator('#export').evaluate(button=>{
+     button.style.width='110px';button.querySelector('.button-label').textContent='Exportar estadísticas completas';
+   });
+   await checkButtonText('etiqueta larga');
+   await page.locator('#export').evaluate(button=>{
+     button.style.removeProperty('width');button.querySelector('.button-label').textContent='Exportar CSV';
+   });
    const verifyNotes=async selector=>{
      const notes=await page.locator(selector).all();
      for(const note of notes){
@@ -80,6 +113,7 @@ try{
    await page.locator('[data-run]').first().click();
    await page.locator('#detail[open]').waitFor();
    await checkWidth('detalle');
+   await checkButtonText('detalle','#detail');
    await verifyNotes('#detail .metric-note');
    const modal=await page.locator('#detail').boundingBox();
    assert.ok(modal&&modal.width<=width+2&&modal.height<=height+2&&modal.x>=-1&&modal.y>=-1,`Modal fuera de pantalla (${width}): ${JSON.stringify(modal)}`);
@@ -97,6 +131,7 @@ try{
      await page.locator(`#navigation a[href="#${view}"]`).click();
      await page.waitForFunction(v=>location.hash==='#'+v,view);
      await checkWidth(view);
+     await checkButtonText(view);
      await verifyNotes('#content .metric-note');
    }
    console.log(`RESPONSIVE_OK ${width}x${height}`);

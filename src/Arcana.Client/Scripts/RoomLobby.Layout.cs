@@ -14,16 +14,20 @@ public partial class RoomLobby
         if (_mobileListActions != null)
             _mobileListActions.Columns = ResponsiveLayout.Columns(width, compact ? 110 : 175, 4, 12);
         if (_mobileCreateActions != null)
-            _mobileCreateActions.Columns = ResponsiveLayout.Columns(width, compact ? 160 : Ui.IsMobile ? 195 : 230, 3, 12);
+            _mobileCreateActions.Columns = ResponsiveLayout.Columns(width, compact ? 160 : Ui.IsMobile ? 195 : 230, 2, 12);
         foreach (var group in new[] { _mobileListActions, _mobileCreateActions })
             if (group != null)
                 foreach (var button in group.GetChildren().OfType<Button>())
                 {
                     button.CustomMinimumSize = new(0, compact ? Ui.IsMobile ? 60 : 48 : Ui.IsMobile ? 66 : 48);
                     button.AddThemeFontSizeOverride("font_size", compact ? 16 : 20);
+                    button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
                 }
-        _status.CustomMinimumSize = new(0, compact ? 0 : 36);
-        _status.AddThemeFontSizeOverride("font_size", compact ? 14 : 15);
+        if (_status != null)
+        {
+            _status.CustomMinimumSize = new(0, compact ? 0 : 36);
+            _status.AddThemeFontSizeOverride("font_size", compact ? 14 : 15);
+        }
     }
 
     private static SpinBox Number(int min, int max, int value) => new() { MinValue = min, MaxValue = max,
@@ -78,23 +82,51 @@ public partial class RoomLobby
         field.AddChild(control);
     }
 
-    private void ActionButton(Node parent, string text, Action action, bool primary = false)
+    private Button ActionButton(Node parent, string text, Action action, bool primary = false)
     {
         var button = Ui.Button(text, action, primary); button.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        button.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         parent.AddChild(button); _buttons.Add(button);
-        if (text is "Entrar" or "Crear sala" or "Crear y entrar") _matchButtons.Add(button);
+        return button;
+    }
+
+    internal static bool CanEnter(RoomInfo? room) => room != null &&
+        room.Players < room.MaxPlayers && !(room.InProgress && room.BestOf > 1);
+
+    private static string RoomState(RoomInfo room) =>
+        room.Players >= room.MaxPlayers ? "LLENA" :
+        room.InProgress && room.BestOf > 1 ? "SERIE EN CURSO" : "DISPONIBLE";
+
+    private void UpdateActionStates()
+    {
+        bool online = RoomAvailability.OnlineEnabled;
+        _list.Visible = _rooms.Length != 0;
+        _emptyRooms.Visible = !_busy && _rooms.Length == 0;
+        _emptyRooms.Text = online && _creationAvailable && !_serverStarting
+            ? "No hay salas disponibles. Pulsa «Crear sala» para abrir una partida."
+            : "No hay salas disponibles en este momento.";
+        if (_enterButton != null)
+            _enterButton.Disabled = _busy || _serverStarting || !online || !CanEnter(Selected());
+        if (_createButton != null)
+            _createButton.Disabled = _busy || _serverStarting || !online || !_creationAvailable;
+        if (_confirmCreateButton != null)
+            _confirmCreateButton.Disabled = _busy || _serverStarting || !online || !_creationAvailable;
+        if (_roomPagePrevious != null) _roomPagePrevious.Disabled = _busy || _roomPageStart == 0;
+        if (_roomPageNext != null) _roomPageNext.Disabled = _busy || _roomPageStart + VisibleRoomsPerPage >= _rooms.Length;
     }
 
     private void SwitchPane(bool create)
     {
         if (create && _serverStarting) { ShowStartup(); return; }
+        _heading.Text = create ? "CREAR SALA" : _directoryHeading;
         _listPane.Visible = !create;
         _createPane.Visible = create;
         UpdateTeamChoice();
         if (_mobileListActions != null) _mobileListActions.Visible = !create;
         if (_mobileCreateActions != null) _mobileCreateActions.Visible = create;
         if (_mobileScroll != null) _mobileScroll.ScrollVertical = 0;
-        _status.Text = "";
+        if (!_busy && !_serverStarting) _status.Text = "";
+        UpdateActionStates();
     }
 
     private void ShowObjective()
@@ -112,7 +144,9 @@ public partial class RoomLobby
         _objective.Visible = room != null;
         _objective.Text = room == null ? "" : MatchRules.Objective(room.Mode, room.ScoreLimit, room.Tickets, room.Map) +
             (room.Mode == GameMode.Defense ? "\n" + SurvivalDifficulties.Description(room.SurvivalDifficulty) : "") +
-            (room.Bots > 0 ? $"\nDificultad de los bots: {BotDifficulties.Name(room.BotDifficulty)}" : "");
+            (room.Bots > 0 ? $"\nDificultad de los bots: {BotDifficulties.Name(room.BotDifficulty)}" : "") +
+            (!CanEnter(room) ? "\n" + (room.Players >= room.MaxPlayers ? "Sala llena." : "Serie en curso; espera a que termine.") : "");
+        UpdateActionStates();
     }
 
     private void UpdateBotDifficulty()
@@ -144,9 +178,9 @@ public partial class RoomLobby
 
     private void ShowCreationObjective(bool favorMap = false)
     {
-        bool available = GameChoiceLists.Apply(_mode, _map, RoomAvailability, favorMap);
-        foreach (var button in _matchButtons) button.Visible = available;
-        if (!available)
+        _creationAvailable = GameChoiceLists.Apply(_mode, _map, RoomAvailability, favorMap);
+        UpdateActionStates();
+        if (!_creationAvailable)
         {
             _creationObjective.Text = "No hay nuevas partidas disponibles.";
             ((Control)_survivalDifficulty.GetParent()).Hide();

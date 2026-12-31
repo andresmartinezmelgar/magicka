@@ -248,11 +248,9 @@ public partial class Main
                 AssertMobileActions("PVP", buttons, 2);
                 AssertOptionAScreen("PVP", _launcher);
                 AssertTouchScroll(_launcher, "LauncherSettingsScroll", "PVP");
-                if (_launcher.FindChild("OnlineFirebaseButton", true, false) is not Button online ||
-                    online.Disabled)
-                    throw new InvalidOperationException("PVP: falta el acceso alternativo al servidor online por Firebase.");
-                if (!buttons.Any(button => button.Text == "Ver salas"))
-                    throw new InvalidOperationException("PVP: la acción principal apunta a una pestaña oculta o a Alojar.");
+                if (_launcher.FindChild("OnlineFirebaseButton", true, false) != null ||
+                    buttons.Count(button => button.Text == "Ver salas") != 1)
+                    throw new InvalidOperationException("PVP: el acceso al directorio automático está duplicado o ausente.");
                 if (_launcher.FindChildren("*", "LineEdit", true, false).OfType<LineEdit>()
                     .Any(field => field.IsVisibleInTree() && !field.Secret))
                     throw new InvalidOperationException("PVP: todavía se pide introducir la dirección del servidor.");
@@ -288,7 +286,9 @@ public partial class Main
             }
             if (frame == 75)
             {
-                AssertMobileActions("SALAS_PVP", _smokeLobby!.MobileRoomButtons.Append(_smokeLobby.MobileBackButton!), 4);
+                AssertMobileActions("SALAS_PVP", _smokeLobby!.MobileRoomButtons, 4);
+                if (_smokeLobby.MobileRoomButtons.Length != 4)
+                    throw new InvalidOperationException("SALAS_PVP: acciones duplicadas.");
                 AssertOptionAScreen("SALAS_PVP", _smokeLobby);
                 _smokeLobby!.SetBusy(true);
                 _smokeLobby.ShowError("Contraseña de la sala incorrecta.");
@@ -298,7 +298,9 @@ public partial class Main
             if (frame == 85) _smokeLobby!.OpenCreation();
             if (frame == 95)
             {
-                AssertMobileActions("CREAR_SALA", _smokeLobby!.MobileRoomButtons.Append(_smokeLobby.MobileBackButton!), 3);
+                AssertMobileActions("CREAR_SALA", _smokeLobby!.MobileRoomButtons, 2);
+                if (_smokeLobby.MobileRoomButtons.Length != 2 || _smokeLobby.MobileBackButton?.Text != "Volver a salas")
+                    throw new InvalidOperationException("CREAR_SALA: más de una salida o acción duplicada.");
                 AssertOptionAScreen("CREAR_SALA", _smokeLobby);
             }
             if (frame == 105)

@@ -22,6 +22,9 @@ public partial class Main
         snapshot = snapshot with { Players = [host, rival], LobbyReadyPlayerIds = [] };
         waiting.Update(snapshot, localId, true); await Frames();
         var portrait = Portrait(localId);
+        Check(!((Button)waiting.FindChild("WaitingJoinBlue", true, false)).Visible &&
+            !((Button)waiting.FindChild("WaitingJoinRed", true, false)).Visible,
+            "Duelo muestra botones de cambio hacia el propio equipo o un equipo ocupado.");
         Check(portrait.DisplayedWizardType == WizardType.Pyromancer && portrait.EquippedHaloCount == 6 &&
             portrait.MythicEyesVisible, "el anfitrión pierde su sprite, aura o sus ojos míticos.");
         Check(Portrait(rival.Id).DisplayedWizardType == WizardType.Cryomancer &&
@@ -38,7 +41,7 @@ public partial class Main
         waiting.Update(snapshot, localId, true); await Frames();
         Check(Portrait(localId).GetInstanceId() == instance &&
             !((Button)waiting.FindChild("WaitingRoomStart", true, false)).Disabled &&
-            ((Button)waiting.FindChild("WaitingRoomReady", true, false)).Text == "Cancelar preparado",
+            ((Button)waiting.FindChild("WaitingRoomReady", true, false)).Text == "Dejar de estar listo",
             "prepararse reinicia el retrato o no habilita el comienzo.");
         waiting.Hide();
         Check(!portrait.IsProcessing(), "el retrato sigue procesando partículas ocultas.");
@@ -57,7 +60,8 @@ public partial class Main
         waiting.Update(snapshot, localId, true); await Frames();
         Check(waiting.FindChild("WaitingRedTeam", true, false).FindChild("WaitingPlayer" + rival.Id, true, false) == null &&
             waiting.FindChild("WaitingBlueTeam", true, false).FindChild("WaitingPlayer" + rival.Id, true, false) != null &&
-            !((Button)waiting.FindChild("WaitingRoomStart", true, false)).Visible,
+            !((Button)waiting.FindChild("WaitingRoomStart", true, false)).Visible &&
+            ((Button)waiting.FindChild("WaitingJoinRed", true, false)).Visible,
             "cambiar de equipo o de anfitrión deja tarjetas o acciones antiguas.");
 
         var party = Enumerable.Range(0, 8).Select(i => host with { Id = 100 + i, Team = i % 2,

@@ -80,7 +80,7 @@ public partial class Launcher
     private void OpenLocal()
     {
         if (_busy || !_main.CanStartRegularMatch() || _main.Loading) return;
-        CancelOnlineSearch(); _main.CancelPendingConnection(); CloseRooms();
+        _main.CancelPendingConnection(); CloseRooms();
         OpenPage(2);
     }
 

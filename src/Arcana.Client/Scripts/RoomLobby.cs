@@ -9,6 +9,7 @@ public partial class RoomLobby : Control
     private Main _main = null!;
     private string _address = "", _serverPassword = "", _playerName = "";
     private bool _serverPasswordRequired;
+    private string _directoryHeading = "SALAS";
     private VBoxContainer _serverKey = null!, _roomKey = null!;
     private string _selectedRoomId = "";
     private OptionButton _teamChoice = null!;
@@ -39,7 +40,10 @@ public partial class RoomLobby : Control
     private ScrollContainer? _mobileScroll;
     private GridContainer? _roomFormGrid;
     private readonly List<Button> _buttons = [];
-    private readonly List<Button> _matchButtons = [];
+    private Button? _enterButton, _createButton, _confirmCreateButton;
+    private bool _creationAvailable;
+    private Action? _onClose;
+    private CancellationTokenSource? _creationRequest;
     private bool _serverStarting, _startupRetry;
     private string _startupMessage = "";
     private bool _busy;
@@ -53,12 +57,14 @@ public partial class RoomLobby : Control
         SwitchPane(true);
     }
 
+    internal bool CreationOpen => _createPane.Visible;
     internal bool SurvivalSelected => _createPane.Visible && _mode.GetSelectedId() == (int)GameMode.Defense;
     internal bool UsesPvpDirectory { get; private set; }
 
     public void Build(Main main, string address, string password, string name, int team, WizardType wizardType,
-        bool refreshRooms = true)
+        bool refreshRooms = true, Action? onClose = null)
     {
+        _onClose = onClose;
         _main = main; UsesPvpDirectory = address == PvpServer.Automatic; _address = address; _serverPassword = password; _playerName = name; _wizardType = wizardType;
         Theme = Ui.Theme(); Ui.Full(this);
         var shade = new ColorRect { Color = Ui.ModalDim }; AddChild(shade); Ui.Full(shade);
@@ -89,15 +95,13 @@ public partial class RoomLobby : Control
         var box = new VBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill }; box.AddThemeConstantOverride("separation", Ui.IsMobile ? 6 : 9); scroll.AddChild(box);
         _heading = Ui.Label("SALAS", 28, Ui.Gold); _heading.AutowrapMode = TextServer.AutowrapMode.WordSmart; box.AddChild(_heading);
         // El inventario siempre queda disponible en la barra inferior fija de la opción A.
-        var teamRow = new HBoxContainer(); teamRow.AddThemeConstantOverride("separation", 12); box.AddChild(teamRow);
-        var headerRow = new HBoxContainer();
-        headerRow.AddThemeConstantOverride("separation", 22);
-        box.AddChild(headerRow); box.MoveChild(headerRow, 0);
-        _heading.Reparent(headerRow);
-        teamRow.Reparent(headerRow);
+        var teamRow = new HBoxContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
+        teamRow.AddThemeConstantOverride("separation", 12); box.AddChild(teamRow);
         _heading.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        teamRow.AddChild(Ui.Label("Tu equipo", 16, Ui.Muted));
-        _teamChoice = Ui.TeamChoice(team); _teamChoice.Name = "RoomTeamChoice"; teamRow.AddChild(_teamChoice);
+        teamRow.AddChild(Ui.Label("Equipo inicial", 16, Ui.Muted));
+        _teamChoice = Ui.TeamChoice(team); _teamChoice.Name = "RoomTeamChoice";
+        _teamChoice.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        teamRow.AddChild(_teamChoice);
         _listPane = new VBoxContainer(); _listPane.AddThemeConstantOverride("separation", Ui.IsMobile ? 4 : 8); box.AddChild(_listPane);
         _list = new ScrollChoiceList { Name = "RoomListScroll", CustomMinimumSize = new(0, Ui.IsMobile ? 116 : 160) };
         _listPane.AddChild(_list); _list.ItemActivated += _ => Join();
@@ -105,7 +109,7 @@ public partial class RoomLobby : Control
         _emptyRooms.HorizontalAlignment = HorizontalAlignment.Center;
         _emptyRooms.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _listPane.AddChild(_emptyRooms);
-        var pages = new HBoxContainer();
+        var pages = new HBoxContainer { Visible = false };
         pages.AddThemeConstantOverride("separation", 10);
         _listPane.AddChild(pages);
         _roomPagePrevious = Ui.Button("◀  Anteriores", () => ShowRoomPage(_roomPageStart - VisibleRoomsPerPage));
@@ -143,8 +147,9 @@ public partial class RoomLobby : Control
         _roomKey.AddChild(_joinPassword);
         var actions = new GridContainer { Columns = 4 }; actions.AddThemeConstantOverride("h_separation", 12);
         actions.AddThemeConstantOverride("v_separation", 6); _listPane.AddChild(actions);
-        ActionButton(actions, "Entrar", Join, true); ActionButton(actions, "Crear sala", () => SwitchPane(true));
-        ActionButton(actions, "Actualizar", Refresh);
+        _enterButton = ActionButton(actions, "Entrar en sala", Join, true);
+        _createButton = ActionButton(actions, "Crear sala", () => SwitchPane(true));
+        ActionButton(actions, "Actualizar salas", Refresh);
         _createPane = new VBoxContainer { Visible = false }; _createPane.AddThemeConstantOverride("separation", 12); box.AddChild(_createPane);
         var grid = new GridContainer { Name = "RoomCreationFields", Columns = 3, SizeFlagsHorizontal = SizeFlags.ExpandFill }; _roomFormGrid = grid;
         grid.Resized += UpdateRoomResponsive;
@@ -166,7 +171,7 @@ public partial class RoomLobby : Control
         Row(grid, "Dificultad de los bots", _botDifficulty);
         _bestOf = new ScrollOptionButton { CustomMinimumSize = new(0, 42), FitToLongestItem = false,
             ClipText = true, TextOverrunBehavior = TextServer.OverrunBehavior.TrimEllipsis };
-        _bestOf.AddItem("Partida única (sin sala de espera)", 1);
+        _bestOf.AddItem("Partida única", 1);
         _bestOf.AddItem("Mejor de 5 · gana 3", 5);
         _bestOf.AddItem("Mejor de 7 · gana 4", 7);
         _bestOf.AddItem("Mejor de 9 · gana 5", 9);
@@ -189,13 +194,16 @@ public partial class RoomLobby : Control
         ShowObjective();
         UpdateRewardsHint();
         _capacity.ItemSelected += _ => { SyncBotChoices(); UpdateRewardsHint(); };
-        var creation = new GridContainer { Columns = 3 }; creation.AddThemeConstantOverride("h_separation", 12);
+        var creation = new GridContainer { Columns = 2 }; creation.AddThemeConstantOverride("h_separation", 12);
         creation.AddThemeConstantOverride("v_separation", 6); _createPane.AddChild(creation);
-        ActionButton(creation, "Crear y entrar", Create, true); ActionButton(creation, "Volver a salas", () => SwitchPane(false));
+        _confirmCreateButton = ActionButton(creation, "Crear y entrar", Create, true);
+        var backCreate = Ui.Button("Volver a salas", Back); backCreate.Name = "RoomLobbyCreationBack";
+        backCreate.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        creation.AddChild(backCreate);
         _heading.TooltipText = "Cada sala tiene su partida. Las salas vacías se retiran tras 2 minutos; si el servidor se llena, se sustituyen las salas abandonadas.";
-        _status = Ui.Label("Cargando salas…", 15, Ui.Muted); _status.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _status = Ui.Label(refreshRooms ? "Cargando salas…" : "", 15, Ui.Muted); _status.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _status.CustomMinimumSize = new(0, 36); box.AddChild(_status);
-        var back = Ui.Button("Volver", Close); back.Name = "RoomLobbyBack";
+        var back = Ui.Button("Volver a inicio", Back); back.Name = "RoomLobbyBack";
         back.SizeFlagsHorizontal = SizeFlags.ExpandFill;
         box.AddChild(back);
         // Acciones en el mismo lugar en lista y creación; el botón de volver
@@ -204,12 +212,10 @@ public partial class RoomLobby : Control
         _mobileCreateActions = creation;
         _status.Reparent(fixedActions);
         back.Reparent(actions);
-        var backCreate = Ui.Button("Volver", Close); backCreate.Name = "RoomLobbyBack";
-        backCreate.SizeFlagsHorizontal = SizeFlags.ExpandFill;
-        creation.AddChild(backCreate);
         actions.Reparent(fixedActions);
         creation.Reparent(fixedActions);
         _mobileCreateActions.Visible = false;
+        UpdateActionStates();
         foreach (var control in new Control[] { _teamChoice, _serverPasswordEntry, _joinPassword, _roomName, _roomPassword,
             _mode, _map, _bestOf, _capacity, _bots, _score, _tickets, _friendly })
             Ui.TouchTarget(control, Ui.IsMobile ? 48 : 46);
@@ -224,7 +230,7 @@ public partial class RoomLobby : Control
     internal Button[] MobileRoomButtons => (_createPane.Visible ? _mobileCreateActions : _mobileListActions)?
         .GetChildren().OfType<Button>().Where(button => button.Visible).ToArray() ?? [];
     internal Button? MobileBackButton => FindChildren("*", "Button", true, false)
-        .OfType<Button>().FirstOrDefault(button => button.Name == "RoomLobbyBack" && button.IsVisibleInTree());
+        .OfType<Button>().FirstOrDefault(button => (button.Name == "RoomLobbyBack" || button.Name == "RoomLobbyCreationBack") && button.IsVisibleInTree());
 
     private bool Active => GodotObject.IsInstanceValid(this) && IsInsideTree() && !IsQueuedForDeletion();
 }
